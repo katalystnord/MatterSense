@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to read a test curve: TenSense</title><meta name="description" content="Pull steel, press foam and bend a hemp composite, on curves recorded by real testing machines, and see how stiffness, yield and strength are read from them.">
+<meta property="og:title" content="How to read a test curve: TenSense"><meta property="og:description" content="Pull steel, press foam and bend a hemp composite, on curves recorded by real testing machines, and see how stiffness, yield and strength are read from them."><meta property="og:type" content="website">
+<meta property="og:url" content="https://katalystnord.github.io/TenSense/curves.html"><meta property="og:image" content="https://katalystnord.github.io/TenSense/assets/card.png">
+<link rel="preload" href="assets/b612.woff2" as="font" type="font/woff2" crossorigin><link rel="icon" href="assets/tensense.svg" type="image/svg+xml"><style>
+  @font-face { font-family: B612; src: url(assets/b612.woff2) format("woff2"); font-weight: 400 500; font-display: swap; }
+  @font-face { font-family: B612; src: url(assets/b612-bold.woff2) format("woff2"); font-weight: 600 900; font-display: swap; }
+  :root {
+    --bg: #f6f9f8; --surface: #fff; --text: #0c241d; --dim: #43655a; --line: #d4e2de; --accent: #156d53; --soft: #e5f1ed;
+    --good: #14724a; --c-pred: #156d53; --c-meas: #c24a12; --shadow: 0 1px 2px rgba(7,37,28,.07), 0 14px 34px rgba(7,37,28,.13);
+  }
+  @media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #091914; --surface: #0e251e; --text: #e9f3f0; --dim: #9ec0b6; --line: #1d3f35; --accent: #33c69a; --soft: #102f25;
+    --good: #6fce97; --c-pred: #25b086; --c-meas: #e8763f; --shadow: 0 1px 2px rgba(0,0,0,.4), 0 14px 34px rgba(0,0,0,.45);
+  }
+   }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.6; font-size: 1.05rem; overflow-x: hidden;
+         font-family: B612, "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif; }
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
+  a { color: var(--accent); }
+  img, video { max-width: 100%; height: auto; display: block; }
+  figure { margin: 0; }
+  :focus-visible { outline: 3px solid #ff9a5c; outline-offset: 3px; border-radius: 6px; }
+  .top { position: relative; overflow: hidden; color: #fff; padding-bottom: 40px;
+         background: radial-gradient(70% 80% at 78% 50%, #238d6d 0, rgba(35,141,109,0) 72%), linear-gradient(170deg, #061f17 0, #0c4433 62%, #0f5641 100%); }
+  header { position: relative; }
+  header { z-index: 20; }
+  main > section.wrap { padding-top: 84px; }
+  .top header { display: flex; align-items: center; justify-content: space-between; padding-top: 20px; padding-bottom: 20px; }
+  .brand { display: flex; align-items: center; gap: 11px; font-weight: 700; font-size: 1.14rem; color: #fff; text-decoration: none; }
+  nav { display: flex; gap: 26px; font-size: .97rem; }
+  nav a { color: #c9e4dc; text-decoration: none; }
+  nav a:hover { color: #fff; }
+  .row { display: flex; gap: 14px; flex-wrap: wrap; }
+  .btn { display: inline-block; padding: 13px 22px; border-radius: 9px; font-weight: 650; text-decoration: none; border: 1px solid var(--accent); color: var(--accent); }
+  .btn.main { background: #156d53; border-color: #156d53; color: #fff; }
+  .top .btn { border-color: rgba(255,255,255,.55); color: #fff; }
+  .top .btn.main { background: #fff; border-color: #fff; color: #0c4433; }
+  .fine { font-size: .93rem; color: var(--dim); margin: 14px 0 0; }
+  .top .fine { color: #add7ca; }
+  .top:not(.plain) header { max-width: 1560px; width: calc(100% - 52px); padding-left: 0; padding-right: 0; }
+  .top { --rule: rgba(134,221,195,.42); padding-bottom: 26px; }
+  .top:not(.plain)::before { content: ""; position: absolute; inset: 0; background: none 50% 45% / cover no-repeat; opacity: .32; -webkit-mask-image: linear-gradient(90deg, transparent 27%, #000 44%); mask-image: linear-gradient(90deg, transparent 27%, #000 44%); }
+  .sheet { position: relative; max-width: 1560px; margin: 0 auto; width: calc(100% - 52px); border: 1.5px solid var(--rule); }
+  .field { position: relative; height: clamp(360px, calc(100vh - 398px), 640px); display: grid; grid-template-columns: 27% 1fr; }
+  .blue { height: 100%; width: 100%; padding: 14px 0 10px 10px; }
+  .blue path { fill: none; stroke: #c4eadf; stroke-width: .7; opacity: .85; }
+  .blue .d { stroke-width: .45; opacity: .7; }
+  .blue text { fill: #c4eadf; font-size: 9.5px; }
+  .stage { perspective: 2000px; perspective-origin: 40% 35%; height: 100%; min-width: 0; }
+  .stack { position: relative; height: 100%; transform-style: preserve-3d; }
+  .win { position: absolute; left: 1%; bottom: 4%; height: 80%; aspect-ratio: 1680/1140; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 10px;
+         transform: translate3d(calc(var(--i) * 11%), calc(var(--i) * -4.6%), calc(var(--i) * -70px)) rotateY(-15deg) rotateX(4deg); z-index: calc(9 - var(--i)); transition: transform .6s cubic-bezier(.2,.7,.2,1); }
+  .win img { display: block; width: 100%; height: 100%; border-radius: 10px; box-shadow: 0 0 0 1px rgba(255,255,255,.22), -14px 24px 50px rgba(2,15,11,.55); }
+  .block { display: grid; grid-template-columns: 1fr 290px 220px; border-top: 1.5px solid var(--rule); background: rgba(5,29,22,.55); }
+  .block > * { margin: 0; padding: 14px 22px; border-bottom: 1px solid var(--rule); }
+  .picks { grid-column: 1; display: grid; grid-template-columns: repeat(5, auto); padding: 0; border-right: 1px solid var(--rule); }
+  .words { grid-column: 2 / -1; font-size: .93rem; line-height: 1.4; color: #d0e8e1; min-height: 66px; display: grid; align-items: center; }
+  .words p { margin: 0; }
+  .words p[hidden] { display: none; }
+  .chip { font: inherit; font-weight: 600; color: #c9e4dc; background: none; border: 0; border-right: 1px solid var(--rule); padding: 12px 8px; cursor: pointer; }
+  .chip:last-child { border-right: 0; }
+  .chip:hover { background: rgba(255,255,255,.1); }
+  .chip[aria-pressed=true] { background: #fff; color: #0c4433; }
+  .chip i { font-style: normal; font-weight: 500; font-size: .82em; opacity: .8; }
+  h1 { font-size: clamp(2rem, 4.2vw, 3.5rem); line-height: 1.06; letter-spacing: -.03em; margin: 0; }
+  .block h1 { grid-column: 1 / -1; font-size: clamp(1.75rem, 2.8vw, 2.95rem); text-align: center; text-wrap: balance; padding: 20px 22px 24px; }
+  .block .lead { font-size: 1.02rem; line-height: 1.5; color: #d0e8e1; border-right: 1px solid var(--rule); border-bottom: 0; }
+  .lead a { color: #fff; }
+  .facts { border-right: 1px solid var(--rule); border-bottom: 0 !important; padding: 0 !important; display: grid; font-size: .9rem; }
+  .facts div { display: grid; grid-template-columns: 74px 1fr; align-items: center; padding: 5px 16px; }
+  .facts div + div { border-top: 1px solid var(--rule); }
+  .facts dt { font-weight: 400; color: #96cfbe; }
+  .facts dd { color: #fff; text-align: left; }
+  .get { background: #fff; color: #0c4433; text-decoration: none; border: 0 !important; display: grid; align-content: center; line-height: 1.3; }
+  .get b { font-size: 1.3rem; }
+  .get:hover { background: #e25c1d; color: #fff; }
+  @media (max-width: 900px) {
+  .sheet { width: calc(100% - 24px); }
+  .field { display: block; height: 66vw; }
+  .blue { display: none; }
+  .win { height: auto; width: 74%; left: 2%; bottom: 7%; }
+  .win { transform: translate3d(calc(var(--i) * 7%), calc(var(--i) * -7%), calc(var(--i) * -70px)) rotateY(-15deg) rotateX(4deg); }
+  .block { grid-template-columns: 1fr; }
+  .block > * { grid-column: 1 !important; border-right: 0 !important; padding-left: 16px; padding-right: 16px; }
+  .block h1 { order: -1; }
+  .block .picks { grid-template-columns: repeat(6, 1fr); padding: 0; }
+  .chip { grid-column: span 2; }
+  .chip:nth-child(n+4) { grid-column: span 3; }
+  .block h1 { text-wrap: balance; }
+  .chip { border-bottom: 1px solid var(--rule); }
+  .lead, .facts { border-bottom: 1px solid var(--rule) !important; }
+  .get { padding: 18px 16px; }
+   }
+  section { padding: 78px 0 0; }
+  h2 { font-size: clamp(1.7rem, 3.3vw, 2.5rem); line-height: 1.14; letter-spacing: -.022em; margin: 0 0 14px; }
+  h3 { font-size: 1.14rem; margin: 0 0 6px; }
+  .say { color: var(--dim); max-width: 45em; margin: 0 0 28px; }
+  details { margin: 10px 0; }
+  summary { cursor: pointer; color: var(--dim); }
+  figcaption { color: var(--dim); font-size: .93rem; margin-top: 12px; }
+  table { border-collapse: collapse; width: 100%; font-size: 1rem; }
+  th { text-align: left; font-size: .88rem; color: var(--dim); font-weight: 600; }
+  th, td { padding: 12px 16px 12px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  code { font-family: ui-monospace, "Cascadia Code", Consolas, Menlo, monospace; font-size: .94em; }
+  .tint { background: var(--soft); margin-top: 84px; padding: 74px 0 80px; }
+  .chain { list-style: none; margin: 38px 0 0; padding: 0; display: grid; gap: 26px; }
+  .chain li { position: relative; display: grid; grid-template-columns: 112px 1fr; column-gap: 20px; align-content: center; }
+  .chain p { margin: 2px 0 8px; color: var(--dim); font-size: 1rem; }
+  .dot { grid-row: 1 / span 3; width: 112px; height: 112px; border-radius: 50%; overflow: hidden; background: #fff; border: 3px solid var(--accent); display: grid; place-items: center; position: relative; z-index: 1; }
+  .dot img { width: 90%; }
+  .dot img[src*=camera] { width: 100%; height: 100%; object-fit: cover; }
+  .dot svg { width: 72%; }
+  .who { justify-self: start; font-size: .86rem; font-weight: 650; color: var(--accent); }
+  .back { margin: 26px 0 0; color: var(--dim); }
+  @media (min-width: 900px) {
+  .chain { grid-template-columns: repeat(5,1fr); gap: 22px; }
+  .chain li { display: block; align-content: start; text-align: center; }
+  .chain .dot { width: 158px; height: 158px; margin: 0 auto 16px; }
+  .chain li + li::before { content: ""; position: absolute; top: 79px; right: 50%; width: calc(100% + 22px); height: 3px; background: var(--accent); }
+  .back { height: 34px; margin: 20px 10% 0; border: 3px solid #e25c1d; border-top: 0; border-radius: 0 0 14px 14px; position: relative; text-align: center; }
+  .back::before { content: ""; position: absolute; left: -10px; top: -9px; border: 8.5px solid transparent; border-bottom: 12px solid #e25c1d; border-top: 0; }
+  .back span { position: relative; top: 18px; background: var(--bg); padding: 0 14px; }
+  #chain .fine { margin-top: 34px; }
+   }
+  dt { font-weight: 650; }
+  dd { margin: 0; color: var(--dim); text-align: right; }
+  .learn { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(min(100%,240px), 1fr)); margin-top: 24px; }
+  .learn a { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; text-decoration: none; color: var(--dim); padding-bottom: 18px; box-shadow: var(--shadow); }
+  .learn img { width: 100%; aspect-ratio: 16/9; object-fit: cover; object-position: 50% 60%; margin-bottom: 14px; }
+  .learn img[src*=c-] { object-fit: contain; background: #ddece8; }
+  .learn b, .learn span { display: block; padding: 0 18px; }
+  .learn b { color: var(--accent); font-size: 1.12rem; }
+  .learn a:hover b { text-decoration: underline; }
+  .end { margin-top: 90px; padding: 0; background: linear-gradient(110deg, #0c4433 0 66%, #c94c12 66.1% 100%); color: #fff; }
+  .end .wrap { padding-top: 66px; padding-bottom: 70px; }
+  .end .wrap > div { max-width: 640px; }
+  .end p { color: #d0e8e1; }
+  .end h2 { font-size: clamp(2rem, 4vw, 3.1rem); }
+  .end a:not(.btn) { color: #fff; }
+  .end .btn.main { background: #fff; border-color: #fff; color: #0c4433; }
+  .tell { font-size: 1.15rem; margin: 22px 0 0; }
+  @media (max-width: 900px) {
+  .end { background: linear-gradient(#0c4433 0 calc(100% - 26px), #c94c12 calc(100% - 26px)); }
+   }
+  footer { background: #061f17; color: #b0d0c7; font-size: .93rem; padding: 46px 0 56px; }
+  footer a { color: #d8ece6; }
+  .cols { display: grid; gap: 28px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+  .cols b { display: block; color: #fff; margin-bottom: 8px; }
+  .cols a { display: block; text-decoration: none; padding: 3px 0; }
+  .cols a:hover { text-decoration: underline; }
+  .legal { border-top: 1px solid #1b483a; margin-top: 34px; padding-top: 16px; font-size: .86rem; }
+  .legal p { max-width: 74em; }
+  @media (max-width: 760px) {
+  nav { display: none; }
+   }
+  @media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .win { transition: none; }
+   }
+  body { overflow-x: clip; }
+  #chain, #learn { position: relative; isolation: isolate; }
+  #chain::before { content: ""; position: absolute; z-index: -1; pointer-events: none; top: 0; left: 50%; width: 100vw; height: 100%; transform: translateX(-50%); background: none no-repeat; filter: brightness(.55) saturate(5); opacity: .2; }
+  #chain::before { background-size: 1900px; background-position: calc(50% + 160px) 38%; -webkit-mask-image: linear-gradient(transparent, #000 14%, #000 72%, transparent); mask-image: linear-gradient(transparent, #000 14%, #000 72%, transparent); }
+  @media (prefers-color-scheme: dark) {
+  #chain::before { filter: none; opacity: .11; }
+   }
+  .board { --r: color-mix(in srgb, var(--accent) 38%, transparent); border: 1.5px solid var(--r); background: color-mix(in srgb, var(--bg) 84%, transparent); }
+  .tint .board { background: color-mix(in srgb, var(--surface) 80%, transparent); }
+  .three { display: grid; grid-template-columns: 1fr; }
+  .all, .band { grid-column: 1 / -1; }
+  .cell { position: relative; padding: 22px 24px; min-width: 0; box-shadow: 0 0 0 .5px var(--r); display: flex; flex-direction: column; }
+  .cell h3 { margin: 14px 0 4px; font-size: 1.3rem; }
+  .cell p { margin: 0 0 12px; color: var(--dim); }
+  .cell p b { color: var(--text); }
+  .cell figure { margin: 0; }
+  .cell figure img { display: block; width: 100%; aspect-ratio: 900/640; object-fit: contain; }
+  .cell figcaption { text-align: center; font-size: .9rem; color: var(--dim); margin-top: 6px; }
+  .head { justify-content: center; }
+  .head h2 { margin: 0 0 12px; }
+  .head.all h2 { margin: 0; text-align: center; }
+  .band { background: color-mix(in srgb, var(--accent) 9%, transparent); padding-top: 14px; padding-bottom: 14px; }
+  .band h3 { margin: 0; }
+  .band p { margin: 2px 0 0; }
+  .say2 { justify-content: center; }
+  .say2 h3 { margin-top: 0; font-size: 1.5rem; margin-bottom: 10px; }
+  .data { width: 100%; border-collapse: collapse; }
+  .data th, .data td { text-align: left; padding: 11px 24px; border: 0; border-top: 1px solid var(--r); vertical-align: baseline; font-size: 1rem; }
+  .data thead th { font-weight: 400; color: var(--dim); font-size: .92rem; }
+  .data tbody th { font-weight: 650; color: var(--text); }
+  .data td { color: var(--dim); }
+  .data td b { color: var(--text); }
+  .data td + td, .data th + td, .data thead th + th { border-left: 1px solid var(--r); }
+  .data td:last-child { color: var(--text); }
+  @media (min-width: 940px) {
+  .three { grid-template-columns: repeat(3, 1fr); }
+  .wide { grid-column: span 2; }
+   }
+  @media (max-width: 700px) {
+  .data thead { display: none; }
+  .data tr { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--r); padding: 10px 0; }
+  .data th, .data td { border: 0 !important; padding: 2px 20px; }
+  .data td:last-child { grid-column: 1 / -1; }
+   }
+  .dot img { width: 86%; }
+  .dot img.tall { width: 58%; }
+  .band p b { color: var(--text); }
+  .dot img.full { width: 100%; height: 100%; object-fit: cover; }
+
+
+  /* TenSense's own */
+  .blue circle { fill: none; stroke: #d7ece6; stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+  .picks { grid-template-columns: repeat(3, 1fr); } .win { aspect-ratio: 1400/950; }
+  .curve figure { min-width: 0; } .curve svg { width: 100%; height: auto; display: block; } .curve text { fill: var(--dim); font-size: 13px; font-variant-numeric: tabular-nums; } .curve text.m { fill: var(--text); font-weight: 700; font-size: 14px; } .curve .g { stroke: var(--line); }
+  .quote { border-left: 4px solid #e25c1d; padding-left: 14px; color: var(--text) !important; }
+  .nopad { padding: 0; justify-content: center; } .nopad .data tbody tr:first-child > * { border-top: 1px solid var(--r); }
+  .shotcell img { width: 100%; border: 1px solid var(--line); box-shadow: var(--shadow); margin-bottom: 18px; } .shotcell p { max-width: 52em; }
+  .end pre { background: rgba(4,19,14,.55); padding: 16px 18px; overflow-x: auto; font-size: .9rem; line-height: 1.55; color: #e9f3f0; margin: 0 0 22px; } #tests, #trust, #checked, #files, #learn { scroll-margin-top: 10px; }
+  @media (max-width: 900px) { .block .picks { grid-template-columns: repeat(3, 1fr); } .chip, .chip:nth-child(n+4) { grid-column: auto; } }
+
+  :root { --ink: #c24a12; --con: #1a5fb4; --steel: #83a69b; } @media (prefers-color-scheme: dark) { :root { --ink: #e8763f; --con: #5a9ff0; } }
+  .tone { background: var(--soft); margin-top: 84px; padding: 74px 0 80px; } .after { max-width: 50em; color: var(--dim); }
+  .reading text { fill: var(--dim); font-size: 14px; font-variant-numeric: tabular-nums; }
+  .reading { display: grid; grid-template-columns: 1.7fr 1fr; gap: 24px 48px; align-items: center; } .reading > * { min-width: 0; } .reading svg { width: 100%; height: auto; display: block; touch-action: pan-y; } .reading .g { stroke: var(--line); } .ink { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; } .con { stroke: var(--con); stroke-width: 1.8; fill: none; } .dash { stroke-dasharray: 7 5; } .shift { stroke: var(--con); stroke-width: 3; } .reading text.t { fill: var(--text); font-weight: 700; } .pt { fill: var(--con); stroke: var(--bg); stroke-width: 2; } .no circle { fill: var(--text); } .reading .no text { fill: var(--bg); font-weight: 700; } .hair { stroke: var(--dim); } #tip { margin: 4px 0 0 7%; color: var(--dim); font-size: .95rem; font-variant-numeric: tabular-nums; }
+  .reading ol { list-style: none; counter-reset: n; margin: 0; padding: 0; } .reading li { counter-increment: n; position: relative; padding: 0 0 20px 44px; } .reading li::before { content: counter(n); position: absolute; left: 0; top: 0; width: 28px; height: 28px; border-radius: 50%; background: var(--text); color: var(--bg); font-weight: 700; display: grid; place-items: center; font-size: .95rem; } .reading li b { display: flex; justify-content: space-between; gap: 12px; } .reading li b span { white-space: nowrap; } .reading li p { margin: 3px 0 0; color: var(--dim); font-size: .98rem; }
+  :root { --g1: rgba(214,92,36,.13); --g2: rgba(214,92,36,.3); --paper: #fffdfa; --steel2: #53746a; } @media (prefers-color-scheme: dark) { :root { --g1: rgba(232,118,63,.09); --g2: rgba(232,118,63,.22); --paper: #0c1e19; --steel2: #628b7f; } .test .m2 { fill: #225848 !important; } }
+  .pp { fill: var(--paper); } path.fine { stroke: var(--g1); fill: none; } .bold { stroke: var(--g2); fill: none; }
+  #kinds .after { margin: 30px 0 0; } .after b { color: var(--text); }
+  #chain::before { background-image: url(assets/mesh-dogbone.svg); background-size: 2000px; background-position: 50% 50%; }
+  .zoom { fill: var(--con); opacity: .1; } .rec .zt { fill: var(--con); font-weight: 700; } .then { font-size: 1.6rem; margin: 64px 0 8px; }
+  #ink { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; } #pen { fill: var(--ink); stroke: var(--paper); stroke-width: 2; } .mk { transition: opacity .3s; } .mk circle { fill: var(--con); stroke: var(--paper); stroke-width: 2; } .mk .a { fill: var(--dim); font-size: 15px; } .mk .b { fill: var(--text); font-weight: 700; font-size: 19px; } .mk text { paint-order: stroke; stroke: var(--paper); stroke-width: 5px; stroke-linejoin: round; }
+  .m1 { fill: var(--steel); } .m2 { fill: #0f372b; } .m3 { fill: var(--steel2); } .grip { stroke: var(--paper); opacity: .5; } .st { fill: var(--steel); stroke: var(--steel2); stroke-width: 1; }
+  .ctl { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-top: 10px; } .ctl input { flex: 1 1 240px; accent-color: #c94c12; height: 28px; } .ctl button { font: inherit; font-weight: 700; color: var(--text); background: var(--surface); border: 1.5px solid var(--text); border-radius: 4px; padding: 7px 15px; cursor: pointer; } .ctl button:hover { background: var(--text); color: var(--bg); } .ctl output { min-width: 9.5em; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; } .rig p.fine { grid-column: 1 / -1; }
+  .shot2 { width: 100%; height: auto; border: 1px solid var(--line); box-shadow: var(--shadow); margin-top: 48px; }
+  .show { display: grid; grid-template-columns: 240px 1fr; margin-top: 26px; } .ks { display: grid; grid-auto-rows: 1fr; gap: 10px; } .kind { font: inherit; text-align: left; color: var(--dim); background: none; border: 0; border-left: 5px solid var(--line); padding: 12px 18px; cursor: pointer; display: flex; flex-direction: column; justify-content: center; } .kind b { color: var(--text); font-size: 1.35rem; } .kind span { font-size: .88rem; line-height: 1.45; } .kind:hover { border-color: var(--steel); } .kind[aria-pressed=true] { border-color: #e25c1d; background: var(--surface); } .ic { height: 60px; width: 200px; margin: 0 0 8px -18px; fill: none; stroke: var(--dim); stroke-width: 1.6; } .kind[aria-pressed=true] .ic { stroke: var(--text); }
+  .kp { background: var(--surface); padding: 18px; min-width: 0; } .kp img { width: 100%; border: 1px solid var(--line); } .kp figcaption { min-height: 3.2em; }
+  #breaks { background: #090b0b; color: #f1f3f3; } #breaks .say { color: #b6c2be; } .ph { display: grid; grid-template-columns: 1.55fr 1fr 1fr; gap: 26px; } .ph figure { min-width: 0; display: flex; flex-direction: column; } .ph .tall { grid-row: span 2; } .ph img { width: 100%; height: 250px; object-fit: cover; display: block; } .ph .tall img { flex: 1; height: 0; min-height: 420px; } .ph figcaption { margin: 12px 0 0; color: #b6c2be; font-size: .97rem; } .ph b { display: block; color: #fff; font-size: 1.14rem; } .ph small { display: block; margin-top: 4px; font-size: .8rem; color: #859a94; } .ph small a { color: inherit; }
+  #breaks { padding: 78px 0 84px; margin-top: 84px; }
+  .tens { display: grid; grid-template-columns: 2fr 1fr; gap: 34px 64px; align-items: center; } .tens > * { min-width: 0; } .scroll { overflow-x: auto; } .cmp th, .cmp td { padding: 9px 10px; text-align: right; border-bottom: 1px solid var(--line); } .cmp th[scope=row], .cmp thead tr + tr th:first-child { text-align: left; } .cmp thead th { font-weight: 400; color: var(--dim); font-size: .9rem; } .cmp thead tr:first-child th { color: var(--text); font-weight: 700; border: 0; } .cmp thead tr:first-child td { border: 0; } .cmp td:nth-child(even) { font-weight: 700; } .cmp td:nth-child(odd) { color: var(--dim); } .cmp .off { background: color-mix(in srgb, #e25c1d 22%, transparent); }
+  .nums p { margin: 0 0 22px; color: var(--dim); } .nums b { display: block; font-size: 2.3rem; line-height: 1.15; letter-spacing: -.02em; color: var(--ink); }
+  #breaks { margin-top: 0; } #breaks img[src*=iron] { object-position: 50% 9%; } #breaks img[src*=carbon] { object-position: 50% 40%; }
+  .tag { font-size: .82rem; font-weight: 600; border: 1px solid currentColor; border-radius: 99px; padding: 1px 9px; white-space: nowrap; }
+  .cmp th, .cmp td { vertical-align: middle; } .cmp td { font-variant-numeric: tabular-nums; } .ph figcaption { text-align: left; }
+
+  .tests3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 22px; margin-top: 30px; } .test { background: var(--surface); border: 1px solid var(--line); padding: 20px 18px 14px; min-width: 0; display: grid; grid-row: span 7; grid-template-rows: subgrid; } .test h3 { margin: 0; font-size: 1.3rem; } .what { margin: 2px 0 12px; color: var(--dim); font-size: .95rem; line-height: 1.5; }
+  .test svg { display: block; width: 100%; height: auto; } .rec { margin-top: 16px; } .rec text { fill: var(--dim); font-size: 12px; font-variant-numeric: tabular-nums; } .rec .mk text { fill: var(--text); font-weight: 700; font-size: 14px; } .inkl { fill: none; stroke: var(--ink); stroke-width: 2.4; stroke-linejoin: round; } .pen { fill: var(--ink); stroke: var(--paper); stroke-width: 2; } .rec .zt { fill: var(--con); font-weight: 700; } .mk circle { stroke-width: 1.5; }
+  .foam { fill: #ecd9a3; stroke: #b89b52; } .cells { fill: #f7ebc6; stroke: #c4a965; stroke-width: .9; } .bar { fill: #c49a62; stroke: #8a6636; } .crack { fill: #3a2814; }
+  .test .ctl { flex-wrap: nowrap; margin-top: 8px; } .test .ctl input { flex: 1 1 60px; min-width: 0; } .test output { font-weight: 700; font-variant-numeric: tabular-nums; margin: 6px 0 10px; }
+  .story { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); } .story button { font: inherit; text-align: left; width: 100%; background: none; border: 0; border-left: 4px solid transparent; color: var(--dim); padding: 9px 0 9px 12px; cursor: pointer; } .story b { display: block; } .story span { display: block; font-size: .93rem; line-height: 1.5; } .story button:hover { border-color: var(--line); color: var(--text); } .story button[aria-current=step] { border-color: #e25c1d; color: var(--text); } 
+  .learn .pic { display: block; width: 100%; height: auto; margin-bottom: 14px; } .pic text { font-size: 14px; font-weight: 700; fill: #0c241d; } .pic .mono text { font: 13px ui-monospace, 'DejaVu Sans Mono', monospace; fill: #e9f3f0; }
+  .kp { border: 1px solid var(--line); } #kinds { margin-top: 0; }
+  @media (max-width: 900px) { .tests3 { grid-template-columns: 1fr; } .test { grid-row: auto; grid-template-rows: none; margin-bottom: 22px; } }
+  @media (max-width: 900px) { .reading, .tens, .show { grid-template-columns: 1fr; } .reading text { font-size: 19px; } .ks { grid-template-columns: repeat(3, 1fr); gap: 0; } .kind { border-left: 0; border-top: 5px solid var(--line); padding: 10px; justify-content: flex-start; } .ic { width: 100%; height: 44px; margin: 0 0 6px; } .kp { padding: 10px; } .ph { grid-template-columns: 1fr 1fr; gap: 22px 14px; } .ph .tall { grid-column: 1 / -1; grid-row: auto; } .ph .tall img { height: 380px; flex: none; } .ph img { height: 210px; } }
+  @media (max-width: 520px) { .cmp th, .cmp td { padding: 8px 6px; } }
+  #chain::before { opacity: .24; } @media (prefers-color-scheme: dark) { #chain::before { opacity: .3; } }
+  .top:not(.plain)::before { background: url(assets/mesh-notch.svg) no-repeat; background-size: 1670px; background-position: calc(100vw - clamp(56px, 49vw - 629px, 400px) - 1150px) -350px; opacity: .7; }
+  @media (max-width: 900px) { .top:not(.plain)::before { background-size: 1000px; background-position: calc(100vw - 60px - 689px) -330px; } } #chain::before { filter: brightness(.55) saturate(3); }
+  @media (prefers-color-scheme: dark) { #chain::before { filter: none; } }
+  .top.plain { padding: 0; } .top.plain::before { display: none; } #read-it { padding-top: 54px; } #read-it h1 { color: var(--text); font-size: clamp(2rem, 4vw, 3rem); line-height: 1.12; letter-spacing: -.025em; margin: 0 0 12px; text-align: left; } .more { margin-top: 64px; margin-bottom: 84px; } .btn { display: inline-block; background: #c94c12; color: #fff; font-weight: 700; text-decoration: none; padding: 12px 20px; border-radius: 4px; } .btn:hover { background: #a83d0c; } .test { scroll-margin-top: 14px; }
+</style></head><body>
+<div class="top plain"><header class="wrap"><a class="brand" href="index.html"><img src="assets/tensense.svg" width="34" height="34" alt="">TenSense</a>
+<nav><a href="index.html#kinds">Tests</a><a href="index.html#breaks">Fractures</a><a href="curves.html">Read a curve</a><a href="curves.html#compare">How it compares</a><a href="index.html#learn">Learn</a><a href="index.html#get">Get it</a><a href="https://github.com/katalystnord/TenSense">GitHub</a></nav></header></div>
+<main>
+<section id="read-it" class="wrap ts"><h1>A curve is only a drawing until it is read</h1><p class="say">Pull, press and bend three real pieces, and watch each draw its own curve.</p><div class="tests3"><article class="test" id="steel" data-kind="steel" data-end="28.483" data-px="9.7333" data-ku="0.421687" data-un="kN" data-dec="1" data-endw="broken"><h3>Steel, pulled</h3><p class="what">A strip of S355, the steel of bridges and cranes.</p><svg class="mach3" viewBox="0 0 340 250" aria-hidden="true"><path class="m1" d="M50 14H60V232H50ZM280 14H290V232H280Z"/><path class="m2" d="M36 4H304V16H36ZM30 230H310V246H30Z"/><g class="head"><path class="m2" d="M42 -34H298V-14H42Z"/><path class="m3" d="M148 -14H192L186 10H154Z"/></g><path class="st p1"/><path class="st p2"/><path class="m3" d="M154 206H186L192 230H148Z"/></svg><svg class="rec" viewBox="0 0 340 232" role="img" aria-label="Force against travel for a steel strip: a steep rise, a yield point, a long rise to 60.7 kilonewton at 19 millimeters, a fall and a break at 28.5 millimeters."><rect x="40" y="24" width="292" height="166" class="pp"/><path class="zoom" d="M40 24H79.7V190H40Z"/><text class="zt" x="86.7" y="181">Enlarged below</text><path class="bold" d="M40.0 24V190M137.3 24V190M234.7 24V190M332.0 24V190M40 190.0H332M40 142.6H332M40 95.1H332M40 47.7H332"/><text x="33" y="194" text-anchor="end">0</text><text x="33" y="147" text-anchor="end">20</text><text x="33" y="99" text-anchor="end">40</text><text x="33" y="52" text-anchor="end">60</text><text x="40" y="207" text-anchor="middle">0</text><text x="137" y="207" text-anchor="middle">10</text><text x="235" y="207" text-anchor="middle">20</text><text x="332" y="207" text-anchor="middle">30</text><text x="40" y="15">Force, kN</text><text x="332" y="225" text-anchor="end">Travel, mm</text><polyline class="inkl" points="40.0,189.6 42.5,179.9 45.7,172.4 50.3,157.1 66.5,94.3 69.0,86.9 71.0,83.4 72.3,83.1 74.2,81.8 78.5,83.1 79.5,81.4 82.2,78.6 89.7,72.7 98.7,66.8 104.5,63.9 105.0,63.7 105.0,64.4 106.1,63.4 106.1,66.8 106.5,63.7 107.1,62.9 122.8,57.2 138.1,53.2 155.8,50.1 173.6,48.1 196.4,46.7 221.8,46.1 247.2,46.5 266.2,47.6 278.9,49.5 289.1,52.7 298.1,57.5 302.4,60.8 306.2,64.3 309.3,67.8 312.5,72.3 317.0,81.0 317.2,130.4"/><g class="mk" data-t="3.51"><circle cx="74.2" cy="81.8" r="5"/><text x="84.2" y="101.8" text-anchor="start">379 MPa</text></g><g class="mk" data-t="19.07"><circle cx="225.6" cy="46.1" r="5"/><text x="225.6" y="68.1" text-anchor="middle">504 MPa</text></g><circle class="pen" r="5.5"/></svg><div class="ctl"><button type="button" class="go">Pull it</button><input type="range" min="0" max="100" step="0.1" value="100" aria-label="Pull the steel strip yourself"></div><output></output><ol class="story"><li><button type="button" data-from="0.00" data-go="2.20"><b>It springs</b><span>Let go now, and it goes back to the length it had.</span></button></li><li><button type="button" data-from="3.51" data-go="3.51"><b>It yields</b><span>At 379 MPa it gives way. From here on, the stretch stays.</span></button></li><li><button type="button" data-from="4.08" data-go="11.00"><b>It hardens</b><span>The more it is stretched, the more it takes, up to 504 MPa.</span></button></li><li><button type="button" data-from="19.09" data-go="26.50"><b>It necks</b><span>One spot grows thin, and the force falls.</span></button></li><li><button type="button" data-from="28.48" data-go="28.48"><b>It breaks</b><span>28.5 mm after the start.</span></button></li></ol></article><article class="test" id="foam" data-kind="foam" data-end="35.073" data-px="7.3000" data-ku="15.060241" data-un="N" data-dec="0" data-endw="crushed"><h3>Foam, pressed</h3><p class="what">A 5 cm cube of polyurethane foam.</p><svg class="mach3" viewBox="0 0 340 250" aria-hidden="true"><path class="m1" d="M50 14H60V232H50ZM280 14H290V232H280Z"/><path class="m2" d="M36 4H304V16H36ZM30 230H310V246H30Z"/><path class="m3" d="M76 218H264V230H76Z"/><path class="foam"/><path class="cells"/><g class="head"><path class="m2" d="M42 -44H298V-26H42Z"/><path class="m3" d="M158 -26H182V-12H158ZM76 -12H264V0H76Z"/></g></svg><svg class="rec" viewBox="0 0 340 232" role="img" aria-label="Force against travel for a foam cube: a rise to a small peak, a long flat stretch, then a steeper and steeper rise."><rect x="40" y="24" width="292" height="166" class="pp"/><path class="bold" d="M40.0 24V190M113.0 24V190M186.0 24V190M259.0 24V190M332.0 24V190M40 190.0H332M40 156.8H332M40 123.6H332M40 90.4H332M40 57.2H332M40 24.0H332"/><text x="33" y="194" text-anchor="end">0</text><text x="33" y="161" text-anchor="end">500</text><text x="33" y="128" text-anchor="end">1000</text><text x="33" y="94" text-anchor="end">1500</text><text x="33" y="61" text-anchor="end">2000</text><text x="33" y="28" text-anchor="end">2500</text><text x="40" y="207" text-anchor="middle">0</text><text x="113" y="207" text-anchor="middle">10</text><text x="186" y="207" text-anchor="middle">20</text><text x="259" y="207" text-anchor="middle">30</text><text x="332" y="207" text-anchor="middle">40</text><text x="40" y="15">Force, N</text><text x="332" y="225" text-anchor="end">Travel, mm</text><polyline class="inkl" points="40.0,190.0 42.1,188.7 43.3,187.4 45.6,181.6 47.4,174.0 52.4,143.6 55.6,128.3 59.1,118.3 61.2,114.9 62.9,113.4 65.1,112.8 67.1,113.1 77.6,118.0 83.1,118.5 89.7,117.9 99.4,115.6 109.4,114.8 112.1,114.3 113.1,114.2 114.2,114.8 122.6,114.4 128.0,115.0 132.3,114.7 132.6,114.8 132.7,115.6 133.3,115.8 138.6,115.1 139.7,115.5 153.3,112.6 159.2,112.2 174.1,108.9 176.1,108.8 176.3,109.3 176.8,109.3 182.0,108.9 185.5,108.1 190.4,106.3 196.4,105.7 197.2,106.0 197.7,106.8 198.4,106.9 213.8,101.2 214.7,101.5 220.1,99.0 228.7,96.0 232.8,95.3 234.3,94.4 234.7,94.7 235.5,94.5 238.0,93.1 240.2,92.7 245.1,90.6 246.6,90.7 249.3,89.8 253.5,87.5 258.5,83.7 266.9,78.6 278.0,68.6 282.8,62.2 287.8,53.7 296.0,36.0 296.0,49.5"/><g class="mk" data-t="3.45"><circle cx="65.2" cy="112.8" r="5"/><text x="67.2" y="100.8" text-anchor="start">454 kPa</text></g><circle class="pen" r="5.5"/></svg><div class="ctl"><button type="button" class="go">Press it</button><input type="range" min="0" max="100" step="0.1" value="100" aria-label="Press the foam cube yourself"></div><output></output><ol class="story"><li><button type="button" data-from="0.00" data-go="1.60"><b>It springs</b><span>First the cube settles against the plates, then its cells carry the load together.</span></button></li><li><button type="button" data-from="3.45" data-go="3.45"><b>It gives way</b><span>At 454 kPa the weakest cells fold. That is its strength.</span></button></li><li><button type="button" data-from="5.77" data-go="18.00"><b>It crushes</b><span>Cells fold, layer after layer, at almost the same force. This is why foam protects what is packed in it.</span></button></li><li><button type="button" data-from="27.03" data-go="35.07"><b>It stiffens</b><span>The folded cells lie against each other, and the force climbs.</span></button></li></ol></article><article class="test" id="hemp" data-kind="hemp" data-end="4.199" data-px="58.4000" data-ku="2.409639" data-un="N" data-dec="0" data-endw="broken"><h3>Hemp composite, bent</h3><p class="what">A bar of hemp fibers in resin, 2.5 mm thick, on two supports.</p><svg class="mach3" viewBox="0 0 340 250" aria-hidden="true"><path class="m1" d="M50 14H60V232H50ZM280 14H290V232H280Z"/><path class="m2" d="M36 4H304V16H36ZM30 230H310V246H30Z"/><path class="m3" d="M56 200H104L88 230H72ZM236 200H284L268 230H252Z"/><circle class="m3" cx="80" cy="193" r="10"/><circle class="m3" cx="260" cy="193" r="10"/><path class="st bar"/><path class="crack"/><g class="head"><path class="m2" d="M42 -92H298V-72H42Z"/><path class="m3" d="M162 -72H178V-50H162ZM124 -50H216V-38H124ZM134 -38H146V-16H134ZM194 -38H206V-16H194Z"/><circle class="m3" cx="140" cy="-10" r="10"/><circle class="m3" cx="200" cy="-10" r="10"/></g></svg><svg class="rec" viewBox="0 0 340 232" role="img" aria-label="Force against deflection for a hemp composite bar: a smooth rise to 365 newton at 3.4 millimeters, then a fall in steps."><rect x="40" y="24" width="292" height="166" class="pp"/><path class="bold" d="M40.0 24V190M98.4 24V190M156.8 24V190M215.2 24V190M273.6 24V190M332.0 24V190M40 190.0H332M40 148.5H332M40 107.0H332M40 65.5H332M40 24.0H332"/><text x="33" y="194" text-anchor="end">0</text><text x="33" y="152" text-anchor="end">100</text><text x="33" y="111" text-anchor="end">200</text><text x="33" y="70" text-anchor="end">300</text><text x="33" y="28" text-anchor="end">400</text><text x="40" y="207" text-anchor="middle">0</text><text x="98" y="207" text-anchor="middle">1</text><text x="157" y="207" text-anchor="middle">2</text><text x="215" y="207" text-anchor="middle">3</text><text x="274" y="207" text-anchor="middle">4</text><text x="332" y="207" text-anchor="middle">5</text><text x="40" y="15">Force, N</text><text x="332" y="225" text-anchor="end">Travel, mm</text><polyline class="inkl" points="40.0,189.9 43.2,189.1 45.6,187.8 51.0,184.0 55.6,180.2 81.7,150.8 94.5,137.2 111.3,121.7 127.6,108.5 157.2,87.2 186.8,67.6 199.7,59.7 219.7,48.2 229.3,43.0 238.6,38.6 239.1,38.6 239.3,39.1 239.6,44.1 240.4,45.9 243.7,46.6 247.0,45.9 251.7,46.1 254.4,50.0 256.9,52.0 259.9,53.0 262.2,54.7 264.3,57.4 267.8,59.4 269.2,61.2 269.6,62.4 269.8,65.8 270.1,90.5 271.1,96.5 272.7,100.3 276.2,105.1 285.1,109.9 285.2,114.0"/><g class="mk" data-t="3.40"><circle cx="238.8" cy="38.5" r="5"/><text x="229.8" y="29.5" text-anchor="end">174 MPa</text></g><circle class="pen" r="5.5"/></svg><div class="ctl"><button type="button" class="go">Bend it</button><input type="range" min="0" max="100" step="0.1" value="100" aria-label="Bend the hemp bar yourself"></div><output></output><ol class="story"><li><button type="button" data-from="0.00" data-go="0.70"><b>It springs</b><span>How steeply the force climbs gives its stiffness, 8.5 GPa.</span></button></li><li><button type="button" data-from="1.10" data-go="2.40"><b>It softens</b><span>The curve leans over: each millimeter adds a little less force than the one before.</span></button></li><li><button type="button" data-from="3.40" data-go="3.40"><b>It cracks</b><span>174 MPa in its outermost layer is the most it bears.</span></button></li><li><button type="button" data-from="3.52" data-go="4.20"><b>It lets go</b><span>The force falls in steps, as one part after another gives up.</span></button></li></ol></article></div><p class="fine">Three real recordings: the steel from BAM, the foam from E. H. Pires da Silva, the hemp composite from TU Braunschweig.</p><h3 class="then">Now read the steel</h3><p class="say">This is the start of the steel's curve, much enlarged. These are the lines an engineer would draw on it with a ruler, and the ones TenSense draws for you.</p>
+<div class="reading"><figure><svg id="read" viewBox="0 0 760 470" role="img" aria-label="The start of the same test as stress against strain, with the straight line the stiffness is read from, the same line moved 0.2 percent to the right, and the yield points."><path class="g" d="M56 420.0H740"/><text x="47" y="424.0" text-anchor="end">0</text><path class="g" d="M56 332.4H740"/><text x="47" y="336.4" text-anchor="end">100</text><path class="g" d="M56 244.9H740"/><text x="47" y="248.9" text-anchor="end">200</text><path class="g" d="M56 157.3H740"/><text x="47" y="161.3" text-anchor="end">300</text><path class="g" d="M56 69.8H740"/><text x="47" y="73.8" text-anchor="end">400</text><text x="101.6" y="441" text-anchor="middle">0</text><text x="192.8" y="441" text-anchor="middle">0.2</text><text x="284.0" y="441" text-anchor="middle">0.4</text><text x="375.2" y="441" text-anchor="middle">0.6</text><text x="466.4" y="441" text-anchor="middle">0.8</text><text x="557.6" y="441" text-anchor="middle">1</text><text x="648.8" y="441" text-anchor="middle">1.2</text><text x="740.0" y="441" text-anchor="middle">1.4%</text><text x="56" y="16">Stress, MPa</text><text x="740" y="461" text-anchor="end">Strain, how much longer the piece has become</text><path class="con" d="M69.7 420.0L170.5 34.8"/><path class="con dash" d="M160.9 420.0L261.7 34.8"/><path class="shift" d="M69.7 404.2H160.9"/><text class="t" x="169.9" y="408.2">0.2%</text><polyline class="ink" points="69.9,418.8 114.1,251.4 126.6,208.9 136.1,180.9 141.2,168.0 147.6,154.4 153.7,143.2 160.3,133.5 165.8,126.7 173.5,119.3 180.2,114.1 190.1,108.3 201.4,103.0 210.8,99.8 220.1,97.1 233.6,94.2 233.4,93.8 234.8,93.3 263.6,92.4 285.6,90.9 291.1,90.0 304.2,90.0 331.5,88.9 336.0,88.3 343.2,88.8 354.6,88.6 384.2,89.2 391.0,88.7 400.3,90.0 408.3,89.8 445.0,90.5 499.5,90.3 555.5,90.8 620.3,91.5 653.5,92.3 678.3,91.2 715.9,88.5 718.1,88.3 719.3,87.5 720.9,87.2 729.7,87.8 739.8,86.7"/><circle class="pt" cx="247.3" cy="92.9" r="5"/><circle class="pt" cx="336.0" cy="88.3" r="5"/><circle class="pt" cx="652.4" cy="92.4" r="5"/><g class="no"><circle cx="94.9" cy="231.8" r="13"/><text x="94.9" y="236.8" text-anchor="middle">1</text></g><g class="no"><circle cx="243.3" cy="120.9" r="13"/><text x="243.3" y="125.9" text-anchor="middle">2</text></g><g class="no"><circle cx="336.0" cy="62.3" r="13"/><text x="336.0" y="67.3" text-anchor="middle">3</text></g><g class="no"><circle cx="652.4" cy="120.4" r="13"/><text x="652.4" y="125.4" text-anchor="middle">4</text></g><path id="hair" class="hair"/></svg><p id="tip">Point at the curve to read it.</p></figure>
+<ol><li><b>Stiffness <span>198.9 GPa</span></b><p>At first the steel is a spring: let go, and it returns. How steep that straight part is, is its stiffness.</p></li>
+<li><b>Proof strength <span>374 MPa</span></b><p>Move that line 0.2% to the right. Where it meets the curve, that much of the stretch is there to stay.</p></li>
+<li><b>Upper yield <span>379 MPa</span></b><p>The small peak where the steel first gives way.</p></li>
+<li><b>Lower yield <span>374 MPa</span></b><p>The lowest it falls to while it yields. After this it hardens, up to 504 MPa.</p></li></ol></div>
+<img class="shot2" src="assets/site-annotated.webp" width="1400" height="900" loading="lazy" alt="TenSense with a tensile test: even stretching and necking shaded on the curve, two notes on it, and the results in the tree at the left"><p class="after">The chart shades where the piece stretched evenly and where it began to neck. Drag the edges of the straight line, and the stiffness is worked out again. Your own notes go along into the report.</p></section>
+<section id="compare" class="wrap ts"><h2>How does it compare?</h2><p class="say">BAM, the German institute for materials research and testing, pulled ten strips of steel and published its results. Here are TenSense's, from the same recordings.</p>
+<div class="tens"><div class="scroll"><table class="cmp"><thead><tr><td></td><th colspan="2" scope="colgroup">Upper yield, MPa</th><th colspan="2" scope="colgroup">Strength, MPa</th><th colspan="2" scope="colgroup">Stiffness, GPa</th></tr><tr><th scope="col">Strip</th><th scope="col">TenSense</th><th scope="col">BAM</th><th scope="col">TenSense</th><th scope="col">BAM</th><th scope="col">TenSense</th><th scope="col">BAM</th></tr></thead><tbody><tr><th scope="row">Zx1</th><td>380</td><td>380</td><td>514</td><td>514</td><td>194</td><td>194</td></tr><tr><th scope="row">Zx2</th><td>379</td><td>379</td><td>504</td><td>504</td><td>199</td><td>199</td></tr><tr><th scope="row">Zx3</th><td>379</td><td>379</td><td>504</td><td>504</td><td>200</td><td>199</td></tr><tr><th scope="row">Zx4</th><td>389</td><td>388</td><td>519</td><td>519</td><td>196</td><td>196</td></tr><tr><th scope="row">Zy1</th><td>400</td><td>399</td><td>508</td><td>508</td><td>210</td><td>210</td></tr><tr><th scope="row">Zy2</th><td>399</td><td>399</td><td>507</td><td>507</td><td>214</td><td>214</td></tr><tr><th scope="row">Zy3</th><td>408</td><td>408</td><td>505</td><td>505</td><td>205</td><td>206</td></tr><tr><th scope="row">Zy4</th><td>407</td><td>407</td><td>514</td><td>514</td><td>211</td><td>211</td></tr><tr><th scope="row">Zd2</th><td>399</td><td>399</td><td>515</td><td>515</td><td>201</td><td>201</td></tr><tr><th scope="row">Zd3</th><td>396</td><td>396</td><td>511</td><td>511</td><td class="off">159</td><td>195</td></tr></tbody></table><p class="fine">The recording of Zd3 starts with a kink, and the stiffness follows it.</p></div>
+<div class="nums"><p><b>161 of 161</b>values match ZwickRoell's testXpert III, to within half its last digit. 23 composite bars, bent at TU Braunschweig.</p><p><b>137 of 137</b>values are within the limits set for NPL's 15 reference curves, agreed by a group of laboratories.</p><p><a href="https://github.com/katalystnord/TenSense/blob/main/docs/validation/phase-1.md">Every number, pulled</a><br><a href="https://github.com/katalystnord/TenSense/blob/main/docs/validation/phase-3.md">Every number, pressed and bent</a></p></div></div></section>
+<p class="wrap more"><a class="btn" href="index.html#get">Try it on a test of your own</a></p></main>
+<script>
+(() => { const $=i=>document.getElementById(i);
+  const calm=matchMedia('(prefers-reduced-motion: reduce)').matches, all=[...document.querySelectorAll('.test')].map(c=>{
+    const q=s=>c.querySelector(s), D=c.dataset, END=+D.end, PX=+D.px, KU=+D.ku, ink=q('.inkl'), pts=ink.getAttribute('points').split(' ').map(p=>p.split(',').map(Number)), L=40, B=190, S=[...c.querySelectorAll('.story button')], M=[...c.querySelectorAll('.mk')], bar=q('input');
+    const lift=y=>q('.head').setAttribute('transform','translate(0 '+y.toFixed(1)+')');
+    const show={
+      steel(t){ const TOP=19.07, off=t>=END-.005, gap=off?7:0, top=90-t, bot=212, a=top+26, b=bot-26, mid=(a+b)/2, even=9.5*Math.sqrt(1/(1+Math.min(t,TOP)*.012)), late=Math.max(0,(t-TOP)/(END-TOP)), neck=even*(1-.55*late*late);
+        const half=y=>{ if(y<=a) return 17-(17-even)*Math.max(0,(y-top-12)/14)**2; if(y>=b) return 17-(17-even)*Math.max(0,(bot-12-y)/14)**2; const d=(y-mid)/11; return even-(even-neck)*Math.exp(-d*d); };
+        const side=(y0,y1,s)=>{ const l=[],r=[]; for(let i=0;i<=36;i++){ const y=y0+(y1-y0)*i/36, h=half(y); l.push((170-h).toFixed(1)+' '+(y+s).toFixed(1)); r.unshift((170+h).toFixed(1)+' '+(y+s).toFixed(1)); } return 'M'+l.concat(r).join('L')+'Z'; };
+        q('.p1').setAttribute('d',side(top,mid,-gap)); q('.p2').setAttribute('d',side(mid,bot,0)); lift(top-gap); },
+      foam(t){ const H=150, N=10, h=H*(1-t/50.3), up=.95, shut=.3, k=Math.min(N,Math.max(0,(N*up-N*h/H)/(up-shut))), u=k>0?up:h/H, order=[4,5,3,6,2,7,1,8,0,9]; let y=218, d='';
+        for(let r=0;r<N;r++){ const f=Math.min(1,Math.max(0,k-order.indexOf(r))), rh=H/N*(u-(u-shut)*f); for(let i=0;i<10-(r%2);i++){ const x=95+15*(i+.5)+(r%2?7.5:0); d+='M'+(x-6)+' '+(y-rh/2).toFixed(1)+'a6 '+(rh*.4).toFixed(1)+' 0 1 0 12 0a6 '+(rh*.4).toFixed(1)+' 0 1 0 -12 0'; } y-=rh; }
+        q('.foam').setAttribute('d','M95 218V'+y.toFixed(1)+'H245V218Z'); q('.cells').setAttribute('d',d); lift(y); },
+      hemp(t){ const U=4, a=15, Ls=45, n=a*(3*Ls*a-4*a*a), PK=3.404, late=Math.max(0,(t-PK)/(END-PK)), w=x=>{ x=Math.min(x,Ls-x); const s=x<0?x*(3*Ls*a-3*a*a)/n:(x<a?x*(3*Ls*a-3*a*a-x*x):a*(3*Ls*x-3*x*x-a*a))/n; const v=x<a?x/a:1+.0*x; return t*((1-late)*s+late*(x<a?v:1+(x-a)*.035)); };
+        const up=[],dn=[]; for(let i=-5;i<=50;i++){ const x=80+i*U, y=173+w(i)*U; up.push(x+' '+y.toFixed(1)); dn.unshift(x+' '+(y+10).toFixed(1)); } q('.bar').setAttribute('d','M'+up.concat(dn).join('L')+'Z');
+        const y=183+w(20)*U, c=late>0?1.5+7.5*late:0; q('.crack').setAttribute('d',c?'M'+(158-1.6*late)+' '+(y+.6).toFixed(1)+'L'+158.6+' '+(y-c*.5).toFixed(1)+'L157.4 '+(y-c).toFixed(1)+'L'+(159.8)+' '+(y-c*.5).toFixed(1)+'L'+(160+1.6*late)+' '+(y+.6).toFixed(1)+'Z':''); lift(173+w(a)*U); } };
+    let run=0, used=0; const stop=()=>{ cancelAnimationFrame(run); run=0; };
+    const draw=t=>{ const off=t>=END-.005, x=L+t*PX; let i=off?-1:pts.findIndex(p=>p[0]>x), p=i<0?pts.slice():pts.slice(0,i); if(i>0){ const a=pts[i-1], b=pts[i]; p.push([x,a[1]+(b[1]-a[1])*(x-a[0])/((b[0]-a[0])||1)]); } if(!p.length) p=[pts[0]];
+      ink.setAttribute('points',p.map(v=>v.join()).join(' ')); const e=p[p.length-1]; q('.pen').setAttribute('cx',e[0]); q('.pen').setAttribute('cy',e[1]); M.forEach(m=>m.style.opacity=t>=m.dataset.t-.01?1:0); show[D.kind](t);
+      let now=0; S.forEach((s,j)=>{ if(t>=s.dataset.from-.006) now=j; }); S.forEach((s,j)=>s.setAttribute('aria-current',j===now?'step':'false'));
+      const v=Math.max(0,(B-e[1])*KU), o=t.toFixed(1)+' mm, '+(off?D.endw:v.toFixed(+D.dec)+' '+D.un); q('output').textContent=o; bar.setAttribute('aria-valuetext',o); };
+    const move=(from,to,ms,then)=>{ stop(); const t0=performance.now(), f=n=>{ const u=Math.min(1,Math.max(0,(n-t0)/ms)), t=from+(to-from)*u; bar.value=t/END*100; draw(t); if(u<1) run=requestAnimationFrame(f); else { run=0; then&&then(); } }; run=requestAnimationFrame(f); };
+    bar.addEventListener('input',()=>{ used=1; stop(); draw(bar.value/100*END); }); q('.go').addEventListener('click',()=>{ used=1; calm?(bar.value=100,draw(END)):move(0,END,7000); });
+    S.forEach(s=>s.addEventListener('click',()=>{ used=1; const a=bar.value/100*END, b=+s.dataset.go; calm?(bar.value=b/END*100,draw(b)):move(a,b,700); }));
+    draw(END); return {c,play:()=>{ if(!used) move(0,END,6000); }}; });
+  if(!calm) all.forEach((a,i)=>new IntersectionObserver((e,o)=>{ if(e[0].isIntersecting){ o.disconnect(); setTimeout(a.play,innerWidth>900?i*900:0); } },{threshold:.35}).observe(a.c.querySelector('.rec')));
+
+    const d=[[-0.069,1],[0.028,193],[0.055,241],[0.076,273],[0.101,303],[0.129,327],[0.141,335],[0.158,343],[0.172,349],[0.194,356],[0.219,362],[0.239,366],[0.26,369],[0.29,372],[0.289,373],[0.292,373],[0.355,374],[0.403,376],[0.416,377],[0.444,377],[0.504,378],[0.514,379],[0.53,378],[0.62,378],[0.635,378],[0.655,377],[0.995,376],[1.21,374],[1.265,376],[1.347,379],[1.352,379],[1.358,380],[1.377,379],[1.4,381]], r=$('read');
+  r.addEventListener('pointermove',e=>{ const q=r.getBoundingClientRect(), x=((e.clientX-q.left)/q.width*760-56)/684*1.5-.1; if(x<-.07||x>1.4) return; const p=d.reduce((a,b)=>Math.abs(b[0]-x)<Math.abs(a[0]-x)?b:a), px=56+(p[0]+.1)/1.5*684;
+    $('hair').setAttribute('d','M'+px.toFixed(1)+' 4.08148V420'); $('tip').textContent='At '+p[0].toFixed(2)+'% strain: '+p[1]+' MPa'; });
+  r.addEventListener('pointerleave',()=>{ $('hair').removeAttribute('d'); $('tip').textContent='Point at the curve to read it.'; }); })();
+</script>
+<footer><div class="wrap"><div class="cols">
+<div><b>TenSense</b><a href="index.html#get">Get it</a><a href="https://github.com/katalystnord/TenSense/blob/main/docs/release-notes/v0.3.0.md">What is in 0.3</a><a href="curves.html#compare">How it compares</a></div>
+<div><b>Learn</b><a href="https://github.com/katalystnord/TenSense/tree/main/docs/manual">The manual</a><a href="https://github.com/katalystnord/TenSense/tree/main/docs/specs">File formats</a><a href="https://github.com/katalystnord/TenSense/blob/main/ROADMAP.md">Roadmap</a></div>
+<div><b>Our other tools</b><a href="https://katalystnord.github.io/GridForge/">GridForge</a><a href="https://katalystnord.github.io/SurView/">SurView DIC</a></div>
+<div><b>Project</b><a href="https://github.com/katalystnord/TenSense">Source code</a><a href="https://github.com/katalystnord/TenSense/issues">Report a problem</a><a href="https://github.com/katalystnord/TenSense/blob/main/LICENSE">License</a></div></div>
+<div class="legal"><p>TenSense is made by <a href="https://katalystnord.com">Katalyst Nord</a>, free and open source under LGPL-2.1-or-later. Every library is listed in <a href="https://github.com/katalystnord/TenSense/blob/main/NOTICE">NOTICE</a>.</p>
+<p>The tests shown are published data, used under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> and analyzed by us: the steel by <a href="https://doi.org/10.5281/zenodo.6778336">Schilling and others, BAM</a>; the foam by <a href="https://doi.org/10.17632/2sp8fyvhfm.3">Pires da Silva</a>; the hemp composite by <a href="https://doi.org/10.5281/zenodo.17611621">Osten and others, TU Braunschweig</a>. The typeface is B612, made for cockpit screens, by Airbus (<a href="assets/b612-license.txt">SIL Open Font License</a>).</p></div></div></footer>
+</body></html>
