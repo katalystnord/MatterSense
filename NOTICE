@@ -5,6 +5,11 @@ Licensed under the GNU Lesser General Public License, version 2.1 or later
 Third-party material in this repository
 ---------------------------------------
 
+docs/assets/b612*.woff2 (the website only)
+    B612. Copyright (c) 2012, AIRBUS (airbus-group.com),
+    https://github.com/polarsys/b612. SIL Open Font License 1.1, in full
+    in docs/assets/b612-license.txt.
+
 resources/icons/paraview/*.svg
     Icons from ParaView (https://gitlab.kitware.com/paraview/paraview),
     commit 134c57f96c8bc6da32becbbb217001e3df7e8c61, unchanged.
