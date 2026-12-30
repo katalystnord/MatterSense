@@ -219,6 +219,21 @@
 # day (David): nobody opens testing-machine data in ParaView. The curve's
 # .vtp stays, read back with VTK in exports_for_freecad_calculix_and_vtk.
 
+# NEGATIVE CHECKS, 2026-12-30, the window in GridForge's layout:
+#   - main_window_walkthrough, the five layout cases: written first, red
+#     against the old window (no tree). Then each part broken in turn, and
+#     put back, each turning only its own case red: the zoom not kept when
+#     the modulus window moves; a written file not named in Messages;
+#     Properties always pulled to the next step; icons drawn empty.
+#   - Seen red on the way: "Opened ..." shown over the next step in the
+#     status bar; Properties not following a file opened from another page.
+#   - Every field outlined instead of one (Fusion keeps a drawn list as a
+#     picture for all of its size): found by looking at a screenshot, not by
+#     a test, since the test asked the property. It counts pixels now, and
+#     was seen red.
+#   - "sec" as a time unit shown as "Choose...": the assertion was added
+#     with the fix; it was not seen red on its own.
+
 # --- The engine stands alone ------------------------------------------------
 # Every public header of ts_analysis, included into one translation unit and
 # compiled with ONLY ts_analysis's own include path and link line: Eigen, no

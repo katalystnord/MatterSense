@@ -5,8 +5,8 @@ any universal testing machine.
 
 **Status: release 0.3, tension, compression and bending from any
 machine's export, with exports for FreeCAD, CalculiX, spreadsheets (CSV),
-VTK tools and Platform MaterialDigital.** Choose the procedure, open a CSV, follow the bar at the
-top of the window, read the results with the curve, export a PDF or HTML
+VTK tools and Platform MaterialDigital.** Choose the procedure, open a CSV, follow the
+next step at the bottom of the window, read the results with the curve, export a PDF or HTML
 report, save the test as an open record. Procedures: ISO 6892-1 (metals)
 and ISO 527-1 (plastics) in tension, ISO 604 (plastics) and ISO 844 (rigid
 foams) in compression, ISO 178 (plastics, three-point) and ISO 14125
@@ -63,8 +63,8 @@ and run it. Or build from source, below.
 
 ## Analysing a file
 
-In the window: choose the **Procedure**, then do what the bar at the top
-says.
+In the window: choose the **Procedure**, then do what the next step in
+the status bar says; the Test tree marks what is done and what is missing.
 The [manual](docs/manual/) walks through it.
 
 From the command line:

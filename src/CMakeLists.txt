@@ -68,12 +68,22 @@ qt_add_resources(ts_core "shipped_profiles"
 add_library(ts_gui STATIC
     gui/AnnotatedChart.cpp
     gui/ChartExport.cpp
+    gui/Look.cpp
     gui/MainWindow.cpp
 )
 target_include_directories(ts_gui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(ts_gui PUBLIC ts_core Qt6::Widgets Qt6::OpenGLWidgets Qt6::Svg
     ${VTK_LIBRARIES})
 vtk_module_autoinit(TARGETS ts_gui MODULES ${VTK_LIBRARIES})
+# The icons (where each set comes from: the README in its folder) and the
+# logo, all as :/icons/<name>.svg.
+file(GLOB TS_ICONS CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/resources/icons/*/*.svg)
+list(APPEND TS_ICONS ${CMAKE_SOURCE_DIR}/packaging/tensense.svg)
+foreach(svg IN LISTS TS_ICONS)
+    get_filename_component(name ${svg} NAME)
+    set_source_files_properties(${svg} PROPERTIES QT_RESOURCE_ALIAS ${name})
+endforeach()
+qt_add_resources(ts_gui "icons" PREFIX "/icons" FILES ${TS_ICONS})
 
 add_executable(TenSense gui/main.cpp)
 target_link_libraries(TenSense PRIVATE ts_gui)
@@ -92,3 +102,8 @@ install(FILES ${CMAKE_SOURCE_DIR}/packaging/tensense.svg
         DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
 install(FILES ${CMAKE_SOURCE_DIR}/LICENSE ${CMAKE_SOURCE_DIR}/NOTICE
         DESTINATION ${CMAKE_INSTALL_DOCDIR})
+# The icons are compiled in, so their licenses go with the program.
+install(FILES ${CMAKE_SOURCE_DIR}/resources/icons/paraview/Copyright.txt
+        DESTINATION ${CMAKE_INSTALL_DOCDIR} RENAME ParaView-icons-BSD-3-Clause.txt)
+install(FILES ${CMAKE_SOURCE_DIR}/resources/icons/freecad/LICENSE
+        DESTINATION ${CMAKE_INSTALL_DOCDIR} RENAME FreeCAD-icon-LGPL-2.1.txt)

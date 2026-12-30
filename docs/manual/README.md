@@ -55,7 +55,7 @@ do, the window asks which column is which.
 
 **Several specimens in one file.** Trapezium can write a batch's
 specimens side by side, each under its title. TenSense then asks which
-one to analyse ("Specimen in the file", in the Data box; `--specimen`
+one to analyse ("Specimen in the file", under Data; `--specimen`
 on the command line) and never picks one by itself. Each specimen is
 read with its own rows only. The results and the record say which
 specimen it was, and a record opens again on the same one. To analyse
@@ -75,10 +75,31 @@ the file's own results give the area its software used, TenSense takes
 it; if the file's header gives dimensions that do not match it (Bluehill
 can keep a method's default width and thickness there), the notes say so.
 
-The bar across the top of the window always says the **one next step**,
-and the field it is about is outlined. Follow it from top to bottom.
+## The window
 
-![The window on start: the bar asks for the procedure](images/start.png)
+- **Test**, at the left, is the test as a tree and the checklist at the
+  same time: the procedure, the data and its columns, the specimen, your
+  notes and the results. A green mark is done; an amber one is missing,
+  and its tooltip says what.
+- **Properties**, under it, holds the fields of the row you choose. It
+  moves to the next step by itself once a step is done, and stays where
+  you put it while a step is unfinished.
+- **The chart** is in the middle. The wheel zooms and dragging pans;
+  **Show the whole curve** (View menu, toolbar) brings it all back, and
+  **Zoom to the modulus window** shows the start, where the modulus is
+  fitted.
+- **Results**, **Notes on the curve** and **Messages** are under the
+  chart. Messages keeps what the file said about itself, every file
+  written and where, and anything that went wrong. A problem also stands
+  over the chart.
+
+Panels can be dragged, tabbed, floated and closed; the View menu brings
+them back.
+
+The status bar at the bottom always says the **one next step**, and the
+field it is about is outlined. Follow it.
+
+![The window on start: the status bar asks for the procedure](images/start.png)
 
 ### 1. Procedure
 
@@ -108,7 +129,7 @@ deflection column by their names (force, load, Kraft; extensometer first,
 then extension, deflection, deformation, Verformung, Durchbiegung,
 Déformation and others, then a crosshead or position column), and their
 units from the file, and says under the fields how it decided each. If it
-cannot tell, for example when a file states no units, the bar asks you to
+cannot tell, for example when a file states no units, the status bar asks you to
 choose: pick the column or unit from the list.
 
 The extension may be a length (mm, m, in) or a strain (%, mm/mm). A
@@ -122,7 +143,7 @@ notes say why. A record keeps it beside every channel, so frames from a
 separate camera can later be matched to the force by time (SurView does
 this). Choose **None** to leave it out.
 
-![A file opened: the columns and units are found, the bar asks for the specimen's width and thickness](images/opened.png)
+![A file opened: the columns and units are found, the status bar asks for the specimen's width and thickness](images/opened.png)
 
 ### 3. Specimen
 
@@ -161,7 +182,7 @@ The two give strains about 15 % apart, so TenSense asks rather than
 assumes. In three-point bending they are the same place and it does not
 ask.
 
-![Four-point bending: the bar asks where the deflection was measured](images/bend-where.png)
+![Four-point bending: the status bar asks where the deflection was measured](images/bend-where.png)
 
 If the file's header states the width, thickness and span (ZwickRoell
 testXpert writes Probenbreite, Probendicke and Stützweite), they are
@@ -209,7 +230,7 @@ with the test.
 
 ## Reading the results
 
-**The orange box comes first.** It says whether the results are *to the
+**The box beside the results comes first.** It says whether the results are *to the
 standard* or only *aligned with* it, and why. In 0.3 every result is
 aligned, never to the standard, because:
 
@@ -231,7 +252,7 @@ guess.
 **The chart** shows stress against strain, the elastic line the modulus
 was fitted to, and each strength where it was found on the curve.
 
-**Flags** below the table are things to look at even when everything was
+**Flags** below the box are things to look at even when everything was
 determined, such as a peak that was not treated as a yield point and why.
 
 ## The chart: regions, labels, notes, the modulus window
@@ -246,7 +267,7 @@ MPa"). Nothing is drawn that the analysis did not determine. The mouse
 wheel zooms and dragging pans.
 
 **The modulus window.** Its two edges are the dashed lines with a grip at
-the top. Drag either one, or type the window under the chart (From,
+the top. Drag either one, or type the window over the chart (From,
 To, in % strain as plotted), and the modulus is fitted again at once.
 The results then say that the window was yours and which it was, and the
 record keeps it. **Use the procedure's window** goes back.

@@ -11,6 +11,7 @@
 // on-screen guidance (ROADMAP). Phase 3 adds the same for a bending test,
 // on a real testXpert export whose header holds the specimen's size.
 
+#include "gui/Look.h"
 #include "gui/MainWindow.h"
 #include "core/Preferences.h"
 
@@ -20,6 +21,7 @@
 #include <QComboBox>
 #include <QDialog>
 #include <QDialogButtonBox>
+#include <QDockWidget>
 #include <QPushButton>
 #include <QStandardItemModel>
 #include <QStatusBar>
@@ -31,11 +33,14 @@
 #include <QLineEdit>
 #include <QMenu>
 #include <QMenuBar>
+#include <QPlainTextEdit>
+#include <QToolBar>
+#include <QTreeWidget>
+#include <QTreeWidgetItemIterator>
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QRegularExpression>
 #include <QSurfaceFormat>
-#include <QTabWidget>
 #include <QTableWidget>
 #include <QImage>
 #include <QTemporaryDir>
@@ -62,12 +67,54 @@ QString fixture(const char *rel) { return QString(TS_FIXTURES) + "/" + rel; }
 
 QString banner(QWidget *w)
 {
-    // The banner is the first label in the window; found by being the one
-    // that starts with "Next:" or "Analysed", as the user sees it.
+    // The one next step, in the status bar; found by being the label that
+    // starts with "Next:" or "Analysed", as the user sees it.
     for (QLabel *l : w->findChildren<QLabel *>())
         if (l->isVisible() && (l->text().startsWith("Next:") || l->text().startsWith("Analysed")))
             return l->text();
     return {};
+}
+
+// The row of the Test tree with that name, as the user reads it.
+QTreeWidgetItem *treeItem(QWidget *w, const QString &name)
+{
+    for (QTreeWidget *t : w->findChildren<QTreeWidget *>())
+        for (QTreeWidgetItemIterator it(t); *it; ++it)
+            if ((*it)->text(0) == name)
+                return *it;
+    return nullptr;
+}
+
+// Clicks a row of the Test tree: its properties are then shown below it.
+bool openItem(QWidget *w, const QString &name)
+{
+    QTreeWidgetItem *i = treeItem(w, name);
+    if (!i)
+        return false;
+    QTreeWidget *t = i->treeWidget();
+    t->scrollToItem(i);
+    QTest::mouseClick(t->viewport(), Qt::LeftButton, {}, t->visualItemRect(i).center());
+    return true;
+}
+
+// Whether the window says it: in a visible label, or in Messages.
+bool said(QWidget *w, const QString &words)
+{
+    for (QLabel *l : w->findChildren<QLabel *>())
+        if (l->isVisible() && l->text().contains(words))
+            return true;
+    for (QPlainTextEdit *e : w->findChildren<QPlainTextEdit *>())
+        if (e->toPlainText().contains(words))
+            return true;
+    return false;
+}
+
+QDockWidget *dockTitled(QWidget *w, const QString &title)
+{
+    for (QDockWidget *d : w->findChildren<QDockWidget *>())
+        if (d->windowTitle() == title)
+            return d;
+    return nullptr;
 }
 
 // The control a visible label names (QFormLayout sets the label's buddy).
@@ -432,6 +479,152 @@ private slots:
         QVERIFY(!menuItem(&window, "File", "Export report...")->isEnabled());
     }
 
+    // The layout GridForge has (David, 2026-12-30): one tree at the left with
+    // the chosen row's properties under it, the chart in the middle, results
+    // and messages below, every toolbar button with a picture and a tip.
+    void the_window_is_laid_out_as_its_family_is()
+    {
+        ts::gui::MainWindow w;
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        for (const char *row : {"Procedure", "Data", "Specimen", "Notes on the curve", "Results"})
+            QVERIFY2(treeItem(&w, row), row);
+        QDockWidget *test = dockTitled(&w, "Test"), *properties = dockTitled(&w, "Properties"),
+                    *results = dockTitled(&w, "Results"), *messages = dockTitled(&w, "Messages");
+        QVERIFY(test && properties && results && messages);
+        QVERIFY(w.dockWidgetArea(test) == Qt::LeftDockWidgetArea);
+        QVERIFY(properties->mapTo(&w, QPoint()).y() > test->mapTo(&w, QPoint()).y());
+        QVERIFY(w.dockWidgetArea(results) == Qt::BottomDockWidgetArea);
+        // The chart has most of the window, not what is left over.
+        QVERIFY2(w.chartWidget()->height() * 2 > w.height(),
+                 qPrintable(QString::number(w.chartWidget()->height())));
+
+        int buttons = 0;
+        for (QToolBar *bar : w.findChildren<QToolBar *>())
+            for (QAction *a : bar->actions()) {
+                if (a->isSeparator())
+                    continue;
+                ++buttons;
+                // Its pixels: a QIcon that can draw nothing is not null.
+                const QImage i = a->icon().pixmap(24, 24).toImage();
+                bool drawn = false;
+                for (int y = 0; y < i.height(); ++y)
+                    for (int x = 0; x < i.width(); ++x)
+                        drawn = drawn || qAlpha(i.pixel(x, y)) > 0;
+                QVERIFY2(drawn, qPrintable(a->text() + " has no picture"));
+                QVERIFY2(!a->toolTip().isEmpty(), qPrintable(a->text()));
+            }
+        QVERIFY2(buttons >= 7, qPrintable(QString::number(buttons)));
+        // The next step is in the status bar, whole when pointed at.
+        bool inBar = false;
+        for (QLabel *l : w.statusBar()->findChildren<QLabel *>())
+            inBar = inBar || (l->isVisible() && l->text().startsWith("Next:") && l->toolTip() == l->text());
+        QVERIFY(inBar);
+    }
+
+    // The tree is the checklist: what is missing says why, and what is done
+    // says what was given.
+    void the_tree_says_what_is_done_and_what_is_missing()
+    {
+        ts::gui::MainWindow w;
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        QVERIFY(treeItem(&w, "Procedure")->toolTip(0).startsWith("Missing: Choose the procedure"));
+        followToAnalysis(w);
+        if (QTest::currentTestFailed())
+            return;
+        QVERIFY2(treeItem(&w, "Procedure")->text(1).contains("ISO 6892-1"),
+                 qPrintable(treeItem(&w, "Procedure")->text(1)));
+        QVERIFY2(treeItem(&w, "Data")->text(1).contains("ro-continuous.csv"),
+                 qPrintable(treeItem(&w, "Data")->text(1)));
+        for (const char *row : {"Procedure", "Data", "Specimen"})
+            QVERIFY2(treeItem(&w, row)->toolTip(0).startsWith("Done"),
+                     qPrintable(treeItem(&w, row)->toolTip(0)));
+        // Each result is a row, with its value.
+        QVERIFY(treeItem(&w, "Rp0.2"));
+        QCOMPARE(treeItem(&w, "Rp0.2")->text(1), QStringLiteral("300 MPa"));
+        QVERIFY(openItem(&w, "ReH"));
+        QVERIFY2(said(&w, "no yield point"), "why ReH is missing is not in Properties");
+
+        // Taking the thickness away again: Specimen is what is missing.
+        QVERIFY(openItem(&w, "Specimen"));
+        labelled<QLineEdit>(&w, "Thickness (mm)")->clear();
+        QVERIFY2(treeItem(&w, "Specimen")->toolTip(0).startsWith("Missing: "),
+                 qPrintable(treeItem(&w, "Specimen")->toolTip(0)));
+        QVERIFY(!treeItem(&w, "Rp0.2"));
+    }
+
+    // Properties go where the next step is, but never leave a page someone
+    // chose to work on while the step stays the same.
+    void properties_follow_the_next_step_and_leave_a_chosen_page_alone()
+    {
+        ts::gui::MainWindow w;
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        chooseProcedure(&w, {"ISO 6892-1"});
+        if (QTest::currentTestFailed())
+            return;
+        QVERIFY2(labelled<QComboBox>(&w, "Force column"), "Data is next, and its page is not shown");
+        answerFileDialog(fixture("synthetic/ro-continuous.csv"));
+        QTest::mouseClick(button(&w, "Open data..."), Qt::LeftButton);
+        QVERIFY2(labelled<QLineEdit>(&w, "Width (mm)"), "Specimen is next, and its page is not shown");
+        QVERIFY(openItem(&w, "Data"));
+        auto *time = labelled<QComboBox>(&w, "Time column");
+        QVERIFY(time);
+        time->setCurrentIndex(0);
+        auto *force = labelled<QComboBox>(&w, "Force unit");
+        QVERIFY(force);
+        force->setCurrentIndex(force->findText("N"));
+        QVERIFY2(labelled<QComboBox>(&w, "Force unit"), "the page was taken away while it was used");
+    }
+
+    // Zoomed with the wheel, the whole curve comes back with one button.
+    void the_whole_curve_comes_back_after_a_zoom()
+    {
+        ts::gui::MainWindow w;
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        followToAnalysis(w);
+        if (QTest::currentTestFailed())
+            return;
+        auto span = [&] { return std::fabs(w.chart()->dataX(700) - w.chart()->dataX(200)); };
+        w.chartWidget()->renderWindow()->Render();
+        const double whole = span();
+        QAction *zoom = menuItem(&w, "View", "Zoom to the modulus window");
+        QAction *all = menuItem(&w, "View", "Show the whole curve");
+        QVERIFY(zoom && all && zoom->isEnabled() && all->isEnabled());
+        zoom->trigger();
+        QVERIFY2(span() < whole / 5, qPrintable(QString("%1 of %2").arg(span()).arg(whole)));
+        // Moving the window's edge there redraws the chart and stays there.
+        const double close = span();
+        type(labelled<QLineEdit>(&w, "From (%)"), "0.02");
+        type(labelled<QLineEdit>(&w, "To (%)"), "0.1");
+        QTest::keyClick(labelled<QLineEdit>(&w, "To (%)"), Qt::Key_Return);
+        QVERIFY2(std::fabs(span() - close) < 1e-6 * close, "the zoom was lost when the window moved");
+        all->trigger();
+        QVERIFY2(std::fabs(span() - whole) < 1e-6 * whole,
+                 qPrintable(QString("%1 of %2").arg(span()).arg(whole)));
+    }
+
+    // What was written, and where, is said and stays said.
+    void a_written_file_is_named_in_messages()
+    {
+        QTemporaryDir tmp;
+        ts::gui::MainWindow w;
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        followToAnalysis(w);
+        if (QTest::currentTestFailed())
+            return;
+        const QString svg = tmp.path() + "/named.svg";
+        answerFileDialog(svg);
+        menuItem(&w, "File", "Export chart...")->trigger();
+        bool named = false;
+        for (QPlainTextEdit *e : w.findChildren<QPlainTextEdit *>())
+            named = named || e->toPlainText().contains(svg);
+        QVERIFY(named);
+    }
+
     void the_chart_area_renders_vtk_inside_qt()
     {
         ts::gui::MainWindow window;
@@ -514,6 +707,7 @@ private slots:
         menuItem(&w, "File", "Open record...")->trigger();
         QVERIFY2(banner(&w).startsWith("Analysed"), qPrintable(banner(&w)));
         QCOMPARE(cell(resultsTable(&w), "Rp0.2", 1), QStringLiteral("300"));
+        QVERIFY(openItem(&w, "Specimen"));
         QCOMPARE(labelled<QLineEdit>(&w, "Width (mm)")->text(), QStringLiteral("15.708"));
         QVERIFY(!button(&w, "Add them to the record's manifest"));
     }
@@ -583,6 +777,7 @@ private slots:
         if (QTest::currentTestFailed())
             return;
         // A bend specimen is a rectangular beam: no shape to choose.
+        QVERIFY(openItem(&w, "Specimen"));
         QVERIFY(!labelled<QComboBox>(&w, "Shape"));
         QVERIFY(labelled<QLineEdit>(&w, "Support span L (mm)"));
         QVERIFY(!labelled<QLineEdit>(&w, "Gauge length Le (mm)"));
@@ -702,11 +897,7 @@ private slots:
         QCOMPARE(cell(t, "E", 1), procedureE);
 
         // Notes on the curve: one at a strain, one over a span.
-        auto *tabs = w.findChild<QTabWidget *>();
-        QVERIFY(tabs);
-        for (int i = 0; i < tabs->count(); ++i)
-            if (tabs->tabText(i) == "Notes on the curve")
-                tabs->setCurrentIndex(i);
+        QVERIFY(openItem(&w, "Notes on the curve"));
         QTest::mouseClick(button(&w, "Add note"), Qt::LeftButton);
         QTableWidget *notes = nullptr;
         for (QTableWidget *nt : w.findChildren<QTableWidget *>())
@@ -837,11 +1028,9 @@ private slots:
         answerFileDialog(fixture("instron/bluehill-universal-composite.csv"));
         QTest::mouseClick(button(&w, "Open data..."), Qt::LeftButton);
 
+        QVERIFY(openItem(&w, "Specimen"));
         QCOMPARE(labelled<QLineEdit>(&w, "Cross-section S0 (mm2)")->text(), QStringLiteral("30.42"));
-        bool said = false;
-        for (QLabel *l : w.findChildren<QLabel *>())
-            said = said || (l->isVisible() && l->text().contains("do not match"));
-        QVERIFY2(said, "the window does not say the header's dimensions disagree with the area");
+        QVERIFY2(said(&w, "do not match"), "the window does not say the header's dimensions disagree with the area");
 
         QVERIFY2(banner(&w).startsWith("Analysed"), qPrintable(banner(&w)));
         shot(&w, "instron-1-own-results");
@@ -874,7 +1063,23 @@ private slots:
         QVERIFY2(banner(&w).contains("Choose the specimen to analyse"), qPrintable(banner(&w)));
         auto *which = labelled<QComboBox>(&w, "Specimen in the file");
         QVERIFY(which && which->isVisible());
-        QVERIFY2(!which->styleSheet().isEmpty(), "the specimen list is not the one outlined");
+        // Only that list is outlined, seen in the pixels of its edge and of
+        // a list that is not asked about.
+        auto outlined = [](QWidget *f) {
+            const QImage i = f->grab().toImage();
+            int ember = 0;
+            for (int x = 0; x < i.width(); ++x)
+                for (int y = 0; y < 3; ++y) {
+                    const QColor c = i.pixelColor(x, y);
+                    ember += c.red() > 200 && c.green() < 140 && c.blue() < 110;
+                }
+            return ember > i.width() / 2;
+        };
+        QVERIFY2(outlined(which), "the specimen list is not outlined in the window's pixels");
+        QVERIFY2(!outlined(labelled<QComboBox>(&w, "Force column")), "a field nobody asks about is outlined");
+        // The file says "sec"; the unit list shows it, and asks for nothing.
+        QCOMPARE(labelled<QComboBox>(&w, "Time unit")->currentText(), QStringLiteral("sec"));
+        QVERIFY2(which->property("wanted").toBool(), "the specimen list is not the one outlined");
         QCOMPARE(which->findText("1- 2"), 2);
         shot(&w, "shimadzu-1-which-specimen");
         which->setCurrentIndex(which->findText("1- 2"));
@@ -882,10 +1087,9 @@ private slots:
         // Then the next step is about something else, and the notes say which
         // specimen this is and how many rows it has.
         QVERIFY2(!banner(&w).contains("Choose the specimen"), qPrintable(banner(&w)));
-        bool said = false;
-        for (QLabel *l : w.findChildren<QLabel *>())
-            said = said || (l->isVisible() && l->text().contains("this is \"1- 2\", its 4579 rows"));
-        QVERIFY2(said, "the window does not say which specimen it read");
+        QVERIFY2(said(&w, "this is \"1- 2\", its 4579 rows"),
+                 "the window does not say which specimen it read");
+        QVERIFY(openItem(&w, "Data"));
         // The force list offers "Force" once (the file has it in kN and in N).
         auto *force = labelled<QComboBox>(&w, "Force column");
         QVERIFY(force);
@@ -909,6 +1113,7 @@ private slots:
 
         // The file's "Time" is in ticks: no time is chosen, the notes say
         // why, and the banner is about something else.
+        QVERIFY(openItem(&w, "Data"));
         auto *time = labelled<QComboBox>(&w, "Time column");
         QVERIFY(time && time->isVisible());
         QVERIFY(time->currentData().toString().isEmpty());
@@ -965,6 +1170,9 @@ private slots:
                 plots << QString::fromStdString(w.chart()->GetPlot(i)->GetLabel());
             QVERIFY2(plots.contains("aluminium-like curve, made up for the fixture (reference)"),
                      qPrintable(plots.join(", ")));
+            // Its name is in the tree without pushing the values out of sight.
+            QVERIFY(treeItem(&w, "Curve 1"));
+            QVERIFY(treeItem(&w, "Curve 1")->text(1).startsWith("aluminium-like"));
             shot(&w, "5-reference");
             answerFileDialog(rec);
             menuItem(&w, "File", "Save record...")->trigger();
@@ -1019,6 +1227,7 @@ int main(int argc, char *argv[])
     // before the QApplication exists.
     QSurfaceFormat::setDefaultFormat(QVTKOpenGLNativeWidget::defaultFormat());
     QApplication app(argc, argv);
+    ts::gui::applyLook(app);
     MainWindowWalkthrough test;
     return QTest::qExec(&test, argc, argv);
 }

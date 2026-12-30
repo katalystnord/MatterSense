@@ -14,6 +14,7 @@
 #include <QComboBox>
 #include <QDialog>
 #include <QDialogButtonBox>
+#include <QDockWidget>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QFormLayout>
@@ -28,13 +29,18 @@
 #include <QPageSize>
 #include <QPdfWriter>
 #include <QPushButton>
+#include <QPlainTextEdit>
 #include <QScrollArea>
+#include <QScrollBar>
 #include <QSplitter>
 #include <QStandardItemModel>
 #include <QStatusBar>
-#include <QTabWidget>
+#include <QStackedWidget>
 #include <QTableWidget>
 #include <QTextDocument>
+#include <QTimer>
+#include <QToolBar>
+#include <QTreeWidget>
 #include <QVBoxLayout>
 #include <QVTKOpenGLNativeWidget.h>
 
@@ -53,6 +59,7 @@
 #include <vtkPlotPoints.h>
 #include <vtkTable.h>
 
+#include <algorithm>
 #include <cmath>
 
 namespace ts::gui {
@@ -89,6 +96,19 @@ void select(QComboBox *c, const QString &data)
     c->setCurrentIndex(i >= 0 ? i : 0);
 }
 
+// A unit in its list. A file may write one TenSense reads but does not
+// list ("sec" for s): it is added, or the first edit would lose it.
+void selectUnit(QComboBox *c, const QString &unit, const QStringList &dimensions)
+{
+    if (!unit.isEmpty() && c->findData(unit) < 0)
+        for (const QString &d : dimensions)
+            if (ts::core::siFactor(unit, d)) {
+                c->addItem(unit, unit);
+                break;
+            }
+    select(c, unit);
+}
+
 QLabel *wrapped(const QString &text, const char *name)
 {
     auto *l = new QLabel(text);
@@ -113,17 +133,59 @@ MainWindow::MainWindow(QWidget *parent)
         m_prefsProblem = l.problem;
     }
 
-    // --- Menus ----------------------------------------------------------------
+    applyLook(this);
+    setDockOptions(QMainWindow::AnimatedDocks | QMainWindow::AllowTabbedDocks
+                   | QMainWindow::GroupedDragging);
+    setTabPosition(Qt::AllDockWidgetAreas, QTabWidget::North);
+
+    // The one next step, in the status bar; what was just done shows over it
+    // for a while (say()).
+    m_next = new HintLabel(this);
+    m_next->setObjectName(QStringLiteral("nextStep"));
+    statusBar()->addWidget(m_next, 1);
+    auto *units = new QLabel(tr("strain in %, stress in MPa"));
+    units->setObjectName(QStringLiteral("units"));
+    statusBar()->addPermanentWidget(units);
+
+    setCentralWidget(buildCenter());
+    buildDocks();
+    connectInputs();
+    buildActions();
+
+    resize(1400, 900);
+    resizeDocks({findChild<QDockWidget *>(QStringLiteral("testDock")),
+                 findChild<QDockWidget *>(QStringLiteral("propertiesDock"))},
+                {400, 410}, Qt::Vertical);
+    resizeDocks({findChild<QDockWidget *>(QStringLiteral("testDock"))}, {380}, Qt::Horizontal);
+    resizeDocks({m_resultsDock}, {230}, Qt::Vertical);
+
+    showSession();
+    refresh();
+}
+
+void MainWindow::buildActions()
+{
     QMenu *file = menuBar()->addMenu(tr("&File"));
-    QAction *openDataAct = file->addAction(tr("Open &data..."), this, &MainWindow::openData);
+    QAction *openDataAct = file->addAction(icon("pqOpen"), tr("Open &data..."), this,
+                                           &MainWindow::openData);
     openDataAct->setShortcut(QKeySequence::Open);
-    file->addAction(tr("Open &record..."), this, &MainWindow::openRecord);
+    openDataAct->setIconText(tr("Open data..."));
+    openDataAct->setToolTip(tr("Open a testing machine's export (Ctrl+O)"));
+    QAction *openRecordAct = file->addAction(icon("pqRecentFile"), tr("Open &record..."), this,
+                                             &MainWindow::openRecord);
+    openRecordAct->setToolTip(tr("Open a test saved as a TenSense record"));
     file->addSeparator();
-    m_saveRecord = file->addAction(tr("&Save record..."), this, &MainWindow::saveRecord);
+    m_saveRecord = file->addAction(icon("pqSave"), tr("&Save record..."), this, &MainWindow::saveRecord);
     m_saveRecord->setShortcut(QKeySequence::Save);
-    m_exportReport = file->addAction(tr("&Export report..."), this, &MainWindow::exportReport);
+    m_saveRecord->setToolTip(tr("Save the test as a record: the machine's file untouched, what was "
+                                "entered, and the results (Ctrl+S)"));
+    m_exportReport = file->addAction(icon("tsReport"), tr("&Export report..."), this,
+                                     &MainWindow::exportReport);
     m_exportReport->setShortcut(QKeySequence(tr("Ctrl+E")));
-    m_exportChart = file->addAction(tr("Export &chart..."), this, &MainWindow::exportChart);
+    m_exportReport->setToolTip(tr("Write the report as PDF or HTML (Ctrl+E)"));
+    m_exportChart = file->addAction(icon("pqCaptureScreenshot"), tr("Export &chart..."), this,
+                                    &MainWindow::exportChart);
+    m_exportChart->setToolTip(tr("Write the chart as SVG, PDF or PNG"));
     m_exportFreecad = file->addAction(tr("Export for &FreeCAD and CalculiX..."), this,
                                       &MainWindow::exportFreecad);
     m_exportVtp = file->addAction(tr("Export curve as &VTK (.vtp)..."), this, &MainWindow::exportVtp);
@@ -131,19 +193,33 @@ MainWindow::MainWindow(QWidget *parent)
     m_exportPmd = file->addAction(tr("Export for Platform &MaterialDigital (JSON-LD)..."), this,
                                   &MainWindow::exportPmd);
     file->addSeparator();
-    m_addReference = file->addAction(tr("Add reference curve (PlotTracer)..."), this,
+    m_addReference = file->addAction(icon("pqPlus"), tr("Add reference curve (PlotTracer)..."), this,
                                      &MainWindow::addReference);
+    m_addReference->setToolTip(tr("Draw a curve digitized with PlotTracer beside this one"));
     m_clearReferences = file->addAction(tr("Remove reference curves"), this, [this] {
         m_session.references.clear();
         refresh();
     });
     file->addSeparator();
-    QAction *options = file->addAction(tr("&Options..."), this, &MainWindow::showOptions);
+    QAction *options = file->addAction(icon("pqSettings"), tr("&Options..."), this,
+                                       &MainWindow::showOptions);
     options->setMenuRole(QAction::PreferencesRole);
     file->addSeparator();
     file->addAction(tr("&Quit"), QKeySequence::Quit, qApp, &QApplication::quit);
+
+    QMenu *view = menuBar()->addMenu(tr("&View"));
+    m_wholeCurve = view->addAction(icon("pqResetCamera"), tr("Show the &whole curve"), this,
+                                   &MainWindow::showWholeCurve);
+    m_wholeCurve->setToolTip(tr("Show the whole curve again, after zooming with the wheel or dragging"));
+    m_zoomToWindow = view->addAction(icon("pqZoomToData"), tr("&Zoom to the modulus window"), this,
+                                     &MainWindow::zoomToWindow);
+    m_zoomToWindow->setToolTip(tr("Show the start of the curve, where the modulus is fitted"));
+    view->addSeparator();
+    for (const char *name : {"testDock", "propertiesDock", "resultsDock", "notesDock", "messagesDock"})
+        view->addAction(findChild<QDockWidget *>(QLatin1String(name))->toggleViewAction());
+
     QMenu *help = menuBar()->addMenu(tr("&Help"));
-    help->addAction(tr("&About TenSense"), this, [this] {
+    help->addAction(icon("pqHelp"), tr("&About TenSense"), this, [this] {
         QMessageBox::about(
             this, tr("About TenSense"),
             QStringLiteral("<h3>%1 %2</h3><p>%3</p><p>Build %4</p>"
@@ -152,57 +228,47 @@ MainWindow::MainWindow(QWidget *parent)
                      ts::core::applicationSubtitle(), ts::core::applicationBuild()));
     });
 
-    // --- The window: the next step on top, inputs left, outcome right -----------
-    auto *central = new QWidget(this);
-    auto *outer = new QVBoxLayout(central);
-
-    m_next = wrapped({}, "nextStep");
-    m_next->setStyleSheet(QStringLiteral(
-        "QLabel#nextStep { font-weight: bold; padding: 8px; border: 1px solid palette(mid);"
-        " border-radius: 4px; background: palette(alternate-base); }"));
-    outer->addWidget(m_next);
-
-    auto *noticeRow = new QHBoxLayout;
-    m_notices = wrapped({}, "notices");
-    m_notices->setStyleSheet(QStringLiteral("QLabel#notices { color: #a05a00; }"));
-    m_addUnlisted = new QPushButton(tr("Add them to the record's manifest"));
-    m_addUnlisted->setObjectName(QStringLiteral("addUnlisted"));
-    connect(m_addUnlisted, &QPushButton::clicked, this, &MainWindow::addUnlisted);
-    noticeRow->addWidget(m_notices, 1);
-    noticeRow->addWidget(m_addUnlisted, 0, Qt::AlignTop);
-    outer->addLayout(noticeRow);
-
-    auto *split = new QSplitter(Qt::Horizontal);
-    split->addWidget(buildInputs());
-    split->addWidget(buildOutputs());
-    split->setStretchFactor(1, 1);
-    split->setSizes({420, 780});
-    outer->addWidget(split, 1);
-    setCentralWidget(central);
-    resize(1200, 800);
-
-    showSession();
-    refresh();
+    const std::pair<const char *, std::vector<QAction *>> bars[] = {
+        {"Test", {openDataAct, openRecordAct, m_saveRecord}},
+        {"Export", {m_exportReport, m_exportChart}},
+        {"Chart", {m_wholeCurve, m_zoomToWindow, m_addReference}}};
+    for (const auto &[title, actions] : bars) {
+        QToolBar *bar = addToolBar(tr(title));
+        bar->setObjectName(QString::fromLatin1(title).toLower() + "Toolbar");
+        bar->setIconSize({24, 24});
+        for (QAction *a : actions)
+            bar->addAction(a);
+    }
 }
 
-MainWindow::~MainWindow() = default;
-
-QWidget *MainWindow::buildInputs()
+MainWindow::~MainWindow()
 {
-    auto *inner = new QWidget;
-    auto *v = new QVBoxLayout(inner);
+    // The docks say they are hidden while the window is taken apart.
+    for (QDockWidget *d : findChildren<QDockWidget *>())
+        d->disconnect(this);
+}
 
-    // 1. Procedure: first, because its mode (tension, compression, bending)
-    // decides which fields below are needed.
-    auto *proc = new QGroupBox(tr("1. Procedure"));
-    auto *pf = new QFormLayout(proc);
+// --- Properties: one page for each row of the tree -------------------------------
+
+// Procedure comes first: its mode (tension, compression, bending) decides
+// which fields the other pages have.
+QWidget *MainWindow::procedurePage()
+{
+    auto *page = new QWidget;
+    auto *pf = new QFormLayout(page);
     m_profile = new QComboBox;
     m_profile->setObjectName(QStringLiteral("profile"));
     pf->addRow(tr("Procedure"), m_profile);
-    v->addWidget(proc);
+    m_procedureSays = wrapped({}, "procedureSays");
+    m_procedureSays->setStyleSheet(QStringLiteral("color: palette(placeholder-text);"));
+    m_procedureSays->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    pf->addRow(m_procedureSays);
+    return page;
+}
 
-    // 2. Data
-    auto *data = new QGroupBox(tr("2. Data"));
+QWidget *MainWindow::dataPage()
+{
+    auto *data = new QWidget;
     auto *df = new QFormLayout(data);
     m_dataForm = df;
     auto *openBtn = new QPushButton(tr("Open data..."));
@@ -277,10 +343,13 @@ QWidget *MainWindow::buildInputs()
     crow->addWidget(m_clearCompliance);
     df->addRow(complianceRow);
     df->addRow(m_complianceFile);
-    v->addWidget(data);
+    return data;
+}
 
-    // 3. Specimen, and the fixture where the mode needs one
-    auto *spec = new QGroupBox(tr("3. Specimen"));
+// The specimen, and the fixture where the mode needs one.
+QWidget *MainWindow::specimenPage()
+{
+    auto *spec = new QWidget;
     auto *sf = new QFormLayout(spec);
     m_id = new QLineEdit;
     m_id->setObjectName(QStringLiteral("specimenId"));
@@ -327,9 +396,21 @@ QWidget *MainWindow::buildInputs()
     m_deflectionAt->addItem(tr("Loading points (crosshead)"), QStringLiteral("loading-points"));
     m_deflectionAt->addItem(tr("Mid-span (deflectometer)"), QStringLiteral("mid-span"));
     sf->addRow(tr("Deflection measured at"), m_deflectionAt);
+    return spec;
+}
+
+QWidget *MainWindow::resultPage()
+{
+    m_resultSays = wrapped({}, "resultSays");
+    m_resultSays->setAlignment(Qt::AlignTop | Qt::AlignLeft);
+    m_resultSays->setMargin(9);
+    m_resultSays->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    return m_resultSays;
+}
+
+void MainWindow::connectInputs()
+{
     showShapeRows();
-    v->addWidget(spec);
-    v->addStretch(1);
 
     // Long column names and procedure titles must not widen the panel.
     // Nothing in it may make the panel wider than it shows (the walkthrough
@@ -337,7 +418,7 @@ QWidget *MainWindow::buildInputs()
     for (QComboBox *c : {m_fileSpecimen, m_forceColumn, m_extColumn, m_profile, m_forceUnit,
                          m_extUnit, m_timeColumn, m_timeUnit, m_shape, m_deflectionAt}) {
         c->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
-        c->setMinimumContentsLength(10);
+        c->setMinimumContentsLength(8);
     }
 
     // Every edit goes to the session and the outcome is redrawn.
@@ -353,7 +434,7 @@ QWidget *MainWindow::buildInputs()
         const QString column = m_timeColumn->currentData().toString();
         const QString unit = t && !column.isEmpty() ? ts::core::columnUnit(*t, column) : QString();
         m_updating = true;
-        select(m_timeUnit, ts::core::siFactor(unit, "time") ? unit : QString());
+        selectUnit(m_timeUnit, ts::core::siFactor(unit, "time") ? unit : QString(), {"time"});
         m_updating = false;
         readInputs();
     });
@@ -368,8 +449,7 @@ QWidget *MainWindow::buildInputs()
             return;
         const QString err = m_session.openData(t->path, title);
         if (!err.isEmpty()) {
-            m_notices->setText(tr("The specimen could not be read: %1").arg(err));
-            m_notices->setVisible(true);
+            say(tr("The specimen could not be read: %1").arg(err), Tone::Problem);
         }
         showSession();
         refresh();
@@ -398,37 +478,144 @@ QWidget *MainWindow::buildInputs()
             m_profileFile = path;
             m_session.profile = path;
         } else if (!path.isEmpty()) {
-            m_notices->setText(tr("That profile cannot be used: %1").arg(p.error));
-            m_notices->setVisible(true);
+            say(tr("That profile cannot be used: %1").arg(p.error), Tone::Problem);
         }
         showSession();
         refresh();
     });
-
-    auto *scroll = new QScrollArea;
-    scroll->setWidget(inner);
-    scroll->setWidgetResizable(true);
-    scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    scroll->setMinimumWidth(360);
-    return scroll;
 }
 
-QWidget *MainWindow::buildOutputs()
+// --- The docks ------------------------------------------------------------------
+
+void MainWindow::buildDocks()
+{
+    auto dock = [this](const QString &title, const char *name, QWidget *content) {
+        auto *d = new QDockWidget(title, this);
+        d->setObjectName(QLatin1String(name));
+        d->setWidget(content);
+        return d;
+    };
+
+    m_tree = new QTreeWidget;
+    m_tree->setObjectName(QStringLiteral("testTree"));
+    m_tree->setColumnCount(2);
+    m_tree->setHeaderHidden(true);
+    m_tree->setIconSize({20, 20});
+    m_tree->setTextElideMode(Qt::ElideMiddle);
+    m_tree->header()->setStretchLastSection(true);
+    m_tree->header()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
+    auto row = [this](const QString &name) {
+        auto *i = new QTreeWidgetItem(m_tree, {name});
+        i->setExpanded(true);
+        return i;
+    };
+    m_procedureRow = row(tr("Procedure"));
+    m_dataRow = row(tr("Data"));
+    m_specimenRow = row(tr("Specimen"));
+    m_referencesRow = row(tr("Reference curves"));
+    m_notesRow = row(tr("Notes on the curve"));
+    m_resultsRow = row(tr("Results"));
+    // A click opens the row's properties even when it is the current row
+    // already (its panel may have been covered since).
+    connect(m_tree, &QTreeWidget::itemClicked, this, [this](QTreeWidgetItem *i) { openRow(i); });
+    connect(m_tree, &QTreeWidget::currentItemChanged, this, [this](QTreeWidgetItem *i) {
+        if (i && m_tree->hasFocus())
+            openRow(i);  // the arrow keys
+    });
+
+    m_pages = new QStackedWidget;
+    for (QWidget *page : {procedurePage(), dataPage(), specimenPage(), resultPage()})
+        m_pages->addWidget(page);
+    m_properties = new QScrollArea;
+    m_properties->setObjectName(QStringLiteral("properties"));
+    m_properties->setWidget(m_pages);
+    m_properties->setWidgetResizable(true);
+    m_properties->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    m_properties->setFrameShape(QFrame::NoFrame);
+    m_properties->setMinimumWidth(320);
+
+    QDockWidget *test = dock(tr("Test"), "testDock", m_tree);
+    QDockWidget *properties = dock(tr("Properties"), "propertiesDock", m_properties);
+    addDockWidget(Qt::LeftDockWidgetArea, test);
+    splitDockWidget(test, properties, Qt::Vertical);
+
+    m_messages = new QPlainTextEdit;
+    m_messages->setObjectName(QStringLiteral("messages"));
+    m_messages->setReadOnly(true);
+    m_messagesDock = dock(tr("Messages"), "messagesDock", m_messages);
+    m_resultsDock = dock(tr("Results"), "resultsDock", buildResults());
+    m_notesDock = dock(tr("Notes on the curve"), "notesDock", buildNotes());
+    addDockWidget(Qt::BottomDockWidgetArea, m_resultsDock);
+    tabifyDockWidget(m_resultsDock, m_notesDock);
+    tabifyDockWidget(m_notesDock, m_messagesDock);
+    m_messagesDock->raise();
+    // The left docks have the window's full height; what is below the chart
+    // is as wide as the chart.
+    setCorner(Qt::BottomLeftCorner, Qt::LeftDockWidgetArea);
+    for (QDockWidget *d : {m_resultsDock, m_notesDock, m_messagesDock, test, properties}) {
+        connect(d, &QDockWidget::topLevelChanged, this, &MainWindow::nameDocksOnce);
+        connect(d, &QDockWidget::dockLocationChanged, this, &MainWindow::nameDocksOnce);
+        connect(d, &QDockWidget::visibilityChanged, this, &MainWindow::nameDocksOnce);
+    }
+}
+
+// A panel in a group is named by its tab, one on its own by its title bar.
+void MainWindow::nameDocksOnce()
+{
+    if (m_naming)
+        return;
+    m_naming = true;
+    // Once the move is over, when the groups are what they will be.
+    QTimer::singleShot(0, this, [this] {
+        m_naming = false;
+        for (QDockWidget *d : findChildren<QDockWidget *>()) {
+            const bool tabbed = !d->isFloating() && !tabifiedDockWidgets(d).isEmpty();
+            QWidget *bar = d->titleBarWidget();
+            if (tabbed && !bar) {
+                auto *none = new QWidget(d);
+                none->setFixedHeight(0);
+                d->setTitleBarWidget(none);
+            } else if (!tabbed && bar) {
+                d->setTitleBarWidget(nullptr);
+                bar->deleteLater();
+            }
+        }
+    });
+}
+
+QWidget *MainWindow::buildCenter()
 {
     auto *w = new QWidget;
     auto *v = new QVBoxLayout(w);
     v->setContentsMargins(0, 0, 0, 0);
+    v->setSpacing(4);
+
+    // What must not be missed stands over the chart as well as in Messages.
+    auto *notice = new QWidget;
+    auto *noticeRow = new QHBoxLayout(notice);
+    noticeRow->setContentsMargins(6, 4, 6, 0);
+    m_notices = wrapped({}, "notices");
+    m_addUnlisted = new QPushButton(tr("Add them to the record's manifest"));
+    m_addUnlisted->setObjectName(QStringLiteral("addUnlisted"));
+    connect(m_addUnlisted, &QPushButton::clicked, this, &MainWindow::addUnlisted);
+    noticeRow->addWidget(m_notices, 1);
+    noticeRow->addWidget(m_addUnlisted, 0, Qt::AlignTop);
+    v->addWidget(notice);
 
     m_emptyState = wrapped(tr("No analysis yet. The stress-strain curve and the results "
                               "appear here once the steps on the left are done."),
                            "emptyState");
-    v->addWidget(m_emptyState);
+    m_emptyState->setAlignment(Qt::AlignCenter);
+    QFont big = m_emptyState->font();
+    big.setPointSizeF(big.pointSizeF() * 1.25);
+    m_emptyState->setFont(big);
+    m_emptyState->setFixedWidth(460);
 
     // The chart area: VTK's own charting inside Qt (never Qt Charts, which is
     // GPL-3.0-only and would force TenSense's licence to GPL).
     m_chart = new QVTKOpenGLNativeWidget;
     m_chart->setObjectName(QStringLiteral("chart"));
-    m_chart->setMinimumHeight(320);
+    m_chart->setMinimumHeight(200);
     vtkNew<vtkGenericOpenGLRenderWindow> renderWindow;
     m_chart->setRenderWindow(renderWindow);
     m_view = vtkSmartPointer<vtkContextView>::New();
@@ -448,12 +635,11 @@ QWidget *MainWindow::buildOutputs()
     m_chartXY->GetLegend()->SetHorizontalAlignment(vtkChartLegend::RIGHT);
     m_chartXY->GetLegend()->SetVerticalAlignment(vtkChartLegend::BOTTOM);
     m_view->GetScene()->AddItem(m_chartXY);
-    v->addWidget(m_chart, 3);
 
     // The modulus window: drag its dashed edges on the chart, or type it.
     m_windowRow = new QWidget;
     auto *wr = new QHBoxLayout(m_windowRow);
-    wr->setContentsMargins(0, 0, 0, 0);
+    wr->setContentsMargins(6, 4, 6, 0);
     auto *hint = new QLabel(tr("Modulus window: drag its dashed edges on the chart (the wheel zooms), "
                             "or type it."));
     hint->setObjectName(QStringLiteral("windowHint"));
@@ -480,20 +666,54 @@ QWidget *MainWindow::buildOutputs()
     });
     wr->addWidget(m_windowReset);
     v->addWidget(m_windowRow);
+    v->addWidget(m_chart, 1);
+    // In the middle of the chart's own place, until there is a curve there.
+    auto *over = new QHBoxLayout(m_chart);
+    over->addWidget(m_emptyState, 0, Qt::AlignCenter);
+    return w;
+}
 
+// The results, and beside them how far they can be trusted.
+QWidget *MainWindow::buildResults()
+{
     m_conformity = wrapped({}, "conformity");
-    m_conformity->setStyleSheet(QStringLiteral(
-        "QLabel#conformity { border: 2px solid #b36b00; padding: 6px; }"));
-    v->addWidget(m_conformity);
+    m_flags = wrapped({}, "flags");
 
     m_results = new QTableWidget(0, 4);
     m_results->setObjectName(QStringLiteral("results"));
     m_results->setHorizontalHeaderLabels({tr("Result"), tr("Value"), tr("Unit"), tr("How, or why not")});
-    m_results->horizontalHeader()->setStretchLastSection(true);
+    // How or why not takes the width there is and wraps, so a reason is
+    // never cut off.
+    m_results->horizontalHeader()->setSectionResizeMode(3, QHeaderView::Stretch);
+    connect(m_results->horizontalHeader(), &QHeaderView::sectionResized, m_results,
+            &QTableWidget::resizeRowsToContents);
     m_results->verticalHeader()->setVisible(false);
     m_results->setEditTriggers(QAbstractItemView::NoEditTriggers);
     m_results->setWordWrap(true);
+    m_results->setSelectionBehavior(QAbstractItemView::SelectRows);
+    m_results->setFrameShape(QFrame::NoFrame);
 
+    auto *trust = new QWidget;
+    auto *tv = new QVBoxLayout(trust);
+    tv->addWidget(m_conformity);
+    tv->addWidget(m_flags);
+    tv->addStretch(1);
+    auto *scroll = new QScrollArea;
+    scroll->setWidget(trust);
+    scroll->setWidgetResizable(true);
+    scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    scroll->setFrameShape(QFrame::NoFrame);
+    auto *split = new QSplitter(Qt::Horizontal);
+    split->addWidget(m_results);
+    split->addWidget(scroll);
+    split->setStretchFactor(0, 3);
+    split->setStretchFactor(1, 2);
+    split->setSizes({620, 420});
+    return split;
+}
+
+QWidget *MainWindow::buildNotes()
+{
     // Notes on the curve: the user's own, drawn on the chart and kept in
     // the record. A note at one strain, or over a span of strain.
     auto *notes = new QWidget;
@@ -505,7 +725,9 @@ QWidget *MainWindow::buildOutputs()
     m_notesTable->verticalHeader()->setVisible(false);
     connect(m_notesTable, &QTableWidget::cellChanged, this, [this] { readNotes(); });
     nv->addWidget(m_notesTable, 1);
-    auto *nb = new QHBoxLayout;
+    m_noteButtons = new QWidget;
+    auto *nb = new QHBoxLayout(m_noteButtons);
+    nb->setContentsMargins(0, 0, 0, 0);
     for (auto [text, fn] : {std::pair{tr("Add note"), 0}, std::pair{tr("Add span"), 1},
                             std::pair{tr("Remove note"), 2}}) {
         auto *b = new QPushButton(text);
@@ -517,22 +739,271 @@ QWidget *MainWindow::buildOutputs()
                     m_session.curveNotes.erase(m_session.curveNotes.begin() + row);
                 showNotes();
                 showChart();
+                showTree();
             } else {
                 addNote(fn == 1);
             }
         });
     }
     nb->addStretch(1);
-    nv->addLayout(nb);
+    nv->addWidget(m_noteButtons);
+    return notes;
+}
 
-    m_tabs = new QTabWidget;
-    m_tabs->addTab(m_results, tr("Results"));
-    m_tabs->addTab(notes, tr("Notes on the curve"));
-    v->addWidget(m_tabs, 2);
+// --- The tree -------------------------------------------------------------------
 
-    m_flags = wrapped({}, "flags");
-    v->addWidget(m_flags);
-    return w;
+namespace {
+
+enum Page { ProcedurePage, DataPage, SpecimenPage, ResultPage };
+
+// The rows under `parent`, made to be these and no others. Rows are kept
+// where they can be, so the chosen one stays chosen.
+struct Row {
+    QString name, value, tip;
+    QIcon icon;
+    int result = -1;  // which of the document's results
+};
+
+void setRows(QTreeWidgetItem *parent, const std::vector<Row> &rows)
+{
+    while (parent->childCount() > int(rows.size()))
+        delete parent->takeChild(parent->childCount() - 1);
+    for (int i = 0; i < int(rows.size()); ++i) {
+        QTreeWidgetItem *r = i < parent->childCount() ? parent->child(i) : new QTreeWidgetItem(parent);
+        r->setText(0, rows[i].name);
+        r->setText(1, rows[i].value);
+        r->setIcon(0, rows[i].icon);
+        r->setToolTip(0, rows[i].tip);
+        r->setToolTip(1, rows[i].value);
+        r->setData(0, Qt::UserRole, rows[i].result);
+    }
+}
+
+} // namespace
+
+void MainWindow::showTree()
+{
+    static const QIcon procedure = icon("pqAdvanced"), data = icon("pqNodeSetData"),
+                       column = icon("pqPointData"), specimen = icon("tsSpecimen"),
+                       size = icon("pqRuler"), curve = icon("tsCurve"), note = icon("tsNote"),
+                       results = icon("FEM_PostPipelineFromResult");
+    static const QIcon none(column.pixmap(QSize(20, 20), 1.0, QIcon::Disabled));
+    const ts::core::Step step = m_session.next();
+    const auto &a = m_session.analysis();
+    const auto *t = m_session.table();
+
+    // Which row the next step is about. The modulus window is on the chart
+    // and has no row.
+    static const QStringList dataFields{"data", "fileSpecimen", "forceColumn", "forceUnit",
+                                        "extensionColumn", "extensionUnit", "timeColumn",
+                                        "timeUnit", "compliance"};
+    QTreeWidgetItem *next = step.ready || step.field == "modulusWindow" ? nullptr
+                            : step.field == "profile"                   ? m_procedureRow
+                            : dataFields.contains(step.field)           ? m_dataRow
+                                                                        : m_specimenRow;
+    // A compliance table is read last, with the specimen already in.
+    const bool specimenDone = !next || step.field == "compliance";
+
+    auto show = [&](QTreeWidgetItem *row, const QIcon &base, bool done, const QString &value) {
+        row->setText(1, value);
+        row->setToolTip(1, value);
+        if (row == next) {
+            row->setIcon(0, marked(base, toneColor(Tone::Warning)));
+            row->setToolTip(0, tr("Missing: %1").arg(step.text));
+        } else if (done) {
+            row->setIcon(0, marked(base, toneColor(Tone::Done)));
+            row->setToolTip(0, value.isEmpty() ? tr("Done") : tr("Done: %1").arg(value));
+        } else {
+            row->setIcon(0, base);
+            row->setToolTip(0, tr("Comes after the steps above it"));
+        }
+    };
+
+    const auto p = m_session.profile.isEmpty() ? ts::core::ProfileOrError{}
+                                               : ts::core::loadProfile(m_session.profile);
+    show(m_procedureRow, procedure, bool(p.profile),
+         !p.profile ? QString()
+         : p.profile->designation.isEmpty() ? p.profile->title : p.profile->designation);
+    if (p.profile) {
+        int unconfirmed = 0;
+        for (const auto &use : p.profile->parameters)
+            unconfirmed += !use.confirmed;
+        const QString mode = p.profile->mode == "flexure"       ? tr("Bending")
+                             : p.profile->mode == "compression" ? tr("Compression")
+                                                                : tr("Tension");
+        const QString held = p.profile->fixture == "three-point"  ? tr(", three-point")
+                             : p.profile->fixture == "four-point" ? tr(", four-point")
+                                                                  : QString();
+        m_procedureSays->setText(
+            tr("%1\n%2%3.\n%4").arg(p.profile->displayName(), mode, held,
+                unconfirmed == 0 ? tr("Every parameter is confirmed from the standard's text.")
+                                 : tr("%1 of %2 parameters are not yet confirmed from the standard's text.")
+                                       .arg(unconfirmed).arg(p.profile->parameters.size())));
+    } else {
+        m_procedureSays->setText(tr("The standard your test follows decides what else is asked for."));
+    }
+
+    const auto &m = m_session.mapping;
+    show(m_dataRow, data, t && next != m_procedureRow, t ? QFileInfo(t->path).fileName() : QString());
+    std::vector<Row> rows;
+    if (t) {
+        auto named = [&](const QString &name, const QString &col, const QString &unit) {
+            rows.push_back({name, col.isEmpty() ? tr("not chosen") : unit.isEmpty() ? col : tr("%1, in %2").arg(col, unit),
+                            tr("A column of the file"), column});
+        };
+        const QString word = m_session.displacementWord();
+        named(tr("Force"), m.forceColumn, m.forceUnit);
+        named(word.left(1).toUpper() + word.mid(1), m.extensionColumn, m.extensionUnit);
+        if (!m.timeColumn.isEmpty())
+            named(tr("Time"), m.timeColumn, m.timeUnit);
+        if (!m_session.compliance().isEmpty())
+            rows.push_back({tr("Machine compliance"), QFileInfo(m_session.compliance()).fileName(),
+                            tr("Taken out of the displacement"), column});
+    }
+    setRows(m_dataRow, rows);
+
+    const Specimen &s = m_session.specimen;
+    QStringList who;
+    for (const QString &x : {s.id, s.material})
+        if (!x.isEmpty())
+            who << x;
+    show(m_specimenRow, specimen, specimenDone, who.join(", "));
+    rows.clear();
+    auto mm = [](double si) { return QString::number(si * 1e3, 'g', 8) + " mm"; };
+    if (const auto area = ts::core::crossSection(s); area.area)
+        rows.push_back({tr("Cross-section"), QString::number(*area.area * 1e6, 'g', 6) + " mm2", {}, size});
+    if (m_session.mode() == "flexure") {
+        if (m_session.fixture.span)
+            rows.push_back({tr("Support span"), mm(*m_session.fixture.span), {}, size});
+        if (m_session.fixtureKind() == "four-point" && m_session.fixture.loadingSpan)
+            rows.push_back({tr("Loading span"), mm(*m_session.fixture.loadingSpan), {}, size});
+    } else if (s.gaugeLength) {
+        rows.push_back({m_session.mode() == "compression" ? tr("Length L0") : tr("Gauge length"),
+                        mm(*s.gaugeLength), {}, size});
+    }
+    setRows(m_specimenRow, rows);
+
+    rows.clear();
+    for (const auto &r : m_session.references)
+        rows.push_back({tr("Curve %1").arg(rows.size() + 1), r.series, tr("Drawn beside the test's curve; never analysed"), curve});
+    setRows(m_referencesRow, rows);
+    m_referencesRow->setIcon(0, curve);
+    m_referencesRow->setHidden(rows.empty());
+
+    const auto notes = m_session.curveNotes.size();
+    m_notesRow->setIcon(0, note);
+    m_notesRow->setText(1, notes ? QString::number(notes) : QString());
+    m_notesRow->setToolTip(0, a ? tr("Your own notes, drawn on the chart and kept in the record")
+                                : tr("Notes can be added once the test is analysed"));
+
+    rows.clear();
+    if (a) {
+        const QJsonArray found = a->doc.value("results").toArray();
+        for (int i = 0; i < found.size(); ++i) {
+            const QJsonObject r = found[i].toObject(), rep = r.value("reported").toObject();
+            const bool det = r.value("status").toString() == "determined";
+            rows.push_back({r.value("id").toString(),
+                            det ? rep.value("value").toString() + " " + rep.value("unit").toString()
+                                : tr("not determined"),
+                            r.value("name").toString(), det ? column : none, i});
+        }
+    }
+    show(m_resultsRow, results, bool(a), {});
+    setRows(m_resultsRow, rows);
+
+    // Properties go where the next step is, once it moves to another row.
+    // While it stays, whatever page the user opened stays too; and when
+    // nothing is missing any more, the page they are on is left alone.
+    if (next && next != m_followed) {
+        m_tree->setCurrentItem(next);
+        openRow(next);
+    }
+    m_followed = next;
+    showResult();
+}
+
+void MainWindow::openRow(QTreeWidgetItem *row)
+{
+    QTreeWidgetItem *top = row->parent() ? row->parent() : row;
+    if (top == m_procedureRow)
+        m_pages->setCurrentIndex(ProcedurePage);
+    else if (top == m_dataRow)
+        m_pages->setCurrentIndex(DataPage);
+    else if (top == m_specimenRow)
+        m_pages->setCurrentIndex(SpecimenPage);
+    else
+        m_pages->setCurrentIndex(ResultPage);
+    m_properties->verticalScrollBar()->setValue(0);
+    if (top == m_notesRow) {
+        m_notesDock->show();
+        m_notesDock->raise();
+    } else if (top == m_resultsRow) {
+        m_resultsDock->show();
+        m_resultsDock->raise();
+        // The table lists the results in the tree's order.
+        if (const int i = row->data(0, Qt::UserRole).toInt(); row != top && i >= 0)
+            m_results->selectRow(i);
+    }
+    showResult();
+}
+
+void MainWindow::showResult()
+{
+    if (m_pages->currentIndex() != ResultPage)
+        return;
+    const QTreeWidgetItem *row = m_tree->currentItem();
+    const QTreeWidgetItem *top = row && row->parent() ? row->parent() : row;
+    const auto &a = m_session.analysis();
+    if (top == m_notesRow) {
+        m_resultSays->setText(a ? tr("Add notes in the panel under the chart: one at a strain, or over a "
+                                     "span of strain.")
+                                : tr("Notes can be added once the test is analysed."));
+    } else if (top == m_referencesRow) {
+        m_resultSays->setText(tr("Drawn beside the test's curve and kept in the record; never analysed. "
+                                 "File > Remove reference curves takes them away."));
+    } else if (!a) {
+        m_resultSays->setText(tr("No results yet: %1").arg(m_session.next().text));
+    } else if (!row || row == top) {
+        m_resultSays->setText(tr("Choose a result to see what it is and how it was found."));
+    } else {
+        const QJsonObject r = a->doc.value("results").toArray().at(row->data(0, Qt::UserRole).toInt()).toObject();
+        const QJsonObject rep = r.value("reported").toObject();
+        m_resultSays->setText(
+            r.value("status").toString() == "determined"
+                ? tr("%1 = %2 %3\n\n%4").arg(r.value("id").toString(), rep.value("value").toString(),
+                                             rep.value("unit").toString(), r.value("name").toString())
+                : tr("%1, not determined\n\n%2\n\nWhy: %3").arg(r.value("id").toString(),
+                      r.value("name").toString(), r.value("reason").toString()));
+    }
+}
+
+// --- What is said ------------------------------------------------------------------
+
+void MainWindow::say(const QString &text, Tone tone)
+{
+    appendLine(m_messages, text, tone);
+    if (tone == Tone::Problem) {
+        m_problem = text;
+    } else if (tone == Tone::Done) {
+        m_problem.clear();
+        statusBar()->showMessage(text, 6000);
+    }
+    showNotices();
+}
+
+void MainWindow::showNotices()
+{
+    QStringList lines = m_session.notices();
+    if (!m_prefsProblem.isEmpty())
+        lines << m_prefsProblem;
+    if (!m_problem.isEmpty())
+        lines << m_problem;
+    m_notices->setText(lines.join("\n"));
+    const QColor c = toneColor(m_problem.isEmpty() ? Tone::Warning : Tone::Problem);
+    m_notices->setStyleSheet(QStringLiteral("QLabel#notices { color: %1; font-weight: 600; }").arg(c.name()));
+    m_notices->setVisible(!lines.isEmpty());
+    m_addUnlisted->setVisible(!m_session.unlisted().isEmpty());
+    m_notices->parentWidget()->setVisible(!lines.isEmpty() || !m_session.unlisted().isEmpty());
 }
 
 QString MainWindow::chooseFile(bool save, const QString &caption, const QString &filter,
@@ -591,10 +1062,10 @@ void MainWindow::showSession()
     }
     select(m_forceColumn, m_session.mapping.forceColumn);
     select(m_extColumn, m_session.mapping.extensionColumn);
-    select(m_forceUnit, m_session.mapping.forceUnit);
-    select(m_extUnit, m_session.mapping.extensionUnit);
+    selectUnit(m_forceUnit, m_session.mapping.forceUnit, {"force"});
+    selectUnit(m_extUnit, m_session.mapping.extensionUnit, {"length", "strain"});
     select(m_timeColumn, m_session.mapping.timeColumn);
-    select(m_timeUnit, m_session.mapping.timeUnit);
+    selectUnit(m_timeUnit, m_session.mapping.timeUnit, {"time"});
     m_dataForm->setRowVisible(m_timeUnit, !m_session.mapping.timeColumn.isEmpty());
     m_readNotes->setText(m_session.notes().join("\n"));
 
@@ -634,12 +1105,16 @@ void MainWindow::showSession()
     select(m_profile, m_session.profile);
     showShapeRows();
 
-    QStringList notices = m_session.notices();
-    if (!m_prefsProblem.isEmpty())
-        notices << m_prefsProblem;
-    m_notices->setText(notices.join("\n"));
-    m_notices->setVisible(!notices.isEmpty());
-    m_addUnlisted->setVisible(!m_session.unlisted().isEmpty());
+    // What the file said about itself, and what is wrong with it: once each.
+    const QStringList notes = m_session.notes(), notices = m_session.notices();
+    if (notes + notices != m_said) {
+        m_said = notes + notices;
+        for (const QString &n : notes)
+            appendLine(m_messages, n, Tone::Detail);
+        for (const QString &n : notices)
+            appendLine(m_messages, n, Tone::Warning);
+    }
+    showNotices();
     showNotes();
     showWindowFields();
     m_updating = false;
@@ -733,7 +1208,7 @@ void MainWindow::refresh()
 {
     m_session.analyse();
     const ts::core::Step step = m_session.next();
-    m_next->setText(step.ready ? step.text : tr("Next: %1").arg(step.text));
+    m_next->say(step.ready ? step.text : tr("Next: %1").arg(step.text));
 
     // The one field the next step is about is outlined.
     const std::map<QString, QWidget *> fields{
@@ -744,13 +1219,11 @@ void MainWindow::refresh()
         {"gaugeLength", m_gauge}, {"profile", m_profile}, {"span", m_span},
         {"loadingSpan", m_loadingSpan}, {"deflectionAt", m_deflectionAt},
         {"compliance", m_complianceButton}};
-    const QString wanted = QStringLiteral("border: 2px solid #d08000;");
     for (const auto &[name, w] : fields)
-        w->setStyleSheet(name == step.field ? wanted : QString());
+        setWanted(w, name == step.field);
     // A missing dimension: every empty one of the shape's fields.
     for (QLineEdit *e : {m_width, m_thickness, m_diameter, m_outer, m_inner, m_area})
-        e->setStyleSheet(step.field == "specimen" && e->text().trimmed().isEmpty() ? wanted
-                                                                                  : QString());
+        setWanted(e, step.field == "specimen" && e->text().trimmed().isEmpty());
 
     const auto area = ts::core::crossSection(m_session.specimen);
     m_s0->setText(area.area ? QString::number(*area.area * 1e6, 'g', 8) + " mm2" : tr("-"));
@@ -764,9 +1237,17 @@ void MainWindow::refresh()
     m_exportPmd->setEnabled(m_session.analysis().has_value());
     m_clearReferences->setEnabled(!m_session.references.empty());
     m_windowRow->setVisible(m_session.analysis().has_value());
-    m_tabs->setVisible(m_session.analysis().has_value());
+    m_noteButtons->setEnabled(m_session.analysis().has_value());
+    m_wholeCurve->setEnabled(m_session.analysis().has_value());
     showResults();
     showChart();
+    m_zoomToWindow->setEnabled(m_chartXY->modulusWindow().has_value());
+    // The first results of a test come to the front; after that the user
+    // decides which panel is there.
+    if (m_session.analysis() && !m_hadAnalysis)
+        m_resultsDock->raise();
+    m_hadAnalysis = m_session.analysis().has_value();
+    showTree();
 }
 
 // --- The outcome --------------------------------------------------------------
@@ -792,6 +1273,10 @@ void MainWindow::showResults()
         const int at = d.indexOf(marker);
         reasons << (at > 0 ? d.left(at + int(marker.size()) - 2) + "." : d);
     }
+    const bool to = conf.value("status").toString() == "to-standard";
+    m_conformity->setStyleSheet(
+        QStringLiteral("QLabel#conformity { border-left: 4px solid %1; background: %2; padding: 8px; }")
+            .arg(toneColor(to ? Tone::Done : Tone::Warning).name(), to ? "#eaf5ee" : "#fdf5e6"));
     m_conformity->setText(
         conf.value("status").toString() == "to-standard"
             ? tr("To the standard: %1.").arg(title)
@@ -840,7 +1325,12 @@ void MainWindow::showResults()
                                                             + r.value("row").toString()));
         }
     }
-    m_results->resizeColumnsToContents();
+    // A machine's own result names can be long: they wrap too, rather than
+    // leave no room for the reasons.
+    for (int c = 0; c < 3; ++c) {
+        m_results->resizeColumnToContents(c);
+        m_results->setColumnWidth(c, std::min(m_results->columnWidth(c), c == 0 ? 190 : 110));
+    }
     m_results->resizeRowsToContents();
 
     QStringList flags;
@@ -851,6 +1341,11 @@ void MainWindow::showResults()
 
 void MainWindow::showChart()
 {
+    const auto axes = [this] {
+        auto *x = m_chartXY->GetAxis(vtkAxis::BOTTOM), *y = m_chartXY->GetAxis(vtkAxis::LEFT);
+        return std::array<double, 4>{x->GetMinimum(), x->GetMaximum(), y->GetMinimum(), y->GetMaximum()};
+    };
+    const std::array<double, 4> before = axes();
     m_chartXY->ClearPlots();
     const QString mode = m_session.mode();
     m_chartXY->GetAxis(vtkAxis::BOTTOM)->SetTitle(mode == "flexure"       ? "Flexural strain (%)"
@@ -915,12 +1410,12 @@ void MainWindow::showChart()
         curve->AddColumn(y);
         vtkPlot *line = m_chartXY->AddPlot(vtkChart::LINE);
         line->SetInputData(curve, 0, 1);
-        line->SetColor(40, 90, 160, 255);
-        line->SetWidth(1.5);
+        line->SetColor(ember.red(), ember.green(), ember.blue(), 255);  // a measured curve
+        line->SetWidth(2.0);
         line->SetLabel("Curve");
 
         // Reference curves (from PlotTracer): dashed, named, never analysed.
-        const unsigned char refColour[3][3] = {{120, 60, 160}, {30, 130, 110}, {160, 110, 20}};
+        const unsigned char refColour[3][3] = {{70, 85, 105}, {30, 130, 110}, {160, 110, 20}};
         for (std::size_t k = 0; k < m_session.references.size(); ++k) {
             const ts::core::ReferenceCurve &r = m_session.references[k];
             vtkNew<vtkTable> rt;
@@ -992,9 +1487,9 @@ void MainWindow::showChart()
             // Fixed colours, in result order: a figure's colours must not
             // depend on what else is drawn (a reference curve shifted VTK's
             // automatic cycle).
-            static const unsigned char marker[6][3] = {{230, 120, 0},   {160, 70, 40},
-                                                       {200, 40, 40},   {40, 120, 200},
-                                                       {110, 70, 170},  {60, 140, 60}};
+            static const unsigned char marker[6][3] = {{26, 95, 180},   {30, 125, 65},
+                                                       {120, 60, 160},  {190, 35, 35},
+                                                       {0, 125, 135},   {90, 90, 90}};
             const auto &mc = marker[markerIndex++ % 6];
             p->SetColor(mc[0], mc[1], mc[2], 255);
             p->SetMarkerStyle(vtkPlotPoints::CIRCLE);
@@ -1028,9 +1523,54 @@ void MainWindow::showChart()
     m_chartXY->setLabels(labels);
     m_chartXY->setNotes(points, spans);
     m_chartXY->setModulusWindow(window);
+    // The same curve drawn again (a note, another modulus window): where the
+    // user zoomed to is kept. Another curve is shown whole.
+    std::array<double, 3> drawn{};
+    if (a && !a->strain.empty())
+        drawn = {double(a->strain.size()), a->strain.back(), a->stress.back()};
+    const bool zoomed = a && drawn == m_drawn && before != m_whole;
+    m_drawn = drawn;
+    showWholeCurve();
+    if (zoomed) {
+        setAxes(before);
+        if (m_chart->isVisible())
+            m_chart->renderWindow()->Render();
+    }
+}
+
+void MainWindow::setAxes(const std::array<double, 4> &range)
+{
+    m_chartXY->GetAxis(vtkAxis::BOTTOM)->SetRange(range[0], range[1]);
+    m_chartXY->GetAxis(vtkAxis::LEFT)->SetRange(range[2], range[3]);
+    m_chartXY->GetScene()->SetDirty(true);
+}
+
+void MainWindow::showWholeCurve()
+{
     m_chartXY->RecalculateBounds();
     if (m_chart->isVisible())
         m_chart->renderWindow()->Render();
+    auto *x = m_chartXY->GetAxis(vtkAxis::BOTTOM), *y = m_chartXY->GetAxis(vtkAxis::LEFT);
+    m_whole = {x->GetMinimum(), x->GetMaximum(), y->GetMinimum(), y->GetMaximum()};
+}
+
+void MainWindow::zoomToWindow()
+{
+    const auto &a = m_session.analysis();
+    const auto &w = m_chartXY->modulusWindow();
+    if (!a || !w)
+        return;
+    // From zero to half as far again as the window ends, and as high as the
+    // curve gets there.
+    const double end = w->second * 1.5;
+    double top = 0;
+    for (std::size_t i = 0; i < a->strain.size(); ++i)
+        if (std::isfinite(a->strain[i]) && std::isfinite(a->stress[i]) && a->strain[i] * 100.0 <= end)
+            top = std::max(top, a->stress[i] * 1e-6);
+    if (!(end > 0 && top > 0))
+        return;
+    setAxes({0.0, end, 0.0, top * 1.1});
+    m_chart->renderWindow()->Render();
 }
 
 QByteArray MainWindow::chartSvg(QString *error) const
@@ -1072,6 +1612,7 @@ void MainWindow::readNotes()
     }
     m_session.curveNotes = notes;
     showChart();
+    showTree();
 }
 
 void MainWindow::addNote(bool span)
@@ -1090,7 +1631,9 @@ void MainWindow::addNote(bool span)
                                         : ts::core::CurveNote{mid, std::nullopt, tr("note")});
     showNotes();
     showChart();
-    m_tabs->setCurrentIndex(1);
+    showTree();
+    m_notesDock->show();
+    m_notesDock->raise();
     m_notesTable->setCurrentCell(int(m_session.curveNotes.size()) - 1, 2);
     m_notesTable->editItem(m_notesTable->currentItem());
 }
@@ -1127,10 +1670,14 @@ void MainWindow::openData()
         return;
     const QString err = m_session.openData(path);
     if (!err.isEmpty()) {
-        m_notices->setText(tr("%1 could not be opened: %2").arg(QFileInfo(path).fileName(), err));
-        m_notices->setVisible(true);
+        say(tr("%1 could not be opened: %2").arg(QFileInfo(path).fileName(), err), Tone::Problem);
         return;
     }
+    m_messagesDock->raise();
+    m_hadAnalysis = false;  // another test: its results come to the front
+    m_followed = nullptr;   // and Properties go where its next step is
+    m_problem.clear();
+    say(tr("Opened %1").arg(QFileInfo(path).fileName()), Tone::Normal);  // not over the next step
     showSession();
     refresh();
 }
@@ -1143,10 +1690,14 @@ void MainWindow::openRecord()
         return;
     const QString err = m_session.openRecord(path);
     if (!err.isEmpty()) {
-        m_notices->setText(tr("The record could not be opened: %1").arg(err));
-        m_notices->setVisible(true);
+        say(tr("The record could not be opened: %1").arg(err), Tone::Problem);
         return;
     }
+    m_messagesDock->raise();
+    m_hadAnalysis = false;
+    m_followed = nullptr;   // and Properties go where its next step is
+    m_problem.clear();
+    say(tr("Opened the record %1").arg(QFileInfo(m_session.recordDir()).fileName()), Tone::Normal);  // not over the next step
     showSession();
     refresh();
 }
@@ -1163,11 +1714,10 @@ void MainWindow::saveRecord()
         return;
     const QString err = m_session.saveRecord(dir);
     if (!err.isEmpty()) {
-        m_notices->setText(tr("The record was not saved: %1").arg(err));
-        m_notices->setVisible(true);
+        say(tr("The record was not saved: %1").arg(err), Tone::Problem);
         return;
     }
-    statusBar()->showMessage(tr("Record saved in %1").arg(dir));
+    say(tr("Record saved in %1").arg(dir), Tone::Done);
 }
 
 void MainWindow::exportReport()
@@ -1222,11 +1772,10 @@ void MainWindow::exportReport()
             error = f.errorString();
     }
     if (!error.isEmpty()) {
-        m_notices->setText(tr("The report was not written: %1").arg(error));
-        m_notices->setVisible(true);
+        say(tr("The report was not written: %1").arg(error), Tone::Problem);
         return;
     }
-    statusBar()->showMessage(tr("Report written to %1").arg(path));
+    say(tr("Report written to %1").arg(path), Tone::Done);
 }
 
 void MainWindow::exportChart()
@@ -1248,11 +1797,10 @@ void MainWindow::exportChart()
     if (error.isEmpty())
         error = ts::gui::writeChart(svg, path);
     if (!error.isEmpty()) {
-        m_notices->setText(tr("The chart was not exported: %1").arg(error));
-        m_notices->setVisible(true);
+        say(tr("The chart was not exported: %1").arg(error), Tone::Problem);
         return;
     }
-    statusBar()->showMessage(tr("Chart written to %1").arg(path));
+    say(tr("Chart written to %1").arg(path), Tone::Done);
 }
 
 void MainWindow::exportFreecad()
@@ -1265,8 +1813,7 @@ void MainWindow::exportFreecad()
     const QString card = ts::core::freecadCard(*a, m_session.specimen, &error);
     const ts::core::Hardening h = ts::core::hardeningCurve(*a);
     if (card.isEmpty()) {
-        m_notices->setText(tr("Nothing to export for FreeCAD: %1.").arg(error));
-        m_notices->setVisible(true);
+        say(tr("Nothing to export for FreeCAD: %1.").arg(error), Tone::Problem);
         return;
     }
     const QString base = m_session.specimen.material.isEmpty()
@@ -1295,12 +1842,13 @@ void MainWindow::exportFreecad()
         problems << tr("no hardening curve: %1").arg(h.error);
     }
     if (!problems.isEmpty()) {
-        m_notices->setText(tr("Written: %1. Not written: %2.")
+        say(tr("Written: %1. Not written: %2.")
                                .arg(written.isEmpty() ? tr("nothing") : written.join(", "),
-                                    problems.join("; ")));
-        m_notices->setVisible(true);
+                                    problems.join("; ")), Tone::Problem);
+        return;
     }
-    statusBar()->showMessage(tr("Written for FreeCAD and CalculiX: %1").arg(written.join(", ")));
+    say(tr("Written for FreeCAD and CalculiX, in %1: %2")
+            .arg(QFileInfo(path).absolutePath(), written.join(", ")), Tone::Done);
 }
 
 void MainWindow::exportVtp()
@@ -1319,11 +1867,10 @@ void MainWindow::exportVtp()
     QFile f(path);
     const QByteArray bytes = ts::core::curveVtp(*a).toUtf8();
     if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate) || f.write(bytes) != bytes.size()) {
-        m_notices->setText(tr("The curve was not exported: cannot write %1").arg(path));
-        m_notices->setVisible(true);
+        say(tr("The curve was not exported: cannot write %1").arg(path), Tone::Problem);
         return;
     }
-    statusBar()->showMessage(tr("Curve written to %1").arg(path));
+    say(tr("Curve written to %1").arg(path), Tone::Done);
 }
 
 void MainWindow::exportCurveCsv()
@@ -1342,13 +1889,12 @@ void MainWindow::exportCurveCsv()
     QFile f(path);
     const QByteArray bytes = ts::core::curveCsv(*a, m_prefs.csv).toUtf8();
     if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate) || f.write(bytes) != bytes.size()) {
-        m_notices->setText(tr("The curve was not exported: cannot write %1").arg(path));
-        m_notices->setVisible(true);
+        say(tr("The curve was not exported: cannot write %1").arg(path), Tone::Problem);
         return;
     }
     // The style is said where the file is written, with where to change it.
-    statusBar()->showMessage(tr("Curve written to %1, with %2 (File > Options)")
-                                 .arg(path, ts::core::csvFormatInWords(m_prefs.csv)));
+    say(tr("Curve written to %1, with %2 (File > Options)")
+                                 .arg(path, ts::core::csvFormatInWords(m_prefs.csv)), Tone::Done);
 }
 
 void MainWindow::showOptions()
@@ -1401,13 +1947,12 @@ void MainWindow::showOptions()
     ts::core::Preferences p = m_prefs;
     p.csv = {columns->currentData().toString().at(0), decimal->currentData().toString().at(0)};
     if (const QString err = ts::core::savePreferences(p); !err.isEmpty()) {
-        m_notices->setText(tr("The options were not saved: %1").arg(err));
-        m_notices->setVisible(true);
+        say(tr("The options were not saved: %1").arg(err), Tone::Problem);
         return;
     }
     m_prefs = p;
     m_prefsProblem.clear();
-    statusBar()->showMessage(tr("CSV exports: %1").arg(ts::core::csvFormatInWords(p.csv)));
+    say(tr("CSV exports: %1").arg(ts::core::csvFormatInWords(p.csv)), Tone::Done);
 }
 
 void MainWindow::exportPmd()
@@ -1418,8 +1963,7 @@ void MainWindow::exportPmd()
     QString error;
     const QString ld = ts::core::pmdJsonLd(*a, m_session.specimen, &error);
     if (ld.isEmpty()) {
-        m_notices->setText(tr("Nothing to export for Platform MaterialDigital: %1.").arg(error));
-        m_notices->setVisible(true);
+        say(tr("Nothing to export for Platform MaterialDigital: %1.").arg(error), Tone::Problem);
         return;
     }
     const QString base = m_session.specimen.id.isEmpty() ? QStringLiteral("test")
@@ -1430,11 +1974,10 @@ void MainWindow::exportPmd()
         return;
     QFile f(path);
     if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate) || f.write(ld.toUtf8()) != ld.toUtf8().size()) {
-        m_notices->setText(tr("The JSON-LD was not written: cannot write %1").arg(path));
-        m_notices->setVisible(true);
+        say(tr("The JSON-LD was not written: cannot write %1").arg(path), Tone::Problem);
         return;
     }
-    statusBar()->showMessage(tr("JSON-LD written to %1").arg(path));
+    say(tr("JSON-LD written to %1").arg(path), Tone::Done);
 }
 
 void MainWindow::addReference()
@@ -1446,8 +1989,7 @@ void MainWindow::addReference()
     QString error;
     const auto file = ts::core::readPlotTracer(path, &error);
     if (!file) {
-        m_notices->setText(tr("%1 cannot be used: %2").arg(QFileInfo(path).fileName(), error));
-        m_notices->setVisible(true);
+        say(tr("%1 cannot be used: %2").arg(QFileInfo(path).fileName(), error), Tone::Problem);
         return;
     }
     // Which curve, which columns are strain and stress, in which units:
@@ -1496,8 +2038,7 @@ void MainWindow::addReference()
     connect(buttons, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
     form->addRow(buttons);
     if (series->count() == 0) {
-        m_notices->setText(tr("%1 holds no curve, only error bars.").arg(QFileInfo(path).fileName()));
-        m_notices->setVisible(true);
+        say(tr("%1 holds no curve, only error bars.").arg(QFileInfo(path).fileName()), Tone::Problem);
         return;
     }
     if (dlg.exec() != QDialog::Accepted)
@@ -1506,8 +2047,7 @@ void MainWindow::addReference()
                                         strainUnit->currentText(), stressCol->currentText(),
                                         stressUnit->currentText());
     if (!error.isEmpty()) {
-        m_notices->setText(tr("The reference curve was not added: %1").arg(error));
-        m_notices->setVisible(true);
+        say(tr("The reference curve was not added: %1").arg(error), Tone::Problem);
         return;
     }
     refresh();
@@ -1521,8 +2061,7 @@ void MainWindow::chooseCompliance()
         return;
     const QString err = m_session.setCompliance(path);
     if (!err.isEmpty()) {
-        m_notices->setText(tr("%1 cannot be used: %2").arg(QFileInfo(path).fileName(), err));
-        m_notices->setVisible(true);
+        say(tr("%1 cannot be used: %2").arg(QFileInfo(path).fileName(), err), Tone::Problem);
         return;
     }
     showSession();
@@ -1538,8 +2077,7 @@ void MainWindow::addUnlisted()
     showSession();
     refresh();
     if (!err.isEmpty()) {
-        m_notices->setText(tr("The manifest was not changed: %1").arg(err));
-        m_notices->setVisible(true);
+        say(tr("The manifest was not changed: %1").arg(err), Tone::Problem);
     }
 }
 

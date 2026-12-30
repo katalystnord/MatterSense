@@ -1,4 +1,5 @@
 #include "core/ApplicationInfo.h"
+#include "gui/Look.h"
 #include "gui/MainWindow.h"
 
 #include <QApplication>
@@ -37,6 +38,7 @@ int main(int argc, char *argv[])
     QApplication::setOrganizationName(QStringLiteral("Katalyst Nord"));
     QApplication::setApplicationVersion(ts::core::applicationVersion());
     QApplication::setDesktopFileName(QStringLiteral("tensense"));
+    ts::gui::applyLook(app);
 
     ts::gui::MainWindow window;
     window.show();

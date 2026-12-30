@@ -229,6 +229,10 @@ criteria met and verified by driving the real thing.
   (`--csv-separator`, `--csv-decimal`); a record's results.csv keeps the
   default.
 
+- **2026-12-30 (David):** the window has GridForge's layout and look, and
+  the logo is of the same family (CLAUDE.md, settled decisions). The
+  analysis and the file formats did not change.
+
 ### Planned, place in the order to be decided: series and materials
 
 Asked for by David, 2026-11-13, for TenSense as an offline post-processor

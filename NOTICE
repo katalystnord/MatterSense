@@ -5,6 +5,17 @@ Licensed under the GNU Lesser General Public License, version 2.1 or later
 Third-party material in this repository
 ---------------------------------------
 
+resources/icons/paraview/*.svg
+    Icons from ParaView (https://gitlab.kitware.com/paraview/paraview),
+    commit 134c57f96c8bc6da32becbbb217001e3df7e8c61, unchanged.
+    Copyright (c) 2000 Kitware Inc. BSD-3-Clause, in full in
+    resources/icons/paraview/Copyright.txt.
+
+resources/icons/freecad/FEM_PostPipelineFromResult.svg
+    Icon from FreeCAD's FEM workbench (https://github.com/FreeCAD/FreeCAD),
+    commit ec74f4616e633f65cd1aca72fa13bd2869fe0ce5, unchanged.
+    LGPL-2.1-or-later, in full in resources/icons/freecad/LICENSE.
+
 tests/fixtures/bam-s355/*.csv
     From: Schilling, M., Glaubitz, S., Matzak, K., Rehmer, B., Skrotzki, B.
     (2022). Full dataset of several mechanical tests on an S355 steel sheet

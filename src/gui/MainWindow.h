@@ -3,19 +3,27 @@
 #include "core/Preferences.h"
 #include "core/Session.h"
 #include "gui/AnnotatedChart.h"
+#include "gui/Look.h"
 
 #include <QMainWindow>
 
 #include <vtkSmartPointer.h>
 
+#include <array>
+
 class QAction;
 class QComboBox;
+class QDockWidget;
 class QFormLayout;
 class QLabel;
 class QLineEdit;
+class QPlainTextEdit;
 class QPushButton;
 class QTableWidget;
-class QTabWidget;
+class QScrollArea;
+class QStackedWidget;
+class QTreeWidget;
+class QTreeWidgetItem;
 class QVTKOpenGLNativeWidget;
 class vtkChartXY;
 class vtkContextView;
@@ -29,7 +37,11 @@ namespace ts::gui {
 //
 // All state and every decision live in ts::core::Session; the window shows
 // it, writes the user's edits into it and asks it what to do next. The
-// banner at the top always says the one next step.
+// status bar always says the one next step.
+//
+// Laid out as GridForge is: the Test tree at the left, which is also the
+// checklist, with the chosen row's properties under it; the chart in the
+// middle; results, notes and messages below it.
 class MainWindow : public QMainWindow
 {
     Q_OBJECT
@@ -64,8 +76,28 @@ public slots:
     void exportPmd();
 
 private:
-    QWidget *buildInputs();
-    QWidget *buildOutputs();
+    void buildActions();
+    QWidget *procedurePage();
+    QWidget *dataPage();
+    QWidget *specimenPage();
+    QWidget *resultPage();
+    void connectInputs();
+    QWidget *buildCenter();
+    QWidget *buildResults();
+    QWidget *buildNotes();
+    void buildDocks();
+    void nameDocksOnce();
+    void showTree();         // what is given, what is missing, what was found
+    void openRow(QTreeWidgetItem *row);  // its properties, its panel
+    void showResult();       // the chosen result in Properties
+    // A line in Messages. A problem or warning also stands over the chart
+    // until the next thing goes well; something done is also said in the
+    // status bar for a while.
+    void say(const QString &text, Tone tone);
+    void showNotices();
+    void showWholeCurve();
+    void zoomToWindow();
+    void setAxes(const std::array<double, 4> &range);  // strain from, to, stress from, to
     void showSession();      // session -> widgets, after a file or record is opened
     void showShapeRows();    // the rows the chosen shape and the procedure's mode need
     void readInputs();       // widgets -> session, after any edit
@@ -86,7 +118,7 @@ private:
     ts::core::Session m_session;
     bool m_updating = false;
 
-    QLabel *m_next = nullptr;
+    HintLabel *m_next = nullptr;
     QLabel *m_notices = nullptr;
     QPushButton *m_addUnlisted = nullptr;
 
@@ -115,7 +147,6 @@ private:
 
     QLabel *m_conformity = nullptr;
     QTableWidget *m_results = nullptr;
-    QTabWidget *m_tabs = nullptr;
     QTableWidget *m_notesTable = nullptr;
     QLineEdit *m_windowFrom = nullptr, *m_windowTo = nullptr;
     QPushButton *m_windowReset = nullptr;
@@ -127,6 +158,24 @@ private:
     vtkSmartPointer<vtkContextView> m_view;
     vtkSmartPointer<AnnotatedChart> m_chartXY;
 
+    QTreeWidget *m_tree = nullptr;
+    QTreeWidgetItem *m_procedureRow = nullptr, *m_dataRow = nullptr, *m_specimenRow = nullptr;
+    QTreeWidgetItem *m_referencesRow = nullptr, *m_notesRow = nullptr, *m_resultsRow = nullptr;
+    QStackedWidget *m_pages = nullptr;
+    QScrollArea *m_properties = nullptr;
+    QLabel *m_procedureSays = nullptr, *m_resultSays = nullptr;
+    QDockWidget *m_resultsDock = nullptr, *m_notesDock = nullptr, *m_messagesDock = nullptr;
+    QPlainTextEdit *m_messages = nullptr;
+    QWidget *m_noteButtons = nullptr;
+    QString m_problem;        // over the chart until something goes well
+    QStringList m_said;       // the file's notes and notices already in Messages
+    QTreeWidgetItem *m_followed = nullptr;  // where the next step last was
+    bool m_hadAnalysis = false;
+    bool m_naming = false;
+    std::array<double, 4> m_whole{};  // the axes' ranges with the whole curve shown
+    std::array<double, 3> m_drawn{};  // the curve they were for: samples, last strain, last stress
+
+    QAction *m_wholeCurve = nullptr, *m_zoomToWindow = nullptr;
     QAction *m_saveRecord = nullptr, *m_exportReport = nullptr, *m_exportChart = nullptr;
     QAction *m_exportFreecad = nullptr, *m_exportVtp = nullptr, *m_exportCurveCsv = nullptr;
     QAction *m_addReference = nullptr, *m_clearReferences = nullptr, *m_exportPmd = nullptr;

@@ -56,6 +56,13 @@ the rest of the file disagrees with a tenet, the tenet wins.
 - **Stack:** C++20, Qt 6 for the shell, VTK for everything drawn and for
   field data, Eigen for numerics, CMake. **Qt Charts and Qt Quick 3D are
   off-limits** (GPL-3.0-only); charts go through `vtkChartXY`.
+- **The window (David, 2026-12-30): GridForge's layout and look**, so the
+  programs are seen to be one family: the Test tree (also the checklist)
+  over Properties at the left, the chart in the middle, Results, Notes and
+  Messages under it, a toolbar of ParaView's icons, the one next step in
+  the status bar. The accent is ember (226, 92, 29), the same in every
+  Katalyst Nord program; the logo is an ember curve on GridForge's graphite
+  tile. All of it is in `gui/Look`. The look is copied, never code shared.
 - **`ts_analysis` has no Qt.** Pure functions over arrays, Eigen only. A
   configure-time check and a test that compiles every public header with
   no Qt on the include path enforce it.
@@ -137,7 +144,8 @@ docs/validation/  what each phase was validated against, with every number
 docs/manual/    the user manual; images/ come from the walkthrough
                 (TS_WALKTHROUGH_SHOTS=<dir>)
 docs/release-notes/  one file per tag, used by the release workflow
-packaging/      desktop entry and icon
+packaging/      desktop entry and logo
+resources/icons/  ParaView's, FreeCAD's and our own icons (READMEs there)
 tools/          run-tests.sh, check-no-em-dashes.sh, sanitize.sh, make-appimage.sh,
                 git-hooks/, fixtures/ (the synthetic curves' generators)
 ```
