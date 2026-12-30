@@ -8,7 +8,7 @@ Build-Depends: debhelper-compat (= 13),
                qt6-base-dev,
                qt6-svg-dev,
                libvtk9-qt-dev,
-               libgl1-mesa-dev,
+               libgl-dev,
                libeigen3-dev
 Standards-Version: 4.7.0
 Homepage: https://github.com/katalystnord/TenSense

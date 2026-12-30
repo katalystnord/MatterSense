@@ -12,4 +12,5 @@ dependencies:
   # its exporter) is the same everywhere.
   - vtk-base=9.5.2
   - tbb-devel
-  - eigen
+  # Ubuntu 26.04's too: every fit is solved by the same code everywhere
+  - eigen=3.4.0

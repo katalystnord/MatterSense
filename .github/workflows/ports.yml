@@ -64,6 +64,7 @@ jobs:
             -DTS_RUNTIME_DIRS="$CMAKE_PREFIX_PATH/bin"
 
       - name: Build
+        id: build
         run: cmake --build build
 
       # The Windows runner has no GPU and its own OpenGL is too old for VTK:
@@ -86,13 +87,13 @@ jobs:
       # The packages are tried after a failed test too: one run says all it
       # can. The job is red either way.
       - name: Install tree (Windows)
-        if: runner.os == 'Windows' && !cancelled()
+        if: runner.os == 'Windows' && !cancelled() && steps.build.outcome == 'success'
         run: |
           cmake --install build --prefix dist/TenSense
           du -sh dist/TenSense
 
       - name: The installer and the .zip (Windows)
-        if: runner.os == 'Windows' && !cancelled()
+        if: runner.os == 'Windows' && !cancelled() && steps.build.outcome == 'success'
         run: |
           makensis="$(find "$CONDA_PREFIX" -iname makensis.exe | head -1)"
           test -n "$makensis" || { echo "no makensis.exe in the environment"; exit 1; }
@@ -105,14 +106,14 @@ jobs:
           ls -l dist/packages
 
       - name: The installer installs, runs and uninstalls (Windows)
-        if: runner.os == 'Windows' && !cancelled()
+        if: runner.os == 'Windows' && !cancelled() && steps.build.outcome == 'success'
         shell: pwsh
         run: pwsh tools/windows/installer-test.ps1 dist/packages dist/TenSense build/tests
 
       # Finder lays out the image's window; one that never answers ends the
       # step, not the job's whole time.
       - name: The disk image (macOS)
-        if: runner.os == 'macOS' && !cancelled()
+        if: runner.os == 'macOS' && !cancelled() && steps.build.outcome == 'success'
         timeout-minutes: 15
         run: |
           cpack="$(dirname "$(command -v cmake)")/cpack"
@@ -121,11 +122,11 @@ jobs:
           ls -l dist/packages
 
       - name: The disk image mounts and its app runs (macOS)
-        if: runner.os == 'macOS' && !cancelled()
+        if: runner.os == 'macOS' && !cancelled() && steps.build.outcome == 'success'
         run: tools/macos/dmg-test.sh dist/packages "$CONDA_PREFIX/lib"
 
       - uses: actions/upload-artifact@v4
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         with:
           name: packages-${{ matrix.os }}
           path: dist/packages/TenSense-*
