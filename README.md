@@ -29,9 +29,11 @@ What comes next: [ROADMAP.md](ROADMAP.md).
   it, with calibration class and uncertainty.
 - **A pristine record.** Raw counts and device timestamps kept, nothing
   resampled behind your back, provenance with every file.
-- **At home in the VTK and FreeCAD ecosystems.** The curve exports as CSV
-  for any spreadsheet and as `.vtp` for VTK tools (GridForge, PyVista);
-  material cards and hardening curves export to FreeCAD and CalculiX.
+- **Not tied to one program at either end.** Any machine's CSV comes in.
+  The curve goes out as CSV, for any spreadsheet, script or simulation
+  program that takes a table, and as `.vtp` for VTK tools (GridForge,
+  PyVista). FreeCAD and CalculiX have exports in their own formats too;
+  they are the first, not the only ones meant.
 
 ## Works alongside, never requires
 
@@ -57,9 +59,9 @@ tools/make-appimage.sh            # dist/TenSense-<version>-x86_64.AppImage
 
 ## Installing
 
-Download the AppImage from the Releases page (x86_64 Linux, built on
-Ubuntu 26.04 and needing a distribution about that new), `chmod +x` it
-and run it. Or build from source, below.
+There is no ready-made download yet: build from source, above.
+`tools/make-appimage.sh` packs that build into one file that runs on
+x86_64 Linux about as new as Ubuntu 26.04.
 
 ## Analysing a file
 

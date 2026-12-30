@@ -42,6 +42,17 @@ public:
     void setModulusWindow(std::optional<std::pair<double, double>> w) { m_window = w; }
     const std::optional<std::pair<double, double>> &modulusWindow() const { return m_window; }
 
+    // Where the result labels were last painted (scene: x, y, width,
+    // height), for the test that no two cover each other.
+    struct Box {
+        float x = 0, y = 0, w = 0, h = 0;
+        bool overlaps(const Box &o) const
+        {
+            return x < o.x + o.w && o.x < x + w && y < o.y + o.h && o.y < y + h;
+        }
+    };
+    const std::vector<Box> &labelBoxes() const { return m_labelBoxes; }
+
     // Called when the user lets go of a dragged edge, with the new window.
     std::function<void(double from, double to)> onWindowMoved;
 
@@ -67,6 +78,7 @@ private:
 
     std::vector<Text> m_labels, m_points;
     std::vector<Span> m_spans;
+    std::vector<Box> m_labelBoxes;
     std::optional<std::pair<double, double>> m_window;
     int m_dragging = 0;  // 0 none, 1 the start edge, 2 the end edge
 };

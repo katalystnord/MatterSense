@@ -82,8 +82,11 @@ bool AnnotatedChart::Paint(vtkContext2D *painter)
         painter->GetPen()->SetLineType(vtkPen::SOLID_LINE);
     }
 
-    // Labels at the results: beside the point, kept inside the plot.
+    // Labels at the results: beside the point, kept inside the plot, each
+    // in the first place that covers no label already there. Below and
+    // above in turn, so neighbours far enough apart look as they always did.
     tp->SetColor(0.10, 0.10, 0.10);
+    m_labelBoxes.clear();
     for (std::size_t i = 0; i < m_labels.size(); ++i) {
         const Text &l = m_labels[i];
         const float sx = sceneX(l.x), sy = sceneY(l.y);
@@ -93,10 +96,18 @@ bool AnnotatedChart::Paint(vtkContext2D *painter)
         painter->ComputeStringBounds(l.text.c_str(), b);
         const bool right = sx + 8.0f + b[2] > xMax;
         tp->SetJustification(right ? VTK_TEXT_RIGHT : VTK_TEXT_LEFT);
-        // Alternate below and above the point so neighbours do not overlap.
-        const float dy = (i % 2 == 0) ? -16.0f : 8.0f;
-        painter->DrawString(right ? sx - 8.0f : sx + 8.0f, std::clamp(sy + dy, yMin, yMax - 14.0f),
-                            l.text.c_str());
+        const float below = -16.0f, above = 8.0f, row = 16.0f;
+        const float first = (i % 2 == 0) ? below : above, other = (i % 2 == 0) ? above : below;
+        Box box;
+        for (float dy : {first, other, below - row, above + row, below - 2 * row, above + 2 * row}) {
+            box = {right ? sx - 8.0f - b[2] : sx + 8.0f, std::clamp(sy + dy, yMin, yMax - 14.0f),
+                   b[2], std::max(b[3], 12.0f)};
+            if (std::none_of(m_labelBoxes.begin(), m_labelBoxes.end(),
+                             [&](const Box &o) { return o.overlaps(box); }))
+                break;
+        }
+        painter->DrawString(right ? sx - 8.0f : sx + 8.0f, box.y, l.text.c_str());
+        m_labelBoxes.push_back(box);
     }
 
     // The user's notes: a marker on the curve with its text, and spans as a

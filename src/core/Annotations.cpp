@@ -87,6 +87,9 @@ std::vector<PointLabel> resultLabels(const Analysis &a)
         const auto *d = found(a, key);
         if (!d || !d->point || d->fit)  // a modulus is a line, drawn as one
             continue;
+        // A maximum after the extensometer came off has a stress and no strain.
+        if (!std::isfinite(d->point->x) || !std::isfinite(d->point->y))
+            continue;
         const QJsonObject rep = r.value("reported").toObject();
         out.push_back({id,
                        id + " = " + rep.value("value").toString() + " "

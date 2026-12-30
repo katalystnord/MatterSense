@@ -812,6 +812,8 @@ private slots:
 
         QVERIFY2(banner(&w).startsWith("Analysed"), qPrintable(banner(&w)));
         shot(&w, "bend-2-analysed");
+        w.resize(1400, 950);
+        shot(&w, "site-composite");
         QVERIFY2(panelOverflow(&w).isEmpty(), qPrintable(panelOverflow(&w)));
         QTableWidget *t = resultsTable(&w);
         QVERIFY(t);
@@ -828,6 +830,74 @@ private slots:
         QVERIFY(page.contains("the loading points"));
         QVERIFY(page.contains("<td>8.54</td>"));
         QVERIFY2(page.contains("loading-span-to-span"), "the fixture check is not in the report");
+    }
+
+    // One real test of each kind, by what the screen asks for. The pictures
+    // of the website's first screen come from here (site-*.png).
+    void a_steel_pulled_and_a_foam_pressed_are_analysed_on_screen()
+    {
+        {
+            // BAM's S355, specimen Zx2, S0 as BAM measured it; BAM's own
+            // evaluation: ReH 379 MPa, Rm 504 MPa.
+            ts::gui::MainWindow w;
+            w.resize(1400, 950);
+            w.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&w));
+            chooseProcedure(&w, {"ISO 6892-1"});
+            if (QTest::currentTestFailed())
+                return;
+            answerFileDialog(fixture("bam-s355/Zx2.csv"));
+            QTest::mouseClick(button(&w, "Open data..."), Qt::LeftButton);
+            QVERIFY2(banner(&w).contains("width and thickness"), qPrintable(banner(&w)));
+            QVERIFY(chooseItem(labelled<QComboBox>(&w, "Shape"), "Cross-section area given"));
+            type(labelled<QLineEdit>(&w, "Cross-section S0 (mm2)"), "120.443771");
+            type(labelled<QLineEdit>(&w, "Specimen id"), "Zx2");
+            type(labelled<QLineEdit>(&w, "Material"), "S355 steel");
+            QVERIFY2(banner(&w).startsWith("Analysed"), qPrintable(banner(&w)));
+            QCOMPARE(cell(resultsTable(&w), "ReH", 1), QStringLiteral("379"));
+            QCOMPARE(cell(resultsTable(&w), "Rm", 1), QStringLiteral("504"));
+            QCOMPARE(treeItem(&w, "Specimen")->text(1), QStringLiteral("Zx2, S355 steel"));
+            // The extensometer came off before the maximum, so Rm has no place
+            // on the curve, and the legend does not promise one.
+            QStringList plots;
+            for (vtkIdType i = 0; i < w.chart()->GetNumberOfPlots(); ++i)
+                plots << QString::fromStdString(w.chart()->GetPlot(i)->GetLabel());
+            QVERIFY2(plots.contains("ReH") && !plots.contains("Rm"), qPrintable(plots.join(", ")));
+            shot(&w, "site-steel");
+        }
+        {
+            // A foam cube (Pires da Silva 2023), its sizes from the
+            // archive's list; there is no published result to compare with.
+            ts::gui::MainWindow w;
+            w.resize(1400, 950);
+            w.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&w));
+            chooseProcedure(&w, {"ISO 844"});
+            if (QTest::currentTestFailed())
+                return;
+            answerFileDialog(fixture("puf-d1621/1BAT-DIR1-1.TRA"));
+            QTest::mouseClick(button(&w, "Open data..."), Qt::LeftButton);
+            type(labelled<QLineEdit>(&w, "Material"), "Polyurethane foam");
+            type(labelled<QLineEdit>(&w, "Width (mm)"), "50.4");
+            type(labelled<QLineEdit>(&w, "Thickness (mm)"), "50.8");
+            QVERIFY2(banner(&w).contains("L0"), qPrintable(banner(&w)));
+            type(labelled<QLineEdit>(&w, "Height or gauge L0 (mm)"), "50");
+            QVERIFY2(banner(&w).startsWith("Analysed"), qPrintable(banner(&w)));
+            QVERIFY2(treeItem(&w, "sigma_m")->text(1).endsWith("kPa"),
+                     qPrintable(treeItem(&w, "sigma_m")->text(1)));
+            // Two strengths close together are both readable.
+            const auto &boxes = w.chart()->labelBoxes();
+            QCOMPARE(boxes.size(), std::size_t(2));
+            QVERIFY(boxes[0].w > 20 && boxes[0].h > 5);
+            QVERIFY2(!boxes[0].overlaps(boxes[1]), "one result's label covers another's");
+            QVERIFY2(panelOverflow(&w).isEmpty(), qPrintable(panelOverflow(&w)));
+            // Everything asked for is in view, so there is nothing to scroll.
+            auto *props = w.findChild<QScrollArea *>("properties");
+            QVERIFY(props);
+            QTest::qWait(100);  // the panel settles after the last field
+            QCOMPARE(props->verticalScrollBar()->maximum(), 0);
+            shot(&w, "site-foam");
+        }
     }
 
     // Annotated figures: the regions the analysis found, labels at the

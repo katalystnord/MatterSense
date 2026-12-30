@@ -19,20 +19,15 @@ yet is listed under [What 0.3 does not do](#what-03-does-not-do).
 
 ## Installing
 
-**The AppImage** (Linux, x86_64): download `TenSense-0.3.0-x86_64.AppImage`
-from the project's Releases page, make it executable and run it:
-
-```bash
-chmod +x TenSense-0.3.0-x86_64.AppImage
-./TenSense-0.3.0-x86_64.AppImage
-```
-
-It carries Qt, VTK and everything else it needs, except the C library
-and the graphics driver, which come from your system. It is built on
-Ubuntu 26.04, so it needs a distribution of about that age or newer; on
-an older one it refuses to start with a message naming `GLIBC`.
-
 **From source**: see [Building](../../README.md#building) in the README.
+There is no ready-made download yet.
+
+**As one file** (Linux, x86_64): `tools/make-appimage.sh` packs that
+build into `dist/TenSense-<version>-x86_64.AppImage`, which runs on its
+own. It carries Qt, VTK and everything else it needs, except the C library
+and the graphics driver, which come from your system. Built on
+Ubuntu 26.04 it needs a distribution of about that age or newer; on
+an older one it refuses to start with a message naming `GLIBC`.
 
 ## Analysing a tensile test
 

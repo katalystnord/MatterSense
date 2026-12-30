@@ -68,6 +68,33 @@ using ts::core::Specimen;
 
 namespace {
 
+// Pages of which only the one shown asks for room: a stack asks for its
+// largest page's, and a short page then scrolls over nothing.
+class PageStack : public QStackedWidget
+{
+public:
+    PageStack() { connect(this, &QStackedWidget::currentChanged, this, [this] { updateGeometry(); }); }
+    QSize sizeHint() const override { return of(&QWidget::sizeHint, QStackedWidget::sizeHint()); }
+    QSize minimumSizeHint() const override
+    {
+        return of(&QWidget::minimumSizeHint, QStackedWidget::minimumSizeHint());
+    }
+    // The scroll area asks this one when any page has a text that wraps.
+    int heightForWidth(int width) const override
+    {
+        const QWidget *page = currentWidget();
+        if (!page)
+            return -1;
+        return page->hasHeightForWidth() ? page->heightForWidth(width) : page->sizeHint().height();
+    }
+
+private:
+    QSize of(QSize (QWidget::*hint)() const, QSize none) const
+    {
+        return currentWidget() ? (currentWidget()->*hint)() : none;
+    }
+};
+
 bool s_nativeDialogs = true;
 
 const char *kProfileFile = "\x01profile-file";  // the "A profile file..." entry
@@ -523,7 +550,7 @@ void MainWindow::buildDocks()
             openRow(i);  // the arrow keys
     });
 
-    m_pages = new QStackedWidget;
+    m_pages = new PageStack;
     for (QWidget *page : {procedurePage(), dataPage(), specimenPage(), resultPage()})
         m_pages->addWidget(page);
     m_properties = new QScrollArea;
@@ -1158,7 +1185,7 @@ void MainWindow::showShapeRows()
     if (auto *l = qobject_cast<QLabel *>(m_dataForm->labelForField(m_extUnit)))
         l->setText(tr("%1 unit").arg(Word));
     if (auto *l = qobject_cast<QLabel *>(m_specForm->labelForField(m_gauge)))
-        l->setText(mode == "compression" ? tr("Height or gauge length L0 (mm)")
+        l->setText(mode == "compression" ? tr("Height or gauge L0 (mm)")
                                          : tr("Gauge length Le (mm)"));
     // Compliance applies to a displacement in compression and bending.
     const bool curveMode = mode == "compression" || bend;
@@ -1474,6 +1501,12 @@ void MainWindow::showChart()
             if (it == a->result.results.end() || !it->second.determined || it->second.unit != "Pa"
                 || !it->second.point || it->second.fit)
                 continue;
+            // The colour is the result's whether or not it is drawn.
+            const int color = markerIndex++;
+            // Found where there is no strain (after the extensometer came
+            // off): no place on the curve, so no entry in the legend either.
+            if (!std::isfinite(it->second.point->x))
+                continue;
             vtkNew<vtkTable> pt;
             vtkNew<vtkDoubleArray> px, py;
             px->SetName("x");
@@ -1490,7 +1523,7 @@ void MainWindow::showChart()
             static const unsigned char marker[6][3] = {{26, 95, 180},   {30, 125, 65},
                                                        {120, 60, 160},  {190, 35, 35},
                                                        {0, 125, 135},   {90, 90, 90}};
-            const auto &mc = marker[markerIndex++ % 6];
+            const auto &mc = marker[color % 6];
             p->SetColor(mc[0], mc[1], mc[2], 255);
             p->SetMarkerStyle(vtkPlotPoints::CIRCLE);
             p->SetMarkerSize(9);

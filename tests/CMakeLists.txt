@@ -234,6 +234,13 @@
 #   - "sec" as a time unit shown as "Choose...": the assertion was added
 #     with the fix; it was not seen red on its own.
 
+#   - One real steel and one real foam (the site's pictures): written
+#     first, red four times in turn, each before its fix: Rm in the legend
+#     with no place on the curve; one strength's label over another's; the
+#     specimen panel wider than its dock in compression; that panel
+#     scrolling over nothing. The last passed at first while a screenshot
+#     showed the scroll bar: it looked before the panel had settled.
+
 # --- The engine stands alone ------------------------------------------------
 # Every public header of ts_analysis, included into one translation unit and
 # compiled with ONLY ts_analysis's own include path and link line: Eigen, no
