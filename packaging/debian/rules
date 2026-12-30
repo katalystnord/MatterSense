@@ -11,3 +11,9 @@ override_dh_auto_configure:
 
 # The suite runs before every commit and in CI; here it would need a display.
 override_dh_auto_test:
+
+# LGPL's text is Debian's own copy (debian/copyright); licenses/ is for the
+# libraries the other packages carry, and this one uses the system's.
+execute_after_dh_auto_install:
+	rm -r debian/tensense/usr/share/doc/tensense/LICENSE \
+	    debian/tensense/usr/share/doc/tensense/licenses
