@@ -147,7 +147,8 @@ docs/release-notes/  one file per tag, used by the release workflow
 packaging/      desktop entry and logo
 resources/icons/  ParaView's, FreeCAD's and our own icons (READMEs there)
 tools/          run-tests.sh, check-no-em-dashes.sh, sanitize.sh, make-appimage.sh,
-                git-hooks/, fixtures/ (the synthetic curves' generators)
+                git-hooks/, fixtures/ (the synthetic curves' generators),
+                website/ (the meshes drawn behind the web page)
 ```
 
 Driver plugins (`src/drivers/`) arrive in Phase 5, not before: no empty
