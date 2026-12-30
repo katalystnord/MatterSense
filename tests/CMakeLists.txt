@@ -241,6 +241,12 @@
 #     scrolling over nothing. The last passed at first while a screenshot
 #     showed the scroll bar: it looked before the panel had settled.
 
+# NEGATIVE CHECKS, 2026-12-31, the first runs on Windows and macOS:
+#   - the_window_goes_away_while_a_field_is_being_typed_in: both systems
+#     crashed in another case on the same fault. The test passes on Linux
+#     without the fix in a plain build; in the sanitized one it was seen red
+#     (tools/sanitize.sh, and CI's sanitized job, are what guard it here).
+
 # --- The engine stands alone ------------------------------------------------
 # Every public header of ts_analysis, included into one translation unit and
 # compiled with ONLY ts_analysis's own include path and link line: Eigen, no

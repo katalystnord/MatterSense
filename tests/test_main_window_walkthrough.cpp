@@ -34,6 +34,7 @@
 #include <QMenu>
 #include <QMenuBar>
 #include <QPlainTextEdit>
+#include <QPointer>
 #include <QToolBar>
 #include <QTreeWidget>
 #include <QTreeWidgetItemIterator>
@@ -748,6 +749,33 @@ private slots:
         QTest::mouseClick(add, Qt::LeftButton);
         QVERIFY(bytesOf(dir + "/manifest.tsrec").contains("analyses/fit/fit.py"));
         QVERIFY(!button(&w, "Add them to the record's manifest"));
+    }
+
+    // Windows and macOS found it (2026-12-31): the field being typed in
+    // reports its value as it loses focus, here to a window half gone.
+    void the_window_goes_away_while_a_field_is_being_typed_in()
+    {
+        QPointer<QLineEdit> typed;
+        int reported = 0;
+        {
+            ts::gui::MainWindow w;
+            w.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&w));
+            followToAnalysis(w);
+            if (QTest::currentTestFailed())
+                return;
+            w.activateWindow();
+            QVERIFY(QTest::qWaitForWindowActive(&w));
+            for (QLineEdit *e : w.findChildren<QLineEdit *>())
+                if (e->isVisible() && e->isEnabled() && !e->isReadOnly())
+                    typed = e;
+            QVERIFY(typed);
+            typed->setFocus();
+            QVERIFY(typed->hasFocus());
+            QTest::keyClicks(typed, "1");
+            connect(typed, &QLineEdit::editingFinished, qApp, [&reported] { ++reported; });
+        }
+        QVERIFY2(reported > 0, "the field did not report as the window went: nothing was tried");
     }
 
     void a_file_that_is_not_a_table_is_refused_on_screen_without_a_dialog()

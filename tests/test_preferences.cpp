@@ -55,6 +55,7 @@ TS_CASE(saved_preferences_are_read_back_by_the_next_session)
     TS_CHECK(o.value("format").toString() == "tensense-preferences");
     TS_CHECK(o.value("csv").toObject().value("separator").toString() == "semicolon");
     TS_CHECK(o.value("csv").toObject().value("decimal").toString() == "comma");
+    f.close();  // Windows does not replace a file somebody has open
     // A tab, the other separator, the same way.
     p.csv = {'\t', '.'};
     TS_REQUIRE(savePreferences(p).isEmpty());

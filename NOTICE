@@ -75,6 +75,9 @@ Imath and OpenEXR: Copyright (c) Contributors to the OpenEXR Project;
   macOS: libImath*.dylib libIex*.dylib libIlmThread*.dylib libOpenEXR*.dylib
 Little CMS: Copyright (c) 2023 Marti Maria Saguer; MIT. Windows: lcms2.dll
   macOS: liblcms2*.dylib
+JsonCpp: Copyright (c) 2007-2010 Baptiste Lepilleur and The JsonCpp
+  Authors; MIT. Windows: jsoncpp.dll
+  macOS: libjsoncpp*.dylib
 LERC: Copyright 2015-2026 Esri; Apache-2.0. Windows: Lerc.dll
   macOS: libLerc*.dylib
 libaec: Copyright 2026 Mathis Rosenhauer, Moritz Hanke, Joerg Behrens,

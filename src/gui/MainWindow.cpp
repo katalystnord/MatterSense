@@ -270,9 +270,11 @@ void MainWindow::buildActions()
 
 MainWindow::~MainWindow()
 {
-    // The docks say they are hidden while the window is taken apart.
-    for (QDockWidget *d : findChildren<QDockWidget *>())
-        d->disconnect(this);
+    // While the window is taken apart its parts still speak: a dock says it
+    // is hidden, the field being typed in reports its value. None of it
+    // reaches a window half gone.
+    for (QObject *part : findChildren<QObject *>())
+        part->disconnect(this);
 }
 
 // --- Properties: one page for each row of the tree -------------------------------

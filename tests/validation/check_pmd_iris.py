@@ -31,8 +31,8 @@ def names(o, out):
 
 
 def main():
-    doc = json.load(open(sys.argv[1]))
-    onto = open(sys.argv[2]).read() + open(sys.argv[3]).read()
+    doc = json.load(open(sys.argv[1], encoding="utf-8"))
+    onto = open(sys.argv[2], encoding="utf-8").read() + open(sys.argv[3], encoding="utf-8").read()
     ctx = doc["@context"]
     used = set()
     names(doc, used)
