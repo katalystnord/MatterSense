@@ -54,7 +54,9 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#ifdef Q_OS_LINUX
 #include <unistd.h>
+#endif
 #include <vector>
 
 #ifndef TS_FIXTURES
@@ -1267,6 +1269,7 @@ private slots:
 // checks). So unless it is already on its private X server, the test
 // restarts itself under xvfb-run with Wayland cleared and software GL.
 // TS_WALKTHROUGH_ON_DESKTOP=1 is the one way to watch it on purpose.
+#ifdef Q_OS_LINUX
 static void ensureHeadless(char *argv[])
 {
     if (qEnvironmentVariableIsSet("TS_WALKTHROUGH_XVFB")
@@ -1289,10 +1292,13 @@ static void ensureHeadless(char *argv[])
                 "TS_WALKTHROUGH_ON_DESKTOP=1 to run on your screen)");
     std::exit(2);
 }
+#endif
 
 int main(int argc, char *argv[])
 {
+#ifdef Q_OS_LINUX
     ensureHeadless(argv);
+#endif
     // As in the application: VTK's widget needs its surface format set
     // before the QApplication exists.
     QSurfaceFormat::setDefaultFormat(QVTKOpenGLNativeWidget::defaultFormat());

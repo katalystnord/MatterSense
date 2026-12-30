@@ -144,9 +144,13 @@ docs/validation/  what each phase was validated against, with every number
 docs/manual/    the user manual; images/ come from the walkthrough
                 (TS_WALKTHROUGH_SHOTS=<dir>)
 docs/release-notes/  one file per tag, used by the release workflow
-packaging/      desktop entry and logo
+packaging/      desktop entry, logo, man pages (ts-analyse.1 by tools/make-man.py), debian/
+cmake/          Packaging.cmake (Windows and macOS packages), nsis/ (the installer)
+licenses/       each shipped library's license text, once; NOTICE says which is whose
+resources/windows/, resources/macos/  their icons and manifests (tools/make-icons.py)
 resources/icons/  ParaView's, FreeCAD's and our own icons (READMEs there)
 tools/          run-tests.sh, check-no-em-dashes.sh, sanitize.sh, make-appimage.sh,
+                make-deb.sh, windows/ and macos/ (the packages' tests),
                 git-hooks/, fixtures/ (the synthetic curves' generators),
                 website/ (the meshes drawn behind the web page)
 ```

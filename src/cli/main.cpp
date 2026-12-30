@@ -13,6 +13,11 @@
 #include <QMap>
 #include <QTextStream>
 
+#ifdef Q_OS_WIN
+#include <fcntl.h>
+#include <io.h>
+#endif
+
 // ts-analyse: TenSense's analysis without a window, for scripts and tests.
 //
 //   ts-analyse --profile iso-6892-1-2019 machine-export.csv
@@ -49,6 +54,12 @@ int refuse(const QString &why)
 bool writeFile(const QString &path, const QByteArray &bytes)
 {
     if (path == "-") {
+#ifdef Q_OS_WIN
+        // The same bytes as on every other system: no CR put before each LF
+        out().flush();
+        std::fflush(stdout);
+        _setmode(_fileno(stdout), _O_BINARY);
+#endif
         out() << QString::fromUtf8(bytes);
         out().flush();
         return true;

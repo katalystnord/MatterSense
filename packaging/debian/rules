@@ -1,0 +1,13 @@
+#!/usr/bin/make -f
+# TenSense's .deb (built by tools/make-deb.sh).
+export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+
+%:
+	dh $@ --buildsystem=cmake+ninja
+
+override_dh_auto_configure:
+	dh_auto_configure -- -DCMAKE_BUILD_TYPE=Release \
+	    -DTS_VALIDATION_DOWNLOADS=OFF -DTS_BUILD_ID="$$(cat debian/build-id)"
+
+# The suite runs before every commit and in CI; here it would need a display.
+override_dh_auto_test:

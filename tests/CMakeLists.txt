@@ -479,6 +479,14 @@ add_test(NAME cli_reports_its_version
 set_tests_properties(cli_reports_its_version PROPERTIES
     PASS_REGULAR_EXPRESSION "^ts-analyse ${PROJECT_VERSION}")
 
+# The man pages are made from --help (tools/make-man.py), and of this version.
+# Negative check, 2026-12-31: red before ts-analyse.1 was written.
+if(UNIX AND NOT APPLE AND Python3_Interpreter_FOUND)
+    add_test(NAME man_pages_say_what_the_program_says
+             COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_SOURCE_DIR}/tools/make-man.py
+                     $<TARGET_FILE:ts-analyse> --check)
+endif()
+
 # The window's program answers --version with no display (packaging needs it).
 add_test(NAME gui_reports_its_version_without_a_display COMMAND TenSense --version)
 set_tests_properties(gui_reports_its_version_without_a_display PROPERTIES
@@ -622,6 +630,7 @@ vtk_module_autoinit(TARGETS test_main_window_walkthrough MODULES ${VTK_LIBRARIES
 # server. It cannot run offscreen: QT_QPA_PLATFORM=offscreen crashes VTK's
 # OpenGL widget. -a picks a free display; 24-bit because xvfb-run's default
 # depth is too shallow for the GL context.
+if(UNIX AND NOT APPLE)
 option(TS_TESTS_HEADLESS
        "Run the walkthrough tests on a private X server instead of your desktop" ON)
 find_program(TS_XVFB_RUN xvfb-run)
@@ -645,3 +654,9 @@ set_tests_properties(main_window_walkthrough PROPERTIES TIMEOUT 120
 # The test binary also puts itself under xvfb-run when started any other
 # way (ensureHeadless() in the test), so a direct run never reaches the
 # desktop either.
+else()
+    # Windows and macOS (the CI machines) have no X server to hide on: the
+    # window opens there.
+    add_test(NAME main_window_walkthrough COMMAND test_main_window_walkthrough)
+    set_tests_properties(main_window_walkthrough PROPERTIES TIMEOUT 300)
+endif()

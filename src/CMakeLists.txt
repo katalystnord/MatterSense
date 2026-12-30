@@ -50,7 +50,11 @@ execute_process(COMMAND git describe --always --dirty --abbrev=12
                 WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
                 OUTPUT_VARIABLE TS_BUILD OUTPUT_STRIP_TRAILING_WHITESPACE
                 ERROR_QUIET)
-if(NOT TS_BUILD)
+# A source package has no git: its build says which commit it is.
+set(TS_BUILD_ID "" CACHE STRING "The commit, where there is no git to ask")
+if(TS_BUILD_ID)
+    set(TS_BUILD "${TS_BUILD_ID}")
+elseif(NOT TS_BUILD)
     set(TS_BUILD "unknown")
 endif()
 target_compile_definitions(ts_core PRIVATE TS_VERSION="${PROJECT_VERSION}"
@@ -93,17 +97,47 @@ vtk_module_autoinit(TARGETS TenSense MODULES ${VTK_LIBRARIES})
 add_executable(ts-analyse cli/main.cpp)
 target_link_libraries(ts-analyse PRIVATE ts_core)
 
+# Windows: the window's program opens no console beside its window, each
+# program carries UTF-8 as its code page (a path or a message with any
+# letter in it passes as written), and TenSense.exe its icon.
+if(WIN32)
+    set_target_properties(TenSense PROPERTIES WIN32_EXECUTABLE TRUE)
+    target_sources(TenSense PRIVATE ${PROJECT_SOURCE_DIR}/resources/windows/tensense.rc)
+    foreach(program TenSense ts-analyse)
+        target_sources(${program} PRIVATE ${PROJECT_SOURCE_DIR}/resources/windows/utf8.manifest)
+    endforeach()
+endif()
+
 # --- Installation: the application, the command line, the desktop entry ----
+# With TS_INSTALL_RUNTIME (Windows, macOS) the programs' libraries join one
+# set, installed by cmake/Packaging.cmake. On macOS the prefix is
+# TenSense.app/Contents and the programs go in its MacOS folder.
 include(GNUInstallDirs)
-install(TARGETS TenSense ts-analyse RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
-install(FILES ${CMAKE_SOURCE_DIR}/packaging/tensense.desktop
-        DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
-install(FILES ${CMAKE_SOURCE_DIR}/packaging/tensense.svg
-        DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
-install(FILES ${CMAKE_SOURCE_DIR}/LICENSE ${CMAKE_SOURCE_DIR}/NOTICE
-        DESTINATION ${CMAKE_INSTALL_DOCDIR})
+set(ts_runtime_set)
+set(ts_program_dir ${CMAKE_INSTALL_BINDIR})
+if((WIN32 OR APPLE) AND TS_INSTALL_RUNTIME)
+    set(ts_runtime_set RUNTIME_DEPENDENCY_SET ts_runtime)
+endif()
+if(APPLE AND TS_INSTALL_RUNTIME)
+    set(ts_program_dir MacOS)
+endif()
+install(TARGETS TenSense ts-analyse ${ts_runtime_set} RUNTIME DESTINATION ${ts_program_dir})
+if(UNIX AND NOT APPLE)
+    install(FILES ${CMAKE_SOURCE_DIR}/packaging/tensense.desktop
+            DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+    install(FILES ${CMAKE_SOURCE_DIR}/packaging/tensense.svg
+            DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
+    install(FILES ${CMAKE_SOURCE_DIR}/packaging/man/TenSense.1
+                  ${CMAKE_SOURCE_DIR}/packaging/man/ts-analyse.1
+            DESTINATION ${CMAKE_INSTALL_MANDIR}/man1)
+endif()
+# The same folder on every system. The third-party parts' license texts are
+# kept once each; NOTICE lists the parts and which text is theirs.
+set(ts_doc_dir share/doc/tensense)
+install(FILES ${CMAKE_SOURCE_DIR}/LICENSE ${CMAKE_SOURCE_DIR}/NOTICE DESTINATION ${ts_doc_dir})
+install(DIRECTORY ${CMAKE_SOURCE_DIR}/licenses/ DESTINATION ${ts_doc_dir}/licenses)
 # The icons are compiled in, so their licenses go with the program.
 install(FILES ${CMAKE_SOURCE_DIR}/resources/icons/paraview/Copyright.txt
-        DESTINATION ${CMAKE_INSTALL_DOCDIR} RENAME ParaView-icons-BSD-3-Clause.txt)
+        DESTINATION ${ts_doc_dir} RENAME ParaView-icons-BSD-3-Clause.txt)
 install(FILES ${CMAKE_SOURCE_DIR}/resources/icons/freecad/LICENSE
-        DESTINATION ${CMAKE_INSTALL_DOCDIR} RENAME FreeCAD-icon-LGPL-2.1.txt)
+        DESTINATION ${ts_doc_dir} RENAME FreeCAD-icon-LGPL-2.1.txt)

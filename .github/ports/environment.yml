@@ -1,0 +1,15 @@
+# What TenSense builds against on Windows and macOS: conda-forge has Qt 6
+# and VTK built against it for both, as Ubuntu's packages are on Linux.
+name: tensense
+channels:
+  - conda-forge
+dependencies:
+  - cmake
+  - ninja
+  - python
+  - qt6-main
+  # Ubuntu 26.04's version, so the chart (and the SVG rewriting that follows
+  # its exporter) is the same everywhere.
+  - vtk-base=9.5.2
+  - tbb-devel
+  - eigen

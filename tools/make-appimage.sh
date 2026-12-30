@@ -57,13 +57,17 @@ version=$(sed -n 's/^project(TenSense VERSION \([0-9.]*\).*/\1/p' "$here/CMakeLi
 #  - an empty LDAI_UPDATE_INFORMATION reaches appimagetool as -u "" and the
 #    very last step fails, so it is unset unless someone sets it.
 export QMAKE="${QMAKE:-/usr/lib/qt6/bin/qmake6}"
-export EXTRA_QT_PLUGINS="${EXTRA_QT_PLUGINS:-svg;imageformats}"
+export EXTRA_QT_PLUGINS="${EXTRA_QT_PLUGINS:-svg;imageformats;iconengines}"
 export LDAI_OUTPUT="TenSense-$version-x86_64.AppImage"
 if [ -z "${LDAI_UPDATE_INFORMATION:-}" ]; then
     unset LDAI_UPDATE_INFORMATION
 fi
 export PATH="$tools:$PATH"            # linuxdeploy finds its plugin on PATH
 export APPIMAGE_EXTRACT_AND_RUN=1     # no FUSE needed (CI runners have none)
+# The tools unpack themselves there, and leave it.
+TMPDIR=$(mktemp -d)
+export TMPDIR
+trap 'rm -rf "$TMPDIR"' EXIT
 
 mkdir -p "$out"
 cd "$out"

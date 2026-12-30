@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(TenSense VERSION 0.3.0 LANGUAGES C CXX)
+project(TenSense VERSION 0.3.1 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -7,6 +7,13 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)  # for editors (clangd); not used by the build
 
 set(CMAKE_AUTOMOC ON)
+
+# The sources are UTF-8; MSVC reads them in the system's own code page
+# unless told.
+if(MSVC)
+    add_compile_options(/utf-8)
+    add_compile_definitions(_USE_MATH_DEFINES NOMINMAX)
+endif()
 
 # Address and undefined-behaviour sanitizers, for the class of defect no
 # assertion can reach (an access one past the end changes nothing a test can
@@ -47,7 +54,14 @@ find_package(VTK REQUIRED COMPONENTS
     IOXML                     # tests read exported .vtp back as ParaView would
 )
 
+# Packages that run on their own on Windows and macOS (cmake/Packaging.cmake)
+option(TS_INSTALL_RUNTIME "Windows and macOS: install every library and Qt plugin the programs need" OFF)
+set(TS_RUNTIME_DIRS "" CACHE STRING "Windows: folders the programs' DLLs are found in, for TS_INSTALL_RUNTIME")
+
 enable_testing()
 
 add_subdirectory(src)
 add_subdirectory(tests)
+
+# After src: its install rules must have run before the checks here do.
+include(cmake/Packaging.cmake)

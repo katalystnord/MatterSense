@@ -1,0 +1,102 @@
+.TH TS\-ANALYSE 1 "" "TenSense 0.3.1" "User Commands"
+.SH NAME
+ts\-analyse \- TenSense, the materials testing software, without a window
+.SH SYNOPSIS
+.B ts\-analyse
+.RI [ options ]
+.I file
+.SH DESCRIPTION
+Reads the file a testing machine exported, analyses it by a named
+procedure, and prints the results.
+.SH OPTIONS
+.TP
+.B \-h, \-\-help
+Displays help on commandline options.
+.TP
+.B \-\-help\-all
+Displays help, including generic Qt options.
+.TP
+.B \-v, \-\-version
+Displays version information.
+.TP
+.B \-\-specimen <title>
+Which specimen to analyse, by its title in the file, when the file holds several side by side (Shimadzu Trapezium).
+.TP
+.B \-\-profile <id\-or\-path>
+Profile id (see \-\-list\-profiles) or a profile file.
+.TP
+.B \-\-list\-profiles
+List the profiles shipped with TenSense.
+.TP
+.B \-\-force <column>
+Name of the force column (found by name if not given).
+.TP
+.B \-\-extension <column>
+Name of the extension, deformation or deflection column (found by name if not given).
+.TP
+.B \-\-force\-unit <unit>
+Unit of the force column, if the file does not say (N, kN).
+.TP
+.B \-\-extension\-unit <unit>
+Unit of the extension column, if the file does not say (mm, %).
+.TP
+.B \-\-time <column>
+Name of the machine's time column, kept in a record as t_source_s (found by name if not given; "none" for no time).
+.TP
+.B \-\-time\-unit <unit>
+Unit of the time column, if the file does not say (s, ms, min).
+.TP
+.B \-\-area <quantity>
+Original cross\-section S0 with its unit, e.g. "120.6 mm2".
+.TP
+.B \-\-gauge\-length <quantity>
+Length the extension or compression is measured over, with its unit: the extensometer's gauge length, or a compression specimen's height between the platens, e.g. "50 mm".
+.TP
+.B \-\-width <quantity>
+Specimen width, e.g. "10 mm" (rectangular specimens, and every bend specimen).
+.TP
+.B \-\-thickness <quantity>
+Specimen thickness, e.g. "4 mm".
+.TP
+.B \-\-span <quantity>
+Bending: the support span L, e.g. "64 mm".
+.TP
+.B \-\-loading\-span <quantity>
+Four\-point bending: the distance between the loading points.
+.TP
+.B \-\-deflection\-at <where>
+Four\-point bending: where the deflection was measured, loading\-points (the crosshead) or mid\-span.
+.TP
+.B \-\-compliance <file>
+A table of force against the machine's own displacement, taken out of the displacement (compression and bending).
+.TP
+.B \-\-json <path>
+Write results.json here ("\-" for standard output).
+.TP
+.B \-\-csv <path>
+Write results.csv here ("\-" for standard output).
+.TP
+.B \-\-freecad <name>
+Tension: write a FreeCAD material card <name>.FCMat, FEM yield points <name>\-yieldpoints.txt and a CalculiX block <name>\-plastic.inp (true stress against true plastic strain, yield to Rm).
+.TP
+.B \-\-vtp <path>
+Write the analysed curve as VTK XML PolyData (.vtp), for VTK tools such as GridForge and PyVista.
+.TP
+.B \-\-curve\-csv <path>
+Write the analysed curve as CSV, one row per sample, for spreadsheets ("\-" for standard output).
+.TP
+.B \-\-csv\-separator <separator>
+For \-\-csv and \-\-curve\-csv: comma (the default), semicolon or tab between columns. The window's File > Options are not read here, so a script writes the same file on every machine.
+.TP
+.B \-\-csv\-decimal <mark>
+For \-\-csv and \-\-curve\-csv: point (the default) or comma for decimals. A comma needs \-\-csv\-separator semicolon or tab.
+.TP
+.B \-\-pmd <path>
+Tension: write the test as JSON\-LD for Platform MaterialDigital (PMDco 3.1.2, TTO 3.0.0).
+.TP
+.B \-\-record <folder>
+Save the test as a record in this new or empty folder.
+.SH EXIT STATUS
+0 when the analysis ran, 2 when an input is missing or not understood.
+.SH SEE ALSO
+.BR TenSense (1)

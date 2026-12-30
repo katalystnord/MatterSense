@@ -9,8 +9,18 @@
 #include <cstdio>
 #include <cstring>
 
+#ifdef Q_OS_WIN
+#include <windows.h>
+#endif
+
 int main(int argc, char *argv[])
 {
+#ifdef Q_OS_WIN
+    // A window's program has no console of its own on Windows: what it
+    // prints goes to the one it was started from, unless sent elsewhere.
+    if (!GetStdHandle(STD_OUTPUT_HANDLE) && AttachConsole(ATTACH_PARENT_PROCESS))
+        std::freopen("CONOUT$", "w", stdout);
+#endif
     // Answered before any window system is touched, so a package or a
     // script can ask on a machine with no display.
     for (int i = 1; i < argc; ++i) {

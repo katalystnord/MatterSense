@@ -1,23 +1,24 @@
 name: release
 
-# The AppImage, built from a fresh clone and checked that it starts; kept
-# with every run, and attached to a DRAFT release when a version tag
-# (v0.1.0, ...) is pushed. What goes out under a version number is a
-# person's decision: the draft is published by hand. (Carried over from
-# SurView's release job, which uses the same tools and pins.)
+# Every package TenSense is given out as, built from a fresh clone and
+# checked as a user gets it: the AppImage and the .deb here, Windows's
+# installer and .zip and macOS's two disk images by ports.yml. On a version
+# tag (v0.3.1, ...) they are gathered into one DRAFT release: what goes out
+# under a version number is a person's decision, published by hand.
 #
-# Built on ubuntu-26.04, the first runner image whose VTK is built against
-# Qt 6. An AppImage does not carry the C library, so this package needs a
-# distribution of about that vintage or newer; the release notes say so.
+# Linux is built on ubuntu-26.04, the first runner image whose VTK is built
+# against Qt 6. An AppImage does not carry the C library, so it needs a
+# distribution of about that age or newer.
 
 on:
   push:
     tags: ['v*']
+    branches: [packages]
   workflow_dispatch:
 
 concurrency:
   group: release-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
 
 permissions:
   contents: write
@@ -27,8 +28,8 @@ env:
   NEEDRESTART_MODE: a
 
 jobs:
-  appimage:
-    name: AppImage (x86_64)
+  linux:
+    name: AppImage and .deb
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v4
@@ -49,12 +50,29 @@ jobs:
             ninja-build cmake g++
             qt6-base-dev qt6-base-dev-tools qt6-svg-dev libgl1-mesa-dev
             libeigen3-dev patchelf xvfb desktop-file-utils
-            qt6-svg-plugins
+            qt6-svg-plugins qt6-qpa-plugins
+            build-essential debhelper devscripts lintian curl
+
+      - name: The tag is the version
+        if: github.ref_type == 'tag'
+        run: |
+          version=$(sed -n 's/^project(TenSense VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
+          test "$GITHUB_REF_NAME" = "v$version" || { echo "the tag $GITHUB_REF_NAME is not v$version" >&2; exit 1; }
 
       - name: Build the AppImage
         env:
           APPIMAGE_EXTRACT_AND_RUN: 1   # runners have no FUSE
         run: tools/make-appimage.sh dist
+
+      # The GPL and LGPL libraries it carries from Ubuntu, in source, go
+      # beside it on the release page.
+      - name: The carried libraries' source
+        run: |
+          version=$(sed -n 's/^project(TenSense VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
+          tools/library-sources.sh build-appimage/AppDir "dist/TenSense-$version-linux-library-sources.tar"
+
+      - name: Build the .deb
+        run: tools/make-deb.sh dist/deb
 
       # The packaged program, not the build tree, with a scrubbed
       # environment so nothing from the build can be helping: it must say
@@ -84,20 +102,53 @@ jobs:
           [ "$status" -eq 124 ] || { echo "the window exited early (status $status)"; exit 1; }
           if grep -Ei "could not (load|find)|cannot open shared object" run.log; then exit 1; fi
 
+      # As a user installs it; and what it installs works.
+      - name: The .deb installs, analyses and goes
+        run: |
+          set -euo pipefail
+          sudo apt-get install -y ./dist/deb/tensense_*_amd64.deb
+          /usr/bin/TenSense --version
+          /usr/bin/ts-analyse --profile iso-6892-1-2019 --area "78.54 mm2" --gauge-length "50 mm" \
+            tests/fixtures/synthetic/ro-continuous.csv | tee analysed.txt
+          grep -Eq 'Rp0\.2 +300 MPa' analysed.txt
+          set +e
+          timeout 20 xvfb-run -a -s "-screen 0 1280x800x24" \
+            env LIBGL_ALWAYS_SOFTWARE=1 QT_QPA_PLATFORM=xcb /usr/bin/TenSense
+          [ $? -eq 124 ] || { echo "the installed window exited early"; exit 1; }
+          set -e
+          sudo apt-get remove -y tensense
+
       - uses: actions/upload-artifact@v4
         with:
-          name: TenSense-AppImage-x86_64
-          path: dist/TenSense-*-x86_64.AppImage
+          name: packages-linux
+          path: |
+            dist/TenSense-*
+            dist/deb/tensense_*
           if-no-files-found: error
 
-      - name: Attach it to a draft release
-        if: github.ref_type == 'tag'
+  ports:
+    uses: ./.github/workflows/ports.yml
+
+  draft:
+    name: One draft release
+    needs: [linux, ports]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: packages-*
+          path: packages
+      - name: Gather them
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          mkdir all
+          find packages -type f -exec mv -t all {} +
+          (cd all && sha256sum -- * > SHA256SUMS && cat SHA256SUMS)
           tag="$GITHUB_REF_NAME"
-          notes=docs/release-notes/$tag.md
-          gh release create "$tag" dist/TenSense-*-x86_64.AppImage \
-            --draft --title "TenSense $tag" --notes-file "$notes" \
-            || gh release upload "$tag" dist/TenSense-*-x86_64.AppImage --clobber
+          gh release create "$tag" all/* --draft --title "TenSense ${tag#v}" \
+            --notes-file "docs/release-notes/$tag.md" \
+            || gh release upload "$tag" all/* --clobber

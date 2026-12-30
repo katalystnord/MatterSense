@@ -19,15 +19,24 @@ yet is listed under [What 0.3 does not do](#what-03-does-not-do).
 
 ## Installing
 
-**From source**: see [Building](../../README.md#building) in the README.
-There is no ready-made download yet.
+From the [download page](https://github.com/katalystnord/TenSense/releases/latest):
 
-**As one file** (Linux, x86_64): `tools/make-appimage.sh` packs that
-build into `dist/TenSense-<version>-x86_64.AppImage`, which runs on its
-own. It carries Qt, VTK and everything else it needs, except the C library
-and the graphics driver, which come from your system. Built on
-Ubuntu 26.04 it needs a distribution of about that age or newer; on
-an older one it refuses to start with a message naming `GLIBC`.
+| | |
+|---|---|
+| Windows | `TenSense-0.3.1-Windows-x86_64.exe`, or the `.zip`, which needs no installing |
+| macOS 13 or newer | `TenSense-0.3.1-macOS-arm64.dmg` (M chips) or `-x86_64.dmg` (Intel) |
+| Ubuntu 26.04 or newer | `sudo apt install ./tensense_0.3.1-1_amd64.deb` |
+| Other Linux of about that age | `chmod +x TenSense-0.3.1-x86_64.AppImage`, then run it |
+
+The first time, Windows may say it "protected your PC": choose More info,
+then Run anyway. On a Mac, open it once, then press Open Anyway in System
+Settings, Privacy & Security.
+
+It carries everything it needs. On Linux the AppImage takes the C library and
+the graphics driver from your system; on a system older than Ubuntu 26.04 it
+says `GLIBC` and does not start.
+
+To build it yourself, see [Building](../../README.md#building).
 
 ## Analysing a tensile test
 
