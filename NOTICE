@@ -10,6 +10,15 @@ docs/assets/b612*.woff2 (the website only)
     https://github.com/polarsys/b612. SIL Open Font License 1.1, in full
     in docs/assets/b612-license.txt.
 
+docs/assets/break-*.webp (the website only)
+    Photographs from Wikimedia Commons, scaled down, each under the license
+    named; the files here are shared under the same license.
+    break-aluminum: "Aluminiumzugprobe 01" by HB TUW, CC BY-SA 4.0
+    break-iron:     "Cast iron tensile test" by Sigmund, CC BY-SA 3.0
+    break-polymer:  "Polymer during tensile test" by Skatesandy, CC BY-SA 4.0
+    break-pressed:  "BSC Sample" by Bmiao1206, CC BY-SA 4.0
+    break-carbon:   "Delamination-CFRP" by Kolossos, CC BY-SA 3.0
+
 resources/icons/paraview/*.svg
     Icons from ParaView (https://gitlab.kitware.com/paraview/paraview),
     commit 134c57f96c8bc6da32becbbb217001e3df7e8c61, unchanged.
