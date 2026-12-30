@@ -99,8 +99,8 @@ int main(int argc, char *argv[])
     const QCommandLineOption pmdOpt("pmd", "Tension: write the test as JSON-LD for Platform MaterialDigital (PMDco 3.1.2, TTO 3.0.0).", "path");
     const QCommandLineOption vtpOpt("vtp", "Write the analysed curve as VTK XML PolyData (.vtp), for VTK tools such as GridForge and PyVista.", "path");
     const QCommandLineOption curveCsvOpt("curve-csv", "Write the analysed curve as CSV, one row per sample, for spreadsheets (\"-\" for standard output).", "path");
-    const QCommandLineOption csvSepOpt("csv-separator", "For --curve-csv: comma (the default), semicolon or tab between columns. The window's File > Options are not read here, so a script writes the same file on every machine.", "separator");
-    const QCommandLineOption csvDecOpt("csv-decimal", "For --curve-csv: point (the default) or comma for decimals. A comma needs --csv-separator semicolon or tab.", "mark");
+    const QCommandLineOption csvSepOpt("csv-separator", "For --csv and --curve-csv: comma (the default), semicolon or tab between columns. The window's File > Options are not read here, so a script writes the same file on every machine.", "separator");
+    const QCommandLineOption csvDecOpt("csv-decimal", "For --csv and --curve-csv: point (the default) or comma for decimals. A comma needs --csv-separator semicolon or tab.", "mark");
     parser.addOptions({specimenOpt, profileOpt, listOpt, forceOpt, extOpt, forceUnitOpt, extUnitOpt, timeOpt, timeUnitOpt, areaOpt,
                        gaugeOpt, widthOpt, thicknessOpt, spanOpt, loadingSpanOpt, deflectionAtOpt,
                        complianceOpt, jsonOpt, csvOpt, freecadOpt, vtpOpt, curveCsvOpt, csvSepOpt, csvDecOpt,
@@ -232,7 +232,7 @@ int main(int argc, char *argv[])
     if (parser.isSet(jsonOpt)
         && !writeFile(parser.value(jsonOpt), QJsonDocument(doc).toJson(QJsonDocument::Indented)))
         return refuse("cannot write " + parser.value(jsonOpt));
-    if (parser.isSet(csvOpt) && !writeFile(parser.value(csvOpt), ts::core::resultsCsv(doc).toUtf8()))
+    if (parser.isSet(csvOpt) && !writeFile(parser.value(csvOpt), ts::core::resultsCsv(doc, csvFormat).toUtf8()))
         return refuse("cannot write " + parser.value(csvOpt));
     if (parser.isSet(freecadOpt)) {
         const QString base = parser.value(freecadOpt);

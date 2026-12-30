@@ -197,6 +197,23 @@
 #     swapped on load: each red, preferences_kept_between_sessions.
 #   - the decimal comma not written, a comma always between columns: each
 #     red, exports_for_freecad_calculix_and_vtk.
+# NEGATIVE CHECKS, 2026-12-16, results.csv in the chosen style
+# (results-v1 section 3, ts-analyse --csv):
+#   - test_profiles_results' three style cases and
+#     cli_writes_results_csv_with_semicolons_and_decimal_commas: written
+#     first, red against a resultsCsv that took the style and ignored it.
+#   - FOUND ON THE WAY: a semicolon in a PASS_REGULAR_EXPRESSION is a CMake
+#     list separator, so the pattern was split into fragments and any one
+#     matching passed. Both semicolon CLI cases passed against code writing
+#     commas. Written [;] now; with --csv-separator tab the curve case goes
+#     red, as it did not before.
+#   Then each part broken in turn, and put back:
+#   - quoted on a comma rather than on the separator, the reported value
+#     or the SI value left with its point, the header always joined by a
+#     comma: each red, profiles_and_results_documents and the CLI case.
+#   - ts-analyse not passing the style: red, the CLI case.
+#   - a refused style (a comma for both) written anyway: red,
+#     results_csv_in_a_refused_style_is_not_written.
 # The ParaView record reader (tools/paraview/) and its flatpak test,
 # paraview_opens_a_record_and_refuses_a_changed_one, were removed the same
 # day (David): nobody opens testing-machine data in ParaView. The curve's
@@ -485,7 +502,13 @@ add_test(NAME cli_writes_the_curve_csv_with_semicolons_and_decimal_commas
                  --csv-separator semicolon --csv-decimal comma
                  --curve-csv - ${TS_SYN}/ro-continuous.csv)
 set_tests_properties(cli_writes_the_curve_csv_with_semicolons_and_decimal_commas PROPERTIES
-    PASS_REGULAR_EXPRESSION "\nstrain;stress_Pa;force_N;strain_percent;stress_MPa;t_source_s\n0;0;0;0;0;0\n2,4999999999999998e-06;499999,99999999994;39,269999999999996;0,00025;0,5;0,05\n")
+    PASS_REGULAR_EXPRESSION "\nstrain[;]stress_Pa[;]force_N[;]strain_percent[;]stress_MPa[;]t_source_s\n0[;]0[;]0[;]0[;]0[;]0\n2,4999999999999998e-06[;]499999,99999999994[;]39,269999999999996[;]0,00025[;]0,5[;]0,05\n")
+add_test(NAME cli_writes_results_csv_with_semicolons_and_decimal_commas
+         COMMAND ts-analyse --profile iso-6892-1-2019 --area "78.54 mm2" --gauge-length "50 mm"
+                 --csv-separator semicolon --csv-decimal comma
+                 --csv - ${TS_SYN}/ro-continuous.csv)
+set_tests_properties(cli_writes_results_csv_with_semicolons_and_decimal_commas PROPERTIES
+    PASS_REGULAR_EXPRESSION "^id[;]symbol[;]status[;]value[;]unit[;]reported_value[;]reported_unit[;]u[;]k[;]conformity[;]reason\nE[;]E[;]determined[;]199946094849[;]Pa[;]199,9[;]GPa[;][;][;]aligned[;]\n.*\nAgt[;]A_gt[;]determined[;]0,33326350919[;]1[;]33,5[;]%[;][;][;]aligned[;]\n")
 add_test(NAME cli_refuses_a_comma_for_decimals_and_columns
          COMMAND ts-analyse --profile iso-6892-1-2019 --area "78.54 mm2" --gauge-length "50 mm"
                  --csv-decimal comma --curve-csv - ${TS_SYN}/ro-continuous.csv)

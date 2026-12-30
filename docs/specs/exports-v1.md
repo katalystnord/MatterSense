@@ -113,6 +113,8 @@ point for decimals. Below, "the separator" is whichever was chosen.
 `File > Export curve as CSV...`; `ts-analyse --curve-csv <path>` (`-` for
 standard output). The preference applies to this export only: a record's
 files keep the format of the test record specification.
+`ts-analyse --csv` writes results.csv in the style its own
+`--csv-separator` and `--csv-decimal` give (results-v1, section 3).
 
 Preferences are kept in `preferences.json` in TenSense's configuration
 folder (`~/.config/TenSense/` on Linux): `{"format":

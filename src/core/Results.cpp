@@ -186,15 +186,26 @@ QJsonObject resultsJson(const Profile &profile, const ts::analysis::AnalysisResu
     return root;
 }
 
-QString resultsCsv(const QJsonObject &root)
+QString resultsCsv(const QJsonObject &root, const CsvFormat &format)
 {
-    auto cell = [](QString s) {
-        if (s.contains(',') || s.contains('"') || s.contains('\n'))
+    if (!csvFormatProblem(format).isEmpty())
+        return {};
+    const QChar sep = format.separator;
+    // Quoted only when it holds the separator, a quote or a line break, so
+    // a reason with a comma stays one plain cell in a semicolon or tab file.
+    auto cell = [sep](QString s) {
+        if (s.contains(sep) || s.contains('"') || s.contains('\n'))
             s = '"' + s.replace("\"", "\"\"") + '"';
         return s;
     };
+    auto number = [&format](QString s) {
+        if (format.decimal != '.')
+            s.replace('.', format.decimal);
+        return s;
+    };
     const QString conformity = root.value("conformity").toObject().value("status").toString();
-    QString out = "id,symbol,status,value,unit,reported_value,reported_unit,u,k,conformity,reason\n";
+    QString out = QStringList{"id", "symbol", "status", "value", "unit", "reported_value",
+                              "reported_unit", "u", "k", "conformity", "reason"}.join(sep) + '\n';
     for (const QJsonValue &v : root.value("results").toArray()) {
         const QJsonObject r = v.toObject();
         const QJsonObject rep = r.value("reported").toObject();
@@ -202,16 +213,16 @@ QString resultsCsv(const QJsonObject &root)
             cell(r.value("id").toString()),
             cell(r.value("symbol").toString()),
             r.value("status").toString(),
-            r.value("value").isDouble() ? QString::number(r.value("value").toDouble(), 'g', 12) : QString(),
+            r.value("value").isDouble() ? number(QString::number(r.value("value").toDouble(), 'g', 12)) : QString(),
             cell(r.value("unit").toString()),
-            cell(rep.value("value").toString()),
+            cell(number(rep.value("value").toString())),
             cell(rep.value("unit").toString()),
             QString(),  // u: uncertainty arrives with Phase 7
             QString(),  // k
             conformity,
             cell(r.value("reason").toString()),
         };
-        out += row.join(',') + '\n';
+        out += row.join(sep) + '\n';
     }
     return out;
 }

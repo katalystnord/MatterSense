@@ -113,6 +113,13 @@ reason`. `conformity` repeats the analysis status (`to-standard` or
 stay in `results.json`. Empty cells, never zero, for anything not
 determined.
 
+A comma between columns and a point for decimals, as above, in every
+record. `ts-analyse --csv` can write another style with
+`--csv-separator semicolon|tab` and `--csv-decimal comma` (exports-v1,
+section 3a): the separator joins the cells, the SI and reported values
+take the decimal mark, and a cell is quoted only when it holds the
+separator, a quote or a line break. (Added 2026-12-16.)
+
 ## 4. Series
 
 Statistics over several tests (mean, sd, ISO 2602 interval, Weibull) go

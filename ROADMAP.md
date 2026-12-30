@@ -225,7 +225,9 @@ criteria met and verified by driving the real thing.
   (exports-v1, section 3a). Releases attach only the AppImage. Its style
   (decimal mark, column separator) is a preference in File > Options, the
   first one TenSense has, so a Swedish or German spreadsheet opens it as
-  a table.
+  a table. `ts-analyse --csv` writes results.csv in the same style
+  (`--csv-separator`, `--csv-decimal`); a record's results.csv keeps the
+  default.
 
 ### Planned, place in the order to be decided: series and materials
 

@@ -334,3 +334,52 @@ TS_CASE(a_curve_profile_that_cannot_run_is_refused_and_says_why)
 }
 
 int main() { return ts::test::run(); }
+
+// results.csv in the CSV style chosen (exports-v1 section 3a, 2026-12-16):
+// ts-analyse --csv follows --csv-separator and --csv-decimal as the curve
+// CSV does; a record's results.csv keeps the default. The document is
+// built here rather than analysed, so it can be lopsided: a value with a
+// fraction, a reported value with one, and a reason holding both a comma
+// and a semicolon, which only the chosen separator may quote.
+static QJsonObject styleDoc()
+{
+    QJsonArray results;
+    results.append(QJsonObject{{"id", "Agt"}, {"symbol", "A_gt"}, {"status", "determined"},
+                               {"value", 0.3332635}, {"unit", "1"},
+                               {"reported", QJsonObject{{"value", "33.5"}, {"unit", "%"}}}});
+    results.append(QJsonObject{{"id", "ReH"}, {"symbol", "R_eH"}, {"status", "not-determined"},
+                               {"value", QJsonValue()}, {"unit", "Pa"},
+                               {"reason", "no yield point: none, as found; see the curve"}});
+    return QJsonObject{{"conformity", QJsonObject{{"status", "aligned"}}}, {"results", results}};
+}
+
+TS_CASE(results_csv_with_semicolons_and_decimal_commas)
+{
+    const QString csv = resultsCsv(styleDoc(), CsvFormat{';', ','});
+    TS_CHECK(csv == "id;symbol;status;value;unit;reported_value;reported_unit;u;k;conformity;reason\n"
+                    "Agt;A_gt;determined;0,3332635;1;33,5;%;;;aligned;\n"
+                    "ReH;R_eH;not-determined;;Pa;;;;;aligned;\"no yield point: none, as found; see the curve\"\n");
+}
+
+TS_CASE(results_csv_with_tabs_quotes_only_what_holds_a_tab)
+{
+    const QString csv = resultsCsv(styleDoc(), CsvFormat{'\t', '.'});
+    TS_CHECK(csv == "id\tsymbol\tstatus\tvalue\tunit\treported_value\treported_unit\tu\tk\tconformity\treason\n"
+                    "Agt\tA_gt\tdetermined\t0.3332635\t1\t33.5\t%\t\t\taligned\t\n"
+                    "ReH\tR_eH\tnot-determined\t\tPa\t\t\t\t\taligned\tno yield point: none, as found; see the curve\n");
+}
+
+TS_CASE(results_csv_by_default_is_the_one_a_record_holds)
+{
+    // Comma between columns and a point for decimals, as results-v1
+    // section 3 gives it; the reason holds a comma, so it is quoted.
+    const QString csv = resultsCsv(styleDoc());
+    TS_CHECK(csv == resultsCsv(styleDoc(), CsvFormat{}));
+    TS_CHECK(csv.contains("\nAgt,A_gt,determined,0.3332635,1,33.5,%,,,aligned,\n"));
+    TS_CHECK(csv.endsWith(",aligned,\"no yield point: none, as found; see the curve\"\n"));
+}
+
+TS_CASE(results_csv_in_a_refused_style_is_not_written)
+{
+    TS_CHECK(resultsCsv(styleDoc(), CsvFormat{',', ','}).isEmpty());
+}

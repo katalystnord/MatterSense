@@ -8,6 +8,7 @@
 // stated, never implied (tenet 9).
 
 #include "analysis/Tension.h"
+#include "core/Preferences.h"
 #include "core/Profile.h"
 
 #include <QDateTime>
@@ -39,7 +40,9 @@ QJsonObject resultsJson(const Profile &profile, const ts::analysis::AnalysisResu
                         const SourceInfo &source, const QDateTime &computedUtc,
                         const QJsonArray &validity = {});
 
-// The spreadsheet view: one row per result.
-QString resultsCsv(const QJsonObject &results);
+// The spreadsheet view: one row per result, in the CSV style given
+// (exports-v1 section 3a). A record's results.csv always takes the
+// default, as results-v1 section 3 gives it. Empty for a refused style.
+QString resultsCsv(const QJsonObject &results, const CsvFormat &format = {});
 
 } // namespace ts::core

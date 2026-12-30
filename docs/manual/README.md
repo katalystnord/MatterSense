@@ -389,8 +389,8 @@ ts-analyse --profile iso-604-2002 --width "10 mm" --thickness "4 mm" \
 
 `--curve-csv <file>`, `--freecad <name>`, `--vtp <file>` and
 `--pmd <file>` write the exports above; `--csv-decimal comma` with
-`--csv-separator semicolon` (or `tab`) writes the curve CSV in the
-European style. ts-analyse does not read the window's options, so a
+`--csv-separator semicolon` (or `tab`) writes the curve CSV, and the
+results.csv from `--csv`, in the European style. ts-analyse does not read the window's options, so a
 script writes the same file on every machine; `--record <folder>` saves the test as a record.
 
 When something is missing, ts-analyse says what, in the window's words,
