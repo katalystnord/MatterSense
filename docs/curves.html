@@ -268,6 +268,15 @@
   @media (prefers-color-scheme: dark) { #chain::before { filter: none; } }
   .top.plain { padding: 0; } .top.plain::before { display: none; } #read-it { padding-top: 54px; } #read-it h1 { color: var(--text); font-size: clamp(2rem, 4vw, 3rem); line-height: 1.12; letter-spacing: -.025em; margin: 0 0 12px; text-align: left; } .more { margin-top: 64px; margin-bottom: 84px; } .btn { display: inline-block; background: #c94c12; color: #fff; font-weight: 700; text-decoration: none; padding: 12px 20px; border-radius: 4px; } .btn:hover { background: #a83d0c; } .test { scroll-margin-top: 14px; }
   .say { text-wrap: balance; }
+  @media (min-width: 761px) {
+    html { scroll-padding-top: 54px; }
+    .top, .top.plain { padding-top: 74px; }
+    .top header.wrap, .top:not(.plain) header.wrap { position: fixed; top: 0; left: 0; right: 0; width: auto; max-width: none; margin: 0; padding: 20px max(26px, calc((100% - 1560px) / 2)); transition: padding .2s, background-color .2s; }
+    .top.plain header.wrap { padding-left: max(24px, calc((100% - 1152px) / 2)); padding-right: max(24px, calc((100% - 1152px) / 2)); }
+    .top header.wrap.stuck { background: #0c4433; padding-top: 10px; padding-bottom: 10px; box-shadow: 0 1px 0 rgba(134,221,195,.35), 0 6px 18px rgba(4,19,14,.22); }
+  }
+  @media print { .top header.wrap { position: absolute !important; } }
+  @media (prefers-reduced-motion: reduce) { .top header.wrap { transition: none; } }
 </style></head><body>
 <div class="top plain"><header class="wrap"><a class="brand" href="index.html"><img src="assets/tensense.svg" width="34" height="34" alt="">TenSense</a>
 <nav><a href="index.html#kinds">Tests</a><a href="index.html#breaks">Fractures</a><a href="curves.html">Read a curve</a><a href="curves.html#compare">How it compares</a><a href="index.html#learn">Learn</a><a href="index.html#get">Get it</a><a href="https://github.com/katalystnord/TenSense">GitHub</a></nav></header></div>
@@ -335,6 +344,9 @@
   r.addEventListener('pointermove',e=>{ const q=r.getBoundingClientRect(), x=((e.clientX-q.left)/q.width*760-56)/684*1.5-.1; if(x<-.07||x>1.4) return; const p=d.reduce((a,b)=>Math.abs(b[0]-x)<Math.abs(a[0]-x)?b:a), px=56+(p[0]+.1)/1.5*684;
     $('hair').setAttribute('d','M'+px.toFixed(1)+' 4.08148V420'); $('tip').textContent='At '+p[0].toFixed(2)+'% strain: '+p[1]+' MPa'; });
   r.addEventListener('pointerleave',()=>{ $('hair').removeAttribute('d'); $('tip').textContent='Point at the curve to read it.'; }); })();
+</script>
+<script>
+(() => { const h=document.querySelector("header.wrap"), f=()=>h.classList.toggle("stuck", scrollY>12); addEventListener("scroll", f, {passive:true}); f(); })();
 </script>
 <footer><div class="wrap"><div class="cols">
 <div><b>TenSense</b><a href="index.html#get">Get it</a><a href="https://github.com/katalystnord/TenSense/blob/main/docs/release-notes/v0.3.1.md">What is in 0.3.1</a><a href="curves.html#compare">How it compares</a></div>

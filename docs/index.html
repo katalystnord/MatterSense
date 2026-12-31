@@ -272,6 +272,15 @@
   @media (max-width: 800px) { .dl { grid-template-columns: 1fr; } }
   .say { text-wrap: balance; }
   .dot svg.full { width: 100%; height: 100%; }
+  @media (min-width: 761px) {
+    html { scroll-padding-top: 54px; }
+    .top, .top.plain { padding-top: 74px; }
+    .top header.wrap, .top:not(.plain) header.wrap { position: fixed; top: 0; left: 0; right: 0; width: auto; max-width: none; margin: 0; padding: 20px max(26px, calc((100% - 1560px) / 2)); transition: padding .2s, background-color .2s; }
+    .top.plain header.wrap { padding-left: max(24px, calc((100% - 1152px) / 2)); padding-right: max(24px, calc((100% - 1152px) / 2)); }
+    .top header.wrap.stuck { background: #0c4433; padding-top: 10px; padding-bottom: 10px; box-shadow: 0 1px 0 rgba(134,221,195,.35), 0 6px 18px rgba(4,19,14,.22); }
+  }
+  @media print { .top header.wrap { position: absolute !important; } }
+  @media (prefers-reduced-motion: reduce) { .top header.wrap { transition: none; } }
 </style></head><body>
 <div class="top"><header class="wrap"><a class="brand" href="./"><img src="assets/tensense.svg" width="34" height="34" alt="">TenSense</a>
 <nav><a href="#kinds">Tests</a><a href="#breaks">Fractures</a><a href="curves.html">Read a curve</a><a href="curves.html#compare">How it compares</a><a href="#learn">Learn</a><a href="#get">Get it</a><a href="https://github.com/katalystnord/TenSense">GitHub</a></nav></header>
@@ -315,6 +324,9 @@
 </script>
 <script>
 (() => { const a=navigator.userAgent, o=/Android|iPhone|iPad/.test(a)?"":/Windows/.test(a)?"win":/Linux/.test(a)?"linux":"", c=o&&document.querySelector(`[data-os="${o}"]`); if(c) c.classList.add("yours"); })();
+</script>
+<script>
+(() => { const h=document.querySelector("header.wrap"), f=()=>h.classList.toggle("stuck", scrollY>12); addEventListener("scroll", f, {passive:true}); f(); })();
 </script>
 <footer><div class="wrap"><div class="cols">
 <div><b>TenSense</b><a href="#get">Get it</a><a href="https://github.com/katalystnord/TenSense/blob/main/docs/release-notes/v0.3.1.md">What is in 0.3.1</a><a href="curves.html#compare">How it compares</a></div>
