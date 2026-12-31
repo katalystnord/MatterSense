@@ -13,6 +13,17 @@ function(ts_download url file sha256)
         endif()
         list(GET status 1 msg)
         file(REMOVE "${file}")
+        # The system's own curl, where CMake's cannot find any server: so it
+        # was with conda-forge's CMake on GitHub's Intel Macs (2026-12-31).
+        if(EXISTS /usr/bin/curl)
+            execute_process(COMMAND /usr/bin/curl -sSfL --max-time 120 -o "${file}" "${url}"
+                            RESULT_VARIABLE code ERROR_VARIABLE curl_msg)
+            if(code EQUAL 0)
+                break()
+            endif()
+            file(REMOVE "${file}")
+            string(STRIP "${msg}; ${curl_msg}" msg)
+        endif()
         if(wait STREQUAL "last")
             message(FATAL_ERROR "could not fetch ${url}: ${msg}")
         endif()
