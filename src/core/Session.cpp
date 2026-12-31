@@ -65,6 +65,7 @@ QString Session::openData(const QString &path, const QString &fileSpecimen)
     modulusWindow.reset();
     curveNotes.clear();
     references.clear();
+    reported = {};
     m_notes << m_table->notes;
 
     QString why;
@@ -184,6 +185,7 @@ QString Session::openRecord(const QString &dirOrManifest)
     fixture = o.fixture;
     modulusWindow = o.modulusWindow;
     curveNotes = o.curveNotes;
+    reported = o.reported;
     references.clear();
     for (const auto &rr : o.references) {
         QString err;
@@ -637,6 +639,7 @@ bool Session::analyse()
                     q.at = *k * r.deflectionPerThickness * g.thickness;
         }
         a.result = ms::analysis::analyseCurve(pr.input, m);
+        a.profile.curve = m;  // as used, with this specimen's strains filled in
         a.stress = pr.input.stress;
         a.strain = pr.input.strain;
         notes += a.imported.notes + pr.notes;
@@ -655,6 +658,8 @@ bool Session::analyse()
                                    {"unit", r.unit}, {"value", r.value}});
         a.doc["source_results"] = own;
     }
+    if (!reported.values.empty())
+        a.doc["reported_values"] = compareReported(a, reported);
     if (!references.empty()) {
         QJsonArray refs;
         for (const ReferenceCurve &r : references)
@@ -696,7 +701,7 @@ QString Session::saveRecord(const QString &dir) const
         return "there is no analysis to save yet: " + next().text;
     return writeRecord(dir, *m_table, m_analysis->imported, specimen, m_analysis->profile,
                        m_analysis->doc, fixture, m_compliancePath, modulusWindow, curveNotes,
-                       references, curveVtp(*m_analysis));
+                       references, curveVtp(*m_analysis), reported);
 }
 
 } // namespace ms::core

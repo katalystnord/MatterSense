@@ -40,6 +40,7 @@ add_library(ms_core STATIC
     core/Record.cpp
     core/References.cpp
     core/Report.cpp
+    core/Reported.cpp
     core/Results.cpp
     core/Session.cpp
     core/Specimen.cpp

@@ -34,7 +34,7 @@ QString writeRecord(const QString &dir, const Table &source, const TensionImport
                     const std::optional<std::pair<double, double>> &modulusWindow = {},
                     const std::vector<CurveNote> &curveNotes = {},
                     const std::vector<ReferenceCurve> &references = {},
-                    const QString &curveVtp = {});
+                    const QString &curveVtp = {}, const ReportedValues &reported = {});
 
 struct OpenedRecord {
     QString error;                 // non-empty: the record could not be read
@@ -47,6 +47,7 @@ struct OpenedRecord {
     std::vector<CurveNote> curveNotes;
     // Reference curves as the record names them; `file` relative to dir.
     std::vector<ReferenceCurve> references;
+    ReportedValues reported;
     ms::analysis::TensionInput input;
     QString profileId, profileVersion;
     QByteArray profileSha256;

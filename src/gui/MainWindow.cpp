@@ -36,6 +36,7 @@
 #include <QPdfWriter>
 #include <QPushButton>
 #include <QPlainTextEdit>
+#include <QScopeGuard>
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QSplitter>
@@ -67,6 +68,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace ms::gui {
 
@@ -146,6 +148,9 @@ private:
 };
 
 bool s_nativeDialogs = true;
+
+// The results table.
+enum ResultColumn { ReportedColumn = 3, DifferenceColumn = 4, HowColumn = 5 };
 
 const char *kProfileFile = "\x01profile-file";  // the "A profile file..." entry
 
@@ -804,19 +809,57 @@ QWidget *MainWindow::buildResults()
     m_conformity = wrapped({}, "conformity");
     m_flags = wrapped({}, "flags");
 
-    m_results = new QTableWidget(0, 4);
+    m_results = new QTableWidget(0, 6);
     m_results->setObjectName(QStringLiteral("results"));
-    m_results->setHorizontalHeaderLabels({tr("Result"), tr("Value"), tr("Unit"), tr("How, or why not")});
+    m_results->setHorizontalHeaderLabels({tr("Result"), tr("Value"), tr("Unit"), tr("Reported"),
+                                          tr("Reported is"), tr("How, or why not")});
+    m_results->horizontalHeaderItem(ReportedColumn)->setToolTip(
+        tr("Type the value a paper or the machine's software gave, such as 205 or 205 GPa, to compare it"));
     // How or why not takes the width there is and wraps, so a reason is
     // never cut off.
-    m_results->horizontalHeader()->setSectionResizeMode(3, QHeaderView::Stretch);
+    m_results->horizontalHeader()->setSectionResizeMode(HowColumn, QHeaderView::Stretch);
     connect(m_results->horizontalHeader(), &QHeaderView::sectionResized, m_results,
             &QTableWidget::resizeRowsToContents);
     m_results->verticalHeader()->setVisible(false);
-    m_results->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    // Only the Reported cells take typing (showResults).
+    m_results->setEditTriggers(QAbstractItemView::DoubleClicked | QAbstractItemView::SelectedClicked
+                               | QAbstractItemView::EditKeyPressed | QAbstractItemView::AnyKeyPressed);
     m_results->setWordWrap(true);
+    connect(m_results, &QTableWidget::cellChanged, this, [this](int row, int column) {
+        if (!m_updating && column == ReportedColumn)
+            readReported(row);
+    });
     m_results->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_results->setFrameShape(QFrame::NoFrame);
+
+    // Whose the reported values are, and the file's own at a click.
+    m_reportedRow = new QWidget;
+    auto *rh = new QHBoxLayout(m_reportedRow);
+    rh->setContentsMargins(6, 2, 6, 4);
+    rh->addWidget(new QLabel(tr("Reported by")));
+    m_reportedFrom = new QLineEdit;
+    m_reportedFrom->setObjectName(QStringLiteral("reportedFrom"));
+    m_reportedFrom->setPlaceholderText(tr("a paper's DOI, a laboratory, the machine"));
+    connect(m_reportedFrom, &QLineEdit::editingFinished, this, [this] {
+        if (m_updating || m_session.reported.from == m_reportedFrom->text().trimmed())
+            return;
+        m_session.reported.from = m_reportedFrom->text().trimmed();
+        m_session.analyse();
+    });
+    rh->addWidget(m_reportedFrom, 1);
+    m_reportedInFile = new QPushButton(tr("Compare with the file's own"));
+    m_reportedInFile->setToolTip(tr("Put the results the machine's software wrote in the file in the Reported column"));
+    connect(m_reportedInFile, &QPushButton::clicked, this, [this] {
+        m_session.reported = ms::core::reportedInFile(*m_session.table(), m_session.profile);
+        refresh();
+    });
+    rh->addWidget(m_reportedInFile);
+    auto *table = new QWidget;
+    auto *tl = new QVBoxLayout(table);
+    tl->setContentsMargins(0, 0, 0, 0);
+    tl->setSpacing(0);
+    tl->addWidget(m_results, 1);
+    tl->addWidget(m_reportedRow);
 
     auto *trust = new QWidget;
     auto *tv = new QVBoxLayout(trust);
@@ -829,7 +872,7 @@ QWidget *MainWindow::buildResults()
     scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     scroll->setFrameShape(QFrame::NoFrame);
     auto *split = new QSplitter(Qt::Horizontal);
-    split->addWidget(m_results);
+    split->addWidget(table);
     split->addWidget(scroll);
     split->setStretchFactor(0, 3);
     split->setStretchFactor(1, 2);
@@ -1422,6 +1465,12 @@ void MainWindow::showResults()
     const auto &a = m_session.analysis();
     m_emptyState->setVisible(!a);
     m_conformity->setVisible(bool(a));
+    const bool wasUpdating = std::exchange(m_updating, true);
+    const auto done = qScopeGuard([this, wasUpdating] { m_updating = wasUpdating; });
+    m_reportedRow->setVisible(bool(a));
+    m_reportedFrom->setText(m_session.reported.from);
+    m_reportedInFile->setVisible(a && m_session.table()
+                                 && !ms::core::reportedInFile(*m_session.table(), m_session.profile).values.empty());
     m_results->clearSpans();
     m_results->setRowCount(0);
     m_flags->clear();
@@ -1461,10 +1510,27 @@ void MainWindow::showResults()
         m_results->setItem(row, 0, item);
         m_results->setItem(row, 1, new QTableWidgetItem(det ? rep.value("value").toString() : "-"));
         m_results->setItem(row, 2, new QTableWidgetItem(det ? rep.value("unit").toString() : QString()));
-        m_results->setItem(row, 3,
-                           new QTableWidgetItem(det ? r.value("name").toString()
-                                                    : tr("not determined: %1")
-                                                          .arg(r.value("reason").toString())));
+        QStringList how{det ? r.value("name").toString()
+                            : tr("not determined: %1").arg(r.value("reason").toString())};
+        const QJsonObject c = ms::core::reportedFor(a->doc, name);
+        QString typed;
+        for (const auto &v : m_session.reported.values)
+            if (v.result == name)
+                typed = (v.value + " " + v.unit).trimmed();
+        for (const QJsonValue &w : c.value("causes").toArray())
+            how << w.toObject().value("detail").toString();
+        if (c.contains("detail"))
+            how << c.value("detail").toString();
+        auto *reported = new QTableWidgetItem(typed);
+        reported->setData(Qt::UserRole, name);
+        reported->setToolTip(m_results->horizontalHeaderItem(ReportedColumn)->toolTip());
+        m_results->setItem(row, ReportedColumn, reported);
+        auto *is = new QTableWidgetItem(ms::core::differenceText(c));
+        const QString status = c.value("status").toString();
+        if (!status.isEmpty())
+            is->setForeground(toneColor(status == "same" ? Tone::Done : Tone::Warning));
+        m_results->setItem(row, DifferenceColumn, is);
+        m_results->setItem(row, HowColumn, new QTableWidgetItem(how.join("\n")));
     }
     // The machine software's own results, below MatterSense's and set apart:
     // as written, not checked, not used.
@@ -1478,7 +1544,7 @@ void MainWindow::showResults()
         f.setItalic(true);
         h->setFont(f);
         m_results->setItem(head, 0, h);
-        m_results->setSpan(head, 0, 1, 4);
+        m_results->setSpan(head, 0, 1, m_results->columnCount());
         for (const QJsonValue &v : own) {
             const QJsonObject r = v.toObject();
             const int row = m_results->rowCount();
@@ -1486,13 +1552,21 @@ void MainWindow::showResults()
             m_results->setItem(row, 0, new QTableWidgetItem(r.value("name").toString()));
             m_results->setItem(row, 1, new QTableWidgetItem(r.value("value").toString()));
             m_results->setItem(row, 2, new QTableWidgetItem(r.value("unit").toString()));
-            m_results->setItem(row, 3, new QTableWidgetItem(r.value("table").toString() + tr(", row ")
+            m_results->setItem(row, HowColumn, new QTableWidgetItem(r.value("table").toString() + tr(", row ")
                                                             + r.value("row").toString()));
         }
     }
     // A machine's own result names can be long: they wrap too, rather than
     // leave no room for the reasons.
-    for (int c = 0; c < 3; ++c) {
+    for (int row = 0; row < m_results->rowCount(); ++row)
+        for (int c = 0; c < m_results->columnCount(); ++c) {
+            if (!m_results->item(row, c))
+                m_results->setItem(row, c, new QTableWidgetItem);
+            QTableWidgetItem *i = m_results->item(row, c);
+            if (c != ReportedColumn || i->data(Qt::UserRole).isNull())
+                i->setFlags(i->flags() & ~Qt::ItemIsEditable);
+        }
+    for (int c = 0; c < HowColumn; ++c) {
         m_results->resizeColumnToContents(c);
         m_results->setColumnWidth(c, std::min(m_results->columnWidth(c), c == 0 ? 190 : 110));
     }
@@ -2465,6 +2539,28 @@ void MainWindow::exportPmd()
         return;
     }
     say(tr("JSON-LD written to %1").arg(path), Tone::Done);
+}
+
+// A reported value typed, changed or cleared.
+void MainWindow::readReported(int row)
+{
+    const QTableWidgetItem *i = m_results->item(row, ReportedColumn);
+    const QString id = i->data(Qt::UserRole).toString(), text = i->text().trimmed();
+    auto &values = m_session.reported.values;
+    const auto at = std::find_if(values.begin(), values.end(), [&](const auto &v) { return v.result == id; });
+    if (text.isEmpty()) {
+        if (at != values.end())
+            values.erase(at);
+    } else {
+        // What cannot be read is kept as typed, and the row says why.
+        const auto v = ms::core::parseReported(id, text).value_or(ms::core::ReportedValue{id, text, {}});
+        if (at != values.end())
+            *at = v;
+        else
+            values.push_back(v);
+    }
+    // The table is made again: not while its own cell is still closing.
+    QMetaObject::invokeMethod(this, [this] { refresh(); }, Qt::QueuedConnection);
 }
 
 void MainWindow::addReference()

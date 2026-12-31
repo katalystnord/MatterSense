@@ -344,3 +344,11 @@ section 5, route A by time). Now:
   a named column that is missing, or in an unread unit, is refused.
 - Older records open unchanged: no `time_column`, no `t_source_s`, no
   time.
+
+## 13. Addition for release 0.6: reported values (additive, for David's review)
+
+- **`reported_values`** (optional): `{"from": "...", "values": [{"result":
+  "E", "value": "199,0", "unit": "GPa"}]}`, what someone else reported for
+  this test, as typed; `unit` empty for the one the procedure reports in.
+  Compared again when the record is opened (results-v1, section 8). Never
+  used by the analysis.

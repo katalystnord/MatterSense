@@ -1,6 +1,7 @@
 #include "core/Report.h"
 
 #include "core/ApplicationInfo.h"
+#include "core/Reported.h"
 
 #include <QFileInfo>
 #include <QJsonArray>
@@ -143,6 +144,38 @@ QString reportHtml(const QJsonObject &doc, const Specimen &sp, const QString &ch
         h += "</tr>\n";
     }
     h += "</table>\n";
+
+    // Someone else's values beside ours, and what would explain a difference.
+    const QJsonObject reported = doc.value("reported_values").toObject();
+    const QJsonArray theirs = reported.value("values").toArray();
+    if (!theirs.isEmpty()) {
+        const QString from = reported.value("from").toString();
+        h += "<h2>Reported values beside MatterSense's</h2>\n";
+        if (!from.isEmpty())
+            h += "<p>Reported by: " + esc(from) + "</p>\n";
+        h += "<table width=\"100%\">\n<tr><th>Result</th><th>Reported</th><th>MatterSense</th>"
+             "<th>Reported is</th><th width=\"45%\">What would explain it</th></tr>\n";
+        for (const QJsonValue &v : theirs) {
+            const QJsonObject c = v.toObject();
+            QString ours = "-";
+            for (const QJsonValue &w : doc.value("results").toArray())
+                if (w.toObject().value("id") == c.value("result")
+                    && w.toObject().value("status").toString() == "determined") {
+                    const QJsonObject rep = w.toObject().value("reported").toObject();
+                    ours = rep.value("value").toString() + " " + rep.value("unit").toString();
+                }
+            QStringList why;
+            for (const QJsonValue &w : c.value("causes").toArray())
+                why << w.toObject().value("detail").toString();
+            if (why.isEmpty())
+                why << c.value("detail").toString();
+            h += "<tr><td>" + esc(c.value("result").toString()) + "</td><td>"
+                 + esc((c.value("value").toString() + " " + c.value("unit").toString()).trimmed())
+                 + "</td><td>" + esc(ours) + "</td><td>" + esc(differenceText(c)) + "</td><td>"
+                 + esc(why.join(" ")) + "</td></tr>\n";
+        }
+        h += "</table>\n";
+    }
 
     const QJsonArray own = doc.value("source_results").toArray();
     if (!own.isEmpty()) {

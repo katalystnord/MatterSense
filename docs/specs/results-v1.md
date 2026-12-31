@@ -170,3 +170,28 @@ SHA-256. Specified with Phase 2, when the GUI first handles series.
   specimens side by side (Shimadzu Trapezium), the title of the one
   analysed, as written in the file (trimmed). Absent when the file holds
   one.
+
+## 8. Addition for release 0.6 (a second opinion; additive, for David's review)
+
+- **`reported_values`** (optional): values someone else reported for this
+  test, compared with MatterSense's:
+  `{"from": "BAM, doi:...", "values": [ ... ]}`, one object per value:
+  - `result` (the result's id), `value` and `unit` **as typed** ("199,0");
+    an empty unit is written as the one the procedure reports in.
+  - `si`: the reported value in SI.
+  - `status`: `same` when the two numbers could be one value, that is, they
+    differ by no more than half the last digit of the reported number or
+    half the procedure's rounding step, whichever is larger; `differs`;
+    `not-determined` when MatterSense has no value (`detail` says why);
+    `unreadable` when the value, unit or result is not understood.
+  - `difference` (reported less MatterSense's, SI) and `difference_rel`
+    (over MatterSense's).
+  - `causes`, for a value that differs: what gives the reported value, each
+    `{"code", "detail"}`. `unit`, `other-result`, `cross-section` and
+    `gauge-length` (two or more values off by one factor), `zero-point`,
+    `modulus-window`. The last two are the same engine run again on the same
+    curve. More than one may fit; a cause is what would explain the
+    difference, not proof of what was done. When none fits, `detail` says so.
+- The reported values never change `results`, conformity or flags.
+- `test.json` of a record keeps `reported_values` as typed
+  (test-record-v1, section 13).

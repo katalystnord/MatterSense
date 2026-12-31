@@ -117,6 +117,12 @@ Tension: write the test as JSON\-LD for Platform MaterialDigital (PMDco 3.1.2, T
 .TP
 .B \-\-record <folder>
 Save the test as a record in this new or empty folder.
+.TP
+.B \-\-reported <id=value>
+A value someone else reported for this test, to compare: the result's id and the value, with its unit or in the one the profile reports in, e.g. "E=205 GPa". Give it once for each value; "file" takes those the machine's software wrote in the file.
+.TP
+.B \-\-reported\-from <text>
+Whose the \-\-reported values are, e.g. a paper's DOI.
 .SH EXIT STATUS
 0 when the analysis ran, 2 when an input is missing or not understood.
 .SH SEE ALSO

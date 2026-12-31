@@ -240,6 +240,15 @@ QString cell(QTableWidget *t, const QString &result, int column)
     return "no row " + result;
 }
 
+// The field to the right of a label, in a row of its own.
+QLineEdit *labelledBeside(QWidget *w, const QString &label)
+{
+    for (QLabel *l : w->findChildren<QLabel *>())
+        if (l->text() == label && l->isVisible())
+            return l->parentWidget()->findChild<QLineEdit *>();
+    return nullptr;
+}
+
 QTableWidget *resultsTable(QWidget *w)
 {
     for (QTableWidget *t : w->findChildren<QTableWidget *>())
@@ -1443,6 +1452,107 @@ private slots:
                 first = r;
         }
         QVERIFY2(heading > first && first >= 0, "the file's results are not set apart below MatterSense's");
+    }
+
+    // A second opinion: BAM's strip with BAM's numbers typed beside ours.
+    void type_the_values_someone_reported_and_see_how_they_compare()
+    {
+        QTemporaryDir dir;
+        const QString rec = dir.filePath("bam");
+        auto typeReported = [](QTableWidget *t, const QString &result, const QString &text) {
+            int column = -1;
+            for (int c = 0; c < t->columnCount(); ++c)
+                if (t->horizontalHeaderItem(c)->text() == "Reported")
+                    column = c;
+            for (int r = 0; r < t->rowCount(); ++r) {
+                if (!t->item(r, 0) || t->item(r, 0)->text() != result)
+                    continue;
+                t->scrollToItem(t->item(r, column));
+                const QPoint at = t->visualItemRect(t->item(r, column)).center();
+                QTest::mouseClick(t->viewport(), Qt::LeftButton, {}, at);
+                QTest::mouseDClick(t->viewport(), Qt::LeftButton, {}, at);
+                auto *e = t->viewport()->findChild<QLineEdit *>();
+                if (!e)
+                    return false;
+                e->selectAll();
+                QTest::keyClicks(e, text);
+                QTest::keyClick(e, Qt::Key_Return);
+                QTest::qWait(50);
+                return true;
+            }
+            return false;
+        };
+        {
+            ms::gui::MainWindow w;
+            w.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&w));
+            chooseProcedure(&w, {"ISO 6892-1"});
+            if (QTest::currentTestFailed())
+                return;
+            answerFileDialog(fixture("bam-s355/Zx2.csv"));
+            QTest::mouseClick(button(&w, "Open data..."), Qt::LeftButton);
+            QVERIFY(openItem(&w, "Specimen"));
+            auto *shape = labelled<QComboBox>(&w, "Shape");
+            QVERIFY(shape);
+            shape->setCurrentText("Cross-section area given");
+            QVERIFY2(labelled<QLineEdit>(&w, "Cross-section S0 (mm2)"), "no field for the area");
+            type(labelled<QLineEdit>(&w, "Cross-section S0 (mm2)"), "120.443771");
+            QVERIFY2(banner(&w).startsWith("Analysed"), qPrintable(banner(&w)));
+            QTableWidget *t = resultsTable(&w);
+            QVERIFY(t);
+            QCOMPARE(cell(t, "Rm", 3), QString());
+            QVERIFY(typeReported(t, "Rm", "504"));
+            QCOMPARE(cell(t, "Rm", 4), QStringLiteral("the same"));
+            QVERIFY(typeReported(t, "E", "205 GPa"));
+            QCOMPARE(cell(t, "E", 4), QStringLiteral("3.1 % higher"));
+            QVERIFY2(cell(t, "E", 5).contains("usual parts of the curve give"), qPrintable(cell(t, "E", 5)));
+            QVERIFY(typeReported(t, "ReH", "374"));
+            QVERIFY2(cell(t, "ReH", 5).contains("MatterSense's ReL"), qPrintable(cell(t, "ReH", 5)));
+            // Ours stay as they were, and cannot be typed over.
+            QCOMPARE(cell(t, "E", 1), QStringLiteral("198.9"));
+            QVERIFY(!(t->item(0, 1)->flags() & Qt::ItemIsEditable));
+            QVERIFY(typeReported(t, "Fm", "about 60"));
+            QCOMPARE(cell(t, "Fm", 3), QStringLiteral("about 60"));
+            QCOMPARE(cell(t, "Fm", 4), QStringLiteral("not read"));
+            QVERIFY(typeReported(t, "Fm", " "));
+            QCOMPARE(cell(t, "Fm", 3) + cell(t, "Fm", 4), QString());
+            auto *from = labelledBeside(&w, "Reported by");
+            QVERIFY(from && from->isVisible());
+            type(from, "BAM, doi:10.5281/zenodo.6778336");
+            QTest::keyClick(from, Qt::Key_Return);
+            shot(&w, "second-opinion");
+            answerFileDialog(rec);
+            menuItem(&w, "File", "Save record...")->trigger();
+        }
+        ms::gui::MainWindow w;
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        answerFileDialog(rec + "/manifest.msrec");
+        menuItem(&w, "File", "Open record...")->trigger();
+        QTableWidget *t = resultsTable(&w);
+        QVERIFY(t);
+        QCOMPARE(cell(t, "E", 3), QStringLiteral("205 GPa"));
+        QCOMPARE(labelledBeside(&w, "Reported by")->text(), QStringLiteral("BAM, doi:10.5281/zenodo.6778336"));
+    }
+
+    void the_files_own_results_are_compared_at_a_click()
+    {
+        ms::gui::MainWindow w;
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        chooseProcedure(&w, {"ISO 527-1"});
+        if (QTest::currentTestFailed())
+            return;
+        answerFileDialog(fixture("instron/bluehill-universal-composite.csv"));
+        QTest::mouseClick(button(&w, "Open data..."), Qt::LeftButton);
+        QVERIFY2(banner(&w).startsWith("Analysed"), qPrintable(banner(&w)));
+        QAbstractButton *own = button(&w, "Compare with the file's own");
+        QVERIFY(own && own->isVisible());
+        QTest::mouseClick(own, Qt::LeftButton);
+        QTableWidget *t = resultsTable(&w);
+        QCOMPARE(cell(t, "sigma_m", 3), QStringLiteral("298.87 MPa"));
+        QVERIFY(!cell(t, "sigma_m", 4).isEmpty());
+        QCOMPARE(labelledBeside(&w, "Reported by")->text(), QStringLiteral("the machine's software"));
     }
 
     void open_a_file_of_specimens_side_by_side_and_choose_one()

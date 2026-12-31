@@ -261,6 +261,35 @@ was fitted to, and each strength where it was found on the curve.
 **Flags** below the box are things to look at even when everything was
 determined, such as a peak that was not treated as a yield point and why.
 
+## A second opinion: reported values beside MatterSense's
+
+Has someone already worked the test out: a paper, a laboratory, the
+machine's own software? Type their value in the **Reported** column, such as
+`205` or `205 GPa`. A number alone is in the unit shown in the row.
+
+![BAM's steel strip with reported values beside MatterSense's](images/second-opinion.png)
+
+**Reported is** then says how it compares: "the same" when the two could be
+one value rounded differently, otherwise how much higher or lower. Under
+**How, or why not** stands what would explain a difference:
+
+- a unit written wrongly, such as GPa for MPa, or ksi for MPa;
+- another result under the wrong name, such as the lower yield strength
+  given as the upper;
+- another cross-section or gauge length, when two or more values are off by
+  the same factor, with the size that would do it;
+- strain counted from another zero point;
+- the stiffness fitted to another part of the curve, and which part.
+
+Several may fit, and each is what *would* give that value, not proof of what
+was done. When none does, MatterSense says so. For stiffness it also gives the
+range the usual parts of the curve lead to.
+
+**Reported by** takes the source, such as a paper's DOI. When the machine's
+software wrote its own results in the file, **Compare with the file's own**
+fills the column. The values and their source go in the report and the
+record; they never change a result.
+
 ## The chart: regions, labels, notes, the modulus window
 
 The chart shades the stretches of the curve the analysis identified, each
@@ -505,6 +534,8 @@ test adds the ones it does not have.
 `--csv-separator semicolon` (or `tab`) writes the curve CSV, and the
 results.csv from `--csv`, in the European style. ms-analyze does not read the window's options, so a
 script writes the same file on every machine; `--record <folder>` saves the test as a record.
+`--reported "E=205 GPa"` compares a value someone reported (once for each
+value), and `--reported-from` says whose they are.
 
 A DMTA test needs no profile:
 

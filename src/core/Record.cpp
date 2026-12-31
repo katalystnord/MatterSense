@@ -200,7 +200,8 @@ QString writeRecord(const QString &dir, const Table &source, const TensionImport
                     const Fixture &fixture, const QString &compliancePath,
                     const std::optional<std::pair<double, double>> &modulusWindow,
                     const std::vector<CurveNote> &curveNotes,
-                    const std::vector<ReferenceCurve> &references, const QString &curveVtp)
+                    const std::vector<ReferenceCurve> &references, const QString &curveVtp,
+                    const ReportedValues &reported)
 {
     if (QDir(dir).exists() && !QDir(dir).isEmpty(QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden))
         return dir + " already holds files; a record is only written into a new or empty folder";
@@ -316,6 +317,12 @@ QString writeRecord(const QString &dir, const Table &source, const TensionImport
                                            {"on", "strain as plotted"}}}};
     if (!curveNotes.empty())
         test["curve_notes"] = curveNotesJson(curveNotes);
+    if (!reported.values.empty()) {
+        QJsonArray values;
+        for (const ReportedValue &v : reported.values)
+            values.append(QJsonObject{{"result", v.result}, {"value", v.value}, {"unit", v.unit}});
+        test["reported_values"] = QJsonObject{{"from", reported.from}, {"values", values}};
+    }
     if (!references.empty()) {
         // Each reference file kept byte for byte, once however many curves
         // come from it.
@@ -451,6 +458,13 @@ OpenedRecord openRecord(const QString &dirIn)
             return r;
         }
         r.curveNotes = *notes;
+        const QJsonObject rep = test.value("reported_values").toObject();
+        r.reported.from = rep.value("from").toString();
+        for (const QJsonValue &v : rep.value("values").toArray()) {
+            const QJsonObject o = v.toObject();
+            r.reported.values.push_back({o.value("result").toString(), o.value("value").toString(),
+                                         o.value("unit").toString()});
+        }
         for (const QJsonValue &v : test.value("reference_curves").toArray()) {
             const QJsonObject o = v.toObject();
             ReferenceCurve rc;

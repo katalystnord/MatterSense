@@ -4,6 +4,7 @@
 #include "core/Profile.h"
 #include "core/Exports.h"
 #include "core/MaterialCard.h"
+#include "core/Reported.h"
 #include "core/Results.h"
 #include "core/Session.h"
 
@@ -214,6 +215,8 @@ int main(int argc, char *argv[])
     const QCommandLineOption curveCsvOpt("curve-csv", "Write the analysed curve as CSV, one row per sample, for spreadsheets (\"-\" for standard output).", "path");
     const QCommandLineOption csvSepOpt("csv-separator", "For --csv and --curve-csv: comma (the default), semicolon or tab between columns. The window's File > Options are not read here, so a script writes the same file on every machine.", "separator");
     const QCommandLineOption csvDecOpt("csv-decimal", "For --csv and --curve-csv: point (the default) or comma for decimals. A comma needs --csv-separator semicolon or tab.", "mark");
+    const QCommandLineOption reportedOpt("reported", "A value someone else reported for this test, to compare: the result's id and the value, with its unit or in the one the profile reports in, e.g. \"E=205 GPa\". Give it once for each value; \"file\" takes those the machine's software wrote in the file.", "id=value");
+    const QCommandLineOption reportedFromOpt("reported-from", "Whose the --reported values are, e.g. a paper's DOI.", "text");
     const QCommandLineOption dmtaOpt("dmta", "The files are a DMTA (DMA) test: storage and loss modulus at temperatures. Several files are one test, such as one file for each temperature. No profile is needed.");
     const QCommandLineOption hzOpt("frequency", "DMTA: the frequency to analyse, in Hz. Without it, the one nearest 1 Hz.", "Hz");
     const QCommandLineOption atOpt("temperature", "DMTA: the temperature, in C, of the stiffness and damping reported. Without it, 23.", "C");
@@ -224,7 +227,7 @@ int main(int argc, char *argv[])
     parser.addOptions({specimenOpt, profileOpt, listOpt, forceOpt, extOpt, forceUnitOpt, extUnitOpt, timeOpt, timeUnitOpt, areaOpt,
                        gaugeOpt, widthOpt, thicknessOpt, spanOpt, loadingSpanOpt, deflectionAtOpt,
                        complianceOpt, jsonOpt, csvOpt, freecadOpt, cardOpt, vtpOpt, curveCsvOpt, csvSepOpt, csvDecOpt,
-                       pmdOpt, recordOpt});
+                       pmdOpt, recordOpt, reportedOpt, reportedFromOpt});
     parser.process(app);
 
     // The CSV style, checked before any work is done.
@@ -351,6 +354,26 @@ int main(int argc, char *argv[])
         };
         return refuse(QString("give %1: %2").arg(option.value(step.field, "the missing input"), step.text));
     }
+    for (const QString &text : parser.values(reportedOpt)) {
+        if (text == "file") {
+            const auto own = ms::core::reportedInFile(table, session.profile);
+            if (own.values.empty())
+                return refuse("--reported file: the file has no results of its own that MatterSense can match to a result");
+            session.reported = own;
+            continue;
+        }
+        const QString id = text.section('=', 0, 0).trimmed();
+        const auto v = ms::core::parseReported(id, text.section('=', 1));
+        QStringList ids;
+        for (const auto &r : profile.results)
+            ids << r.id;
+        if (!ids.contains(id) || !v)
+            return refuse("--reported takes a result and a value, e.g. \"" + ids.value(0) + "=205 GPa\"; the results are "
+                          + ids.join(", "));
+        session.reported.values.push_back(*v);
+    }
+    if (parser.isSet(reportedFromOpt))
+        session.reported.from = parser.value(reportedFromOpt);
     if (!session.analyse())
         return refuse("the analysis did not run: " + session.next().text);
     const QJsonObject doc = session.analysis()->doc;
@@ -437,6 +460,21 @@ int main(int argc, char *argv[])
             o << "not determined: " << r.value("reason").toString();
         }
         o << "\n";
+    }
+    const QJsonObject reported = doc.value("reported_values").toObject();
+    if (!reported.isEmpty()) {
+        const QString from = reported.value("from").toString();
+        o << "\nReported" << (from.isEmpty() ? QString() : " by " + from) << ", beside MatterSense's\n";
+        for (const QJsonValue &v : reported.value("values").toArray()) {
+            const QJsonObject r = v.toObject();
+            o << "  " << r.value("result").toString().leftJustified(12)
+              << (r.value("value").toString() + " " + r.value("unit").toString()).leftJustified(14)
+              << ms::core::differenceText(r) << "\n";
+            for (const QJsonValue &w : r.value("causes").toArray())
+                o << "              - " << w.toObject().value("detail").toString() << "\n";
+            if (r.contains("detail"))
+                o << "              - " << r.value("detail").toString() << "\n";
+        }
     }
     const QJsonArray own = doc.value("source_results").toArray();
     if (!own.isEmpty()) {

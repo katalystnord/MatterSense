@@ -17,6 +17,7 @@
 #include "core/Import.h"
 #include "core/Profile.h"
 #include "core/References.h"
+#include "core/Reported.h"
 #include "core/Specimen.h"
 
 #include <QJsonArray>
@@ -95,6 +96,11 @@ public:
     QString addReferenceCurve(const QString &path, const QString &series,
                               const QString &strainColumn, const QString &strainUnit,
                               const QString &stressColumn, const QString &stressUnit);
+
+    // Values someone else reported for this test (a paper, the machine's
+    // software), compared with the results. Never used by the analysis; the
+    // record keeps them as typed.
+    ReportedValues reported;
 
     // A machine compliance table: a file of force against the machine's own
     // displacement, taken out of the displacement before strain is

@@ -117,6 +117,7 @@ private:
     void refresh();          // analyse and show the outcome
     void showChart();
     void showResults();
+    void readReported(int row);  // the Reported cell of a result -> session
     void addUnlisted();
     void chooseCompliance();
     QString chooseFile(bool save, const QString &caption, const QString &filter,
@@ -171,6 +172,9 @@ private:
 
     QLabel *m_conformity = nullptr;
     QTableWidget *m_results = nullptr;
+    QWidget *m_reportedRow = nullptr;
+    QLineEdit *m_reportedFrom = nullptr;
+    QPushButton *m_reportedInFile = nullptr;
     QTableWidget *m_notesTable = nullptr;
     QLineEdit *m_windowFrom = nullptr, *m_windowTo = nullptr;
     QPushButton *m_windowReset = nullptr;

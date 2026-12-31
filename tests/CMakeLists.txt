@@ -355,6 +355,13 @@ target_compile_definitions(test_references PRIVATE
     MS_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
 add_test(NAME reference_curves_from_plottracer COMMAND test_references)
 
+# --- Reported values beside ours (ms_core) ---------------------------------
+add_executable(test_reported test_reported.cpp)
+target_link_libraries(test_reported PRIVATE ms_core)
+target_compile_definitions(test_reported PRIVATE
+    MS_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+add_test(NAME reported_values_are_compared_and_differences_explained COMMAND test_reported)
+
 # --- The analysis session behind the window (ms_core) -----------------------
 add_executable(test_session test_session.cpp)
 target_link_libraries(test_session PRIVATE ms_core)
