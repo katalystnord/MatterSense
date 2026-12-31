@@ -148,32 +148,6 @@
 #     the window listing a repeated name twice, or hiding the specimen
 #       list: the walkthrough case red.
 
-# NEGATIVE CHECKS, 2026-11-15, the rename from TenForge to TenSense:
-#   - a_record_written_under_the_old_name_tenforge_still_opens and
-#     a_profile_written_under_the_old_name_tenforge_still_loads: written
-#     first, seen red after the rename with only the new names read
-#     (with them, a_user_profile_is_labelled_as_not_shipped and
-#     a_profile_naming_the_wrong_primitive went red, since
-#     tests/fixtures/profiles/ keep the old name on purpose).
-#   - a_manifest_of_another_format_is_still_refused and
-#     the_shipped_profiles_say_mattersense: guards, green before the fix.
-#   Then the prefix (tf to ts, manifest.tfrec to manifest.tsrec):
-#   - a_record_saved_before_the_rename_with_manifest_tfrec_still_opens:
-#     written first, red (no manifest found; files could not be added).
-#   - paraview_opens_a_record_and_refuses_a_changed_one, the old-record
-#     copy: added after the reader took both extensions; with "tfrec"
-#     taken out again it went red ("No reader found"), and green restored.
-#   (The ParaView record reader and its test were removed on 2026-12-16;
-#   see the block below.)
-
-# NEGATIVE CHECKS, 2026-12-31, the rename from TenSense to MatterSense:
-#   - a_record_saved_by_tensense_still_opens_and_keeps_its_own_manifest,
-#     a_profile_written_under_the_old_name_tensense_still_loads and
-#     preferences_chosen_in_tensense_are_kept_after_the_rename: written
-#     first, seen red with only the new and TenForge's names read.
-#   - results.json's "tensense-results" is checked where it was; no test
-#     here can see that GridForge 1.0 depends on it.
-
 # NEGATIVE CHECKS, 2026-12-16, the curve as CSV (exports-v1 section 3a):
 #   - test_exports' four curve CSV cases and cli_writes_the_curve_as_csv:
 #     written first, red against a stub that wrote nothing (4 of 4) and
@@ -527,7 +501,7 @@ add_test(NAME cli_writes_results_json_to_standard_output
          COMMAND ms-analyze --profile iso-527-1-2019 --area "40 mm2"
                  --gauge-length "75 mm" --json - ${MS_SYN}/polymer.csv)
 set_tests_properties(cli_writes_results_json_to_standard_output PROPERTIES
-    PASS_REGULAR_EXPRESSION "\"format\": \"tensense-results\".*\"id\": \"Et\"")
+    PASS_REGULAR_EXPRESSION "\"format\": \"mattersense-results\".*\"id\": \"Et\"")
 
 # The analysed curve as CSV (exports-v1 section 3a), on standard output: the
 # provenance lines, then the header with the machine's time, then samples.

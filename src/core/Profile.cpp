@@ -331,9 +331,8 @@ ProfileOrError loadProfile(const QString &pathOrId)
         return fail(path + " is not valid JSON: " + pe.errorString() + " at offset "
                     + QString::number(pe.offset));
     const QJsonObject root = doc.object();
-    // The other two: written when this was TenSense (until 2026-12-31) and TenForge.
     if (const QString fmt = root.value("format").toString();
-        fmt != "mattersense-profile" && fmt != "tensense-profile" && fmt != "tenforge-profile")
+        fmt != "mattersense-profile")
         return fail(path + " is not a MatterSense profile (format is not \"mattersense-profile\")");
     const QString version = root.value("version").toString();
     if (!version.startsWith("1."))

@@ -105,11 +105,6 @@ Each result:
 }
 ```
 
-`format` was `tenforge-profile` until 2026-11-15 and `tensense-profile`
-until 2026-12-31, by the application's names then. A reader takes all
-three; a writer writes
-`mattersense-profile`.
-
 Primitives, from the engine: `linear-fit`, `offset-intersection`,
 `total-strain-intersection`, `maximum`, `first-local-maximum`,
 `zero-slope`, `discontinuous-yield`, `break`, `value-at`,

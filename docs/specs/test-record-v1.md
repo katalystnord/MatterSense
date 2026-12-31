@@ -85,14 +85,6 @@ a record by one file.
 ```
 
 - `start.host_utc` is the instant all `t_*_s` columns count from.
-- The manifest was `manifest.tfrec` until 2026-11-15 and `manifest.tsrec`
-  until 2026-12-31, by the application's names then; a reader takes any of
-  them, and a writer adding files to an older record writes them into the
-  manifest it has.
-- `format` was `tenforge-record`, then `tensense-record`. A reader takes
-  all three; a writer writes `mattersense-record`.
-- `results.json` keeps `tensense-results`, so that programs that read it
-  (GridForge 1.0) still know it.
 - A reader refuses a major version it does not know and says so; it reads
   any minor version of a known major, ignoring fields it does not know.
 - Roles: `metadata`, `channel`, `source`, `frame-index`, `frame`, `field`,

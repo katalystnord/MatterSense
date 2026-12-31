@@ -1,4 +1,4 @@
-mattersense (0.4.0-1) UNRELEASED; urgency=medium
+mattersense (0.3.2-1) resolute; urgency=medium
 
   * TenSense is now MatterSense: from testing to material card.
   * The package is mattersense and takes the place of tensense.

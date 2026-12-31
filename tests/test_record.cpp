@@ -209,7 +209,7 @@ MS_CASE(an_opened_record_gives_back_exactly_what_was_written)
         same = same && o.input.force[i] == w->imp.input.force[i]
                && o.input.extension[i] == w->imp.input.extension[i];
     MS_CHECK(same);  // bit for bit, not "close"
-    MS_CHECK(o.results.value("format").toString() == "tensense-results");
+    MS_CHECK(o.results.value("format").toString() == "mattersense-results");
 }
 
 MS_CASE(a_percent_strain_channel_is_a_strain_and_an_empty_cell_stays_empty)
@@ -414,80 +414,6 @@ MS_CASE(a_record_of_an_unknown_major_version_is_refused_with_the_version)
     f.close();
     const OpenedRecord o = openRecord(w->dir);
     MS_CHECK(o.error.contains("2.0"));
-}
-
-// Renamed from TenForge on 2026-11-15: records written before that say
-// "tenforge-record" and must still open.
-MS_CASE(a_record_written_under_the_old_name_tenforge_still_opens)
-{
-    const auto w = writeSynthetic();
-    MS_REQUIRE(w->error.isEmpty());
-    QJsonObject man = jsonOf(w->dir + "/manifest.msrec");
-    man["format"] = "tenforge-record";
-    QFile f(w->dir + "/manifest.msrec");
-    MS_REQUIRE(f.open(QIODevice::WriteOnly | QIODevice::Truncate));
-    f.write(QJsonDocument(man).toJson());
-    f.close();
-    const OpenedRecord o = openRecord(w->dir);
-    MS_CHECK(o.error.isEmpty());
-}
-
-// Records saved before the rename hold manifest.tfrec, not manifest.msrec,
-// and say "tenforge-record": they open, and files added to them go into
-// that manifest rather than a second one.
-MS_CASE(a_record_saved_before_the_rename_with_manifest_tfrec_still_opens)
-{
-    const auto w = writeSynthetic();
-    MS_REQUIRE(w->error.isEmpty());
-    QJsonObject man = jsonOf(w->dir + "/manifest.msrec");
-    man["format"] = "tenforge-record";
-    MS_REQUIRE(QFile::remove(w->dir + "/manifest.msrec"));
-    QFile f(w->dir + "/manifest.tfrec");
-    MS_REQUIRE(f.open(QIODevice::WriteOnly));
-    f.write(QJsonDocument(man).toJson());
-    f.close();
-    OpenedRecord o = openRecord(w->dir);
-    MS_CHECK(o.error.isEmpty());
-    MS_CHECK(o.unlisted.isEmpty());
-    MS_CHECK(o.problems.isEmpty());
-
-    QFile extra(w->dir + "/notes.txt");
-    MS_REQUIRE(extra.open(QIODevice::WriteOnly));
-    extra.write("note\n");
-    extra.close();
-    MS_CHECK(addUnlistedFiles(w->dir).isEmpty());
-    MS_CHECK(!QFile::exists(w->dir + "/manifest.msrec"));
-    o = openRecord(w->dir);
-    MS_CHECK(o.error.isEmpty());
-    MS_CHECK(o.unlisted.isEmpty());
-}
-
-// Renamed from TenSense on 2026-12-31: manifest.tsrec, "tensense-record".
-MS_CASE(a_record_saved_by_tensense_still_opens_and_keeps_its_own_manifest)
-{
-    const auto w = writeSynthetic();
-    MS_REQUIRE(w->error.isEmpty());
-    QJsonObject man = jsonOf(w->dir + "/manifest.msrec");
-    man["format"] = "tensense-record";
-    MS_REQUIRE(QFile::remove(w->dir + "/manifest.msrec"));
-    QFile f(w->dir + "/manifest.tsrec");
-    MS_REQUIRE(f.open(QIODevice::WriteOnly));
-    f.write(QJsonDocument(man).toJson());
-    f.close();
-    OpenedRecord o = openRecord(w->dir);
-    MS_CHECK(o.error.isEmpty());
-    MS_CHECK(o.unlisted.isEmpty());
-    MS_CHECK(o.problems.isEmpty());
-
-    QFile extra(w->dir + "/notes.txt");
-    MS_REQUIRE(extra.open(QIODevice::WriteOnly));
-    extra.write("note\n");
-    extra.close();
-    MS_CHECK(addUnlistedFiles(w->dir).isEmpty());
-    MS_CHECK(!QFile::exists(w->dir + "/manifest.msrec"));
-    o = openRecord(w->dir);
-    MS_CHECK(o.error.isEmpty());
-    MS_CHECK(o.unlisted.isEmpty());
 }
 
 MS_CASE(a_manifest_of_another_format_is_still_refused)

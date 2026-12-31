@@ -129,7 +129,7 @@ MS_CASE(results_document_states_conformity_and_how_each_value_was_made)
                                          imp.forceColumn, imp.extensionColumn, imp.notes},
                                         QDateTime::currentDateTimeUtc());
 
-    MS_CHECK(doc.value("format").toString() == "tensense-results");
+    MS_CHECK(doc.value("format").toString() == "mattersense-results");
     const QJsonObject conf = doc.value("conformity").toObject();
     MS_CHECK(conf.value("status").toString() == "aligned");
     QStringList codes;
@@ -159,30 +159,6 @@ MS_CASE(results_document_states_conformity_and_how_each_value_was_made)
     MS_CHECK(csv.startsWith("id,symbol,status,value,unit,reported_value"));
     MS_CHECK(csv.contains("Rp0.2,R_p0.2,determined,"));
     MS_CHECK(csv.contains("ReH,R_eH,not-determined,,Pa,,,,,aligned,"));
-}
-
-// tests/fixtures/profiles/ were written before the rename (2026-11-15) and
-// say "tenforge-profile"; they stay so, and must still load.
-MS_CASE(a_profile_written_under_the_old_name_tenforge_still_loads)
-{
-    const auto prof = loadProfile(fixture("profiles/user-polymer.json"));
-    MS_CHECK(prof.error.isEmpty());
-    MS_CHECK(prof.profile.has_value());
-}
-
-// The same for the name after that, TenSense (until 2026-12-31).
-MS_CASE(a_profile_written_under_the_old_name_tensense_still_loads)
-{
-    QFile f(fixture("profiles/user-polymer.json"));
-    MS_REQUIRE(f.open(QIODevice::ReadOnly));
-    QTemporaryDir dir;
-    QFile w(dir.filePath("mine.json"));
-    MS_REQUIRE(w.open(QIODevice::WriteOnly));
-    w.write(f.readAll().replace("tenforge-profile", "tensense-profile"));
-    w.close();
-    const auto prof = loadProfile(w.fileName());
-    MS_CHECK(prof.error.isEmpty());
-    MS_CHECK(prof.profile.has_value());
 }
 
 MS_CASE(the_shipped_profiles_say_mattersense)

@@ -62,30 +62,6 @@ MS_CASE(saved_preferences_are_read_back_by_the_next_session)
     MS_CHECK(loadPreferences().preferences.csv.separator == '\t');
 }
 
-// The program was TenSense until 2026-12-31: what was chosen there still holds,
-// until something is chosen here. The old file is read, never changed.
-MS_CASE(preferences_chosen_in_tensense_are_kept_after_the_rename)
-{
-    QTemporaryDir dir;
-    const QString path = dir.filePath("config/MatterSense/preferences.json");
-    const QString old = dir.filePath("config/TenSense/preferences.json");
-    setPreferencesPathForTesting(path);
-    MS_REQUIRE(QDir().mkpath(dir.filePath("config/TenSense")));
-    const QByteArray written = R"({"format": "tensense-preferences", "version": 1,
-                                   "csv": {"separator": "semicolon", "decimal": "comma"}})";
-    writeText(old, written);
-    LoadedPreferences l = loadPreferences();
-    MS_CHECK(l.problem.isEmpty());
-    MS_CHECK(l.preferences.csv.separator == ';');
-    MS_CHECK(l.preferences.csv.decimal == ',');
-    MS_REQUIRE(savePreferences(Preferences{}).isEmpty());
-    l = loadPreferences();
-    MS_CHECK(l.preferences.csv.separator == ',');
-    QFile f(old);
-    MS_REQUIRE(f.open(QIODevice::ReadOnly));
-    MS_CHECK(f.readAll() == written);
-}
-
 MS_CASE(a_damaged_preferences_file_is_said_and_not_used)
 {
     QTemporaryDir dir;

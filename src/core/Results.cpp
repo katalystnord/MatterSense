@@ -60,8 +60,7 @@ QJsonObject resultsJson(const Profile &profile, const ms::analysis::AnalysisResu
                         const QJsonArray &validity)
 {
     QJsonObject root;
-    // The mark from when this was TenSense, kept: GridForge 1.0 looks for it.
-    root["format"] = "tensense-results";
+    root["format"] = "mattersense-results";
     root["version"] = "1.0";
     root["computed"] = computedUtc.toUTC().toString(Qt::ISODate);
     root["application"] = QJsonObject{{"name", applicationName()},

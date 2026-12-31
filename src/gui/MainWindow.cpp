@@ -1765,7 +1765,7 @@ void MainWindow::openData()
 void MainWindow::openRecord()
 {
     const QString path = chooseFile(false, tr("Open a MatterSense record"),
-                                    tr("MatterSense records (manifest.msrec manifest.tsrec manifest.tfrec)"), {});
+                                    tr("MatterSense records (manifest.msrec)"), {});
     if (path.isEmpty())
         return;
     const QString err = m_session.openRecord(path);

@@ -6,12 +6,8 @@ universal testing machine. Katalyst Nord. Licence LGPL-2.1-or-later.
 **Named MatterSense on 2026-12-31** (David): making sense of matter, from
 testing to material card. It was TenForge until 2026-11-15, then TenSense;
 the remit outgrew tension. Everything followed, the prefix too: `ms_core`,
-`ms-analyze`, `ms::`, `MS_` macros, `manifest.msrec`. Readers also take
-what was written before: `manifest.tsrec`, `manifest.tfrec`, and the
-`tensense-*` and `tenforge-*` format names; `tests/fixtures/profiles/`
-keep them on purpose. **`results.json` still says `tensense-results`**:
-GridForge 1.0 looks for that mark, and without it silently loses where a
-test's strain begins.
+`ms-analyze`, `ms::`, `MS_` macros, `manifest.msrec`, the `mattersense-*`
+format names. Nobody had used it under the old names, so none are read.
 
 The full plan and roadmap: [ROADMAP.md](ROADMAP.md). The data contracts:
 [docs/specs/](docs/specs/).

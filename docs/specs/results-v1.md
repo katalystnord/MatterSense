@@ -25,7 +25,7 @@ can be trusted. Written into the record's `results/` folder; one
 
 ```json
 {
-  "format": "tensense-results",
+  "format": "mattersense-results",
   "version": "1.0",
   "computed": "2026-11-11T15:20:00Z",
   "application": { "name": "MatterSense", "version": "0.1.0", "build": "<git sha>" },

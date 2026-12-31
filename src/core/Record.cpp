@@ -23,17 +23,12 @@ namespace ms::core {
 namespace {
 
 const QString kManifest = QStringLiteral("manifest.msrec");
-// The manifest's names before: TenSense's (until 2026-12-31), TenForge's (until 2026-11-15).
-const QStringList kOldManifests{QStringLiteral("manifest.tsrec"), QStringLiteral("manifest.tfrec")};
 
-// The record's manifest: manifest.msrec, or an older record's by its own
-// name; empty when there is none.
+// The record's manifest; empty when there is none.
 QString manifestIn(const QString &dir)
 {
-    for (const QString &name : QStringList{kManifest} + kOldManifests)
-        if (QFile::exists(dir + "/" + name))
-            return dir + "/" + name;
-    return {};
+    const QString path = dir + "/" + kManifest;
+    return QFile::exists(path) ? path : QString();
 }
 
 QByteArray sha256Hex(const QByteArray &bytes)
@@ -153,7 +148,7 @@ QStringList filesUnder(const QString &dir)
     const QDir base(dir);
     while (it.hasNext()) {
         const QString rel = base.relativeFilePath(it.next());
-        if (rel != kManifest && !kOldManifests.contains(rel))
+        if (rel != kManifest)
             out << rel;
     }
     out.sort();
@@ -406,9 +401,8 @@ OpenedRecord openRecord(const QString &dirIn)
         r.error = err;
         return r;
     }
-    // The other two: written when this was TenSense (until 2026-12-31) and TenForge.
     if (const QString fmt = manifest.value("format").toString();
-        fmt != "mattersense-record" && fmt != "tensense-record" && fmt != "tenforge-record") {
+        fmt != "mattersense-record") {
         r.error = manifestPath + " is not a MatterSense record manifest";
         return r;
     }

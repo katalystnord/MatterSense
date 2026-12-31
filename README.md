@@ -49,10 +49,10 @@ From the [download page](https://github.com/katalystnord/MatterSense/releases/la
 
 | | |
 |---|---|
-| Windows | `TenSense-0.3.1-Windows-x86_64.exe`, or the `.zip`, which needs no installing |
-| macOS 13 or newer | `TenSense-0.3.1-macOS-arm64.dmg` (M chips) or `-x86_64.dmg` (Intel) |
-| Ubuntu 26.04 or newer | `sudo apt install ./tensense_0.3.1-1_amd64.deb` |
-| Other Linux of about that age | `chmod +x TenSense-0.3.1-x86_64.AppImage`, then run it |
+| Windows | `MatterSense-0.3.2-Windows-x86_64.exe`, or the `.zip`, which needs no installing |
+| macOS 13 or newer | `MatterSense-0.3.2-macOS-arm64.dmg` (M chips) or `-x86_64.dmg` (Intel) |
+| Ubuntu 26.04 or newer | `sudo apt install ./mattersense_0.3.2-1_amd64.deb` |
+| Other Linux of about that age | `chmod +x MatterSense-0.3.2-x86_64.AppImage`, then run it |
 
 The first time, Windows may say it "protected your PC": choose More info,
 then Run anyway. On a Mac, open it once, then press Open Anyway in System

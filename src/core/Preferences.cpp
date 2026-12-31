@@ -18,15 +18,6 @@ QString &testPath()
     return path;
 }
 
-// Where TenSense, this program's name until 2026-12-31, kept the same file.
-QString oldPreferencesPath(const QString &path)
-{
-    const QDir folder = QFileInfo(path).absoluteDir();
-    return folder.dirName() == "MatterSense"
-               ? QDir::cleanPath(folder.filePath("../TenSense/preferences.json"))
-               : QString();
-}
-
 constexpr int kVersion = 1;
 
 QString separatorWord(QChar c)
@@ -72,12 +63,10 @@ void setPreferencesPathForTesting(const QString &path) { testPath() = path; }
 LoadedPreferences loadPreferences()
 {
     LoadedPreferences out;
-    QString path = preferencesPath();
-    if (!QFile::exists(path))
-        path = oldPreferencesPath(path);
-    if (path.isEmpty() || !QFile::exists(path))
-        return out;
+    const QString path = preferencesPath();
     QFile f(path);
+    if (!f.exists())
+        return out;
     const auto refuse = [&](const QString &why) {
         out.problem = "The preferences in " + path + " are not used: " + why
                       + ". MatterSense's own are in force until you choose again in File > Options.";
@@ -90,8 +79,7 @@ LoadedPreferences loadPreferences()
     if (err.error != QJsonParseError::NoError || !doc.isObject())
         return refuse("it is not a JSON object (" + err.errorString() + ")");
     const QJsonObject o = doc.object();
-    const QString format = o.value("format").toString();
-    if (format != "mattersense-preferences" && format != "tensense-preferences")
+    if (o.value("format").toString() != "mattersense-preferences")
         return refuse("it is not a MatterSense preferences file");
     const int version = o.value("version").toInt(0);
     if (version > kVersion)
