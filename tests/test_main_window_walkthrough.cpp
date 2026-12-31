@@ -767,6 +767,41 @@ private slots:
         QVERIFY2(panelOverflow(&w).isEmpty(), qPrintable(panelOverflow(&w)));
     }
 
+    // One width, enough for the widest page: a panel that widens as a page
+    // is shown moves the chart under the user's hand, and cuts the page off
+    // until it has (seen on macOS 26, 2026-12-31).
+    void the_input_panel_keeps_its_width_from_page_to_page()
+    {
+        const QFont usual = QApplication::font();
+        const auto back = qScopeGuard([&] { QApplication::setFont(usual); });
+        for (const double larger : {1.0, 1.15, 1.3}) {
+            QFont font = usual;
+            font.setPointSizeF(usual.pointSizeF() * larger);
+            QApplication::setFont(font);
+            ts::gui::MainWindow w;
+            w.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&w));
+            auto *panel = w.findChild<QScrollArea *>("properties");
+            auto *tree = w.findChild<QTreeWidget *>();
+            QVERIFY(panel && tree);
+            const int width = panel->width();
+            for (int i = 0; i < tree->topLevelItemCount(); ++i) {
+                QTreeWidgetItem *row = tree->topLevelItem(i);
+                QTest::mouseClick(tree->viewport(), Qt::LeftButton, {},
+                                  tree->visualItemRect(row).center());
+                // At once, and when all is settled.
+                for (int settled = 0; settled < 2; ++settled) {
+                    const QString what = QString("%1, text %2 times: %3 px, was %4 px; %5")
+                                             .arg(row->text(0)).arg(larger).arg(panel->width())
+                                             .arg(width).arg(panelOverflow(&w));
+                    QVERIFY2(panel->width() == width && panelOverflow(&w).isEmpty(),
+                             qPrintable(what));
+                    QTest::qWait(50);
+                }
+            }
+        }
+    }
+
     // Windows and macOS found it (2026-12-31): the field being typed in
     // reports its value as it loses focus, here to a window half gone.
     void the_window_goes_away_while_a_field_is_being_typed_in()

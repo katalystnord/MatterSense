@@ -96,16 +96,33 @@ private:
 };
 
 // Scrolls up and down only, so it is never narrower than what it holds: how
-// wide that is depends on the system's own text.
+// wide that is depends on the system's own text. One width for all its
+// pages, whichever is shown and whichever of its rows.
 class PanelScroll : public QScrollArea
 {
 public:
+    void measure(QStackedWidget *pages)
+    {
+        for (int i = 0; i < pages->count(); ++i) {
+            const QWidget *page = pages->widget(i);
+            QList<std::pair<QFormLayout *, int>> hidden;
+            for (QFormLayout *form : page->findChildren<QFormLayout *>())
+                for (int row = 0; row < form->rowCount(); ++row)
+                    if (!form->isRowVisible(row)) {
+                        hidden.append({form, row});
+                        form->setRowVisible(row, true);
+                    }
+            m_widest = qMax(m_widest, page->minimumSizeHint().width());
+            for (const auto &[form, row] : hidden)
+                form->setRowVisible(row, false);
+        }
+        updateGeometry();
+    }
     QSize minimumSizeHint() const override
     {
         QSize s = QScrollArea::minimumSizeHint();
-        if (widget())
-            s.setWidth(qMax(320, widget()->minimumSizeHint().width()
-                                     + verticalScrollBar()->sizeHint().width()));
+        const int now = widget() ? widget()->minimumSizeHint().width() : 0;
+        s.setWidth(qMax(320, qMax(m_widest, now) + verticalScrollBar()->sizeHint().width()));
         return s;
     }
 
@@ -117,6 +134,9 @@ protected:
             updateGeometry();
         return done;
     }
+
+private:
+    int m_widest = 0;
 };
 
 bool s_nativeDialogs = true;
@@ -579,12 +599,14 @@ void MainWindow::buildDocks()
     m_pages = new PageStack;
     for (QWidget *page : {procedurePage(), dataPage(), specimenPage(), resultPage()})
         m_pages->addWidget(page);
-    m_properties = new PanelScroll;
+    auto *panel = new PanelScroll;
+    m_properties = panel;
     m_properties->setObjectName(QStringLiteral("properties"));
     m_properties->setWidget(m_pages);
     m_properties->setWidgetResizable(true);
     m_properties->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_properties->setFrameShape(QFrame::NoFrame);
+    panel->measure(m_pages);
 
     QDockWidget *test = dock(tr("Test"), "testDock", m_tree);
     QDockWidget *properties = dock(tr("Properties"), "propertiesDock", m_properties);
