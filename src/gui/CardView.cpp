@@ -26,8 +26,39 @@ namespace {
 // The wheel scrolls the card; it does not change a unit on the way past.
 class QuietCombo : public QComboBox
 {
+public:
+    QuietCombo()
+    {
+        setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+        setMinimumContentsLength(5);
+        setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
+    }
+    // As wide as its longest entry where there is room.
+    QSize sizeHint() const override
+    {
+        QSize s = QComboBox::sizeHint();
+        int widest = 0, least = fontMetrics().horizontalAdvance(QStringLiteral("XXXXX"));
+        for (int i = 0; i < count(); ++i)
+            widest = qMax(widest, fontMetrics().horizontalAdvance(itemText(i)));
+        s.rwidth() += qMax(0, widest - least);
+        return s;
+    }
+
 protected:
     void wheelEvent(QWheelEvent *e) override { e->ignore(); }
+};
+
+// Scrolls up and down only: never narrower than what it holds.
+class CardScroll : public QScrollArea
+{
+public:
+    QSize minimumSizeHint() const override
+    {
+        QSize s = QScrollArea::minimumSizeHint();
+        if (widget())
+            s.setWidth(widget()->minimumSizeHint().width() + verticalScrollBar()->sizeHint().width());
+        return s;
+    }
 };
 
 const char *kCurves = QT_TRANSLATE_NOOP("ms::gui::CardView", "Curves");
@@ -105,6 +136,7 @@ CardView::CardView(QWidget *parent)
     grid->setContentsMargins(0, 0, 8, 12);
     grid->setHorizontalSpacing(8);
     grid->setVerticalSpacing(4);
+    grid->setColumnStretch(0, 2);
     grid->setColumnStretch(1, 2);
     grid->setColumnStretch(4, 5);
     int line = 0;
@@ -129,7 +161,8 @@ CardView::CardView(QWidget *parent)
     addGroup(grid, line, about);
     grid->setRowStretch(line, 1);
 
-    m_scroll = new QScrollArea;
+    m_scroll = new CardScroll;
+    m_scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_scroll->setObjectName(QStringLiteral("cardScroll"));
     m_scroll->setWidget(page);
     m_scroll->setWidgetResizable(true);
@@ -158,7 +191,8 @@ void CardView::addGroup(QGridLayout *grid, int &line, const QString &group)
         auto *label = new QLabel(p.label);
         r.value = new QLineEdit;
         r.value->setObjectName("card" + p.key);
-        r.value->setMinimumWidth(90);
+        r.value->setMinimumWidth(60);
+        label->setWordWrap(true);
         label->setBuddy(r.value);
         grid->addWidget(label, line, 0);
         if (p.text) {
@@ -179,6 +213,7 @@ void CardView::addGroup(QGridLayout *grid, int &line, const QString &group)
             r.from = new QLineEdit;
             r.from->setObjectName("card" + p.key + "From");
             r.from->setPlaceholderText(tr("source"));
+            r.from->setMinimumWidth(60);
             grid->addWidget(r.kind, line, 3);
             grid->addWidget(r.from, line, 4);
         }
@@ -221,6 +256,7 @@ void CardView::addCurve(QGridLayout *grid, int &line, const QString &group, cons
         m_heads[group] = head;
     }
     auto *name = new QLabel(label);
+    name->setWordWrap(true);
     *edit = new QPlainTextEdit;
     (*edit)->setPlaceholderText(hint);
     (*edit)->setFixedHeight((*edit)->fontMetrics().lineSpacing() * 7);

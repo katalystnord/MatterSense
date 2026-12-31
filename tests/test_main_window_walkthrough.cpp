@@ -802,6 +802,31 @@ private slots:
         }
     }
 
+    // Windows and macOS found it (2026-12-31): with larger text in a window
+    // of 1000 px the card was wider than its place and cut off at the right.
+    void the_card_fits_a_narrow_window_with_large_text()
+    {
+        const QFont usual = QApplication::font();
+        const auto back = qScopeGuard([&] { QApplication::setFont(usual); });
+        for (const double larger : {1.0, 1.3, 1.6}) {
+            QFont font = usual;
+            font.setPointSizeF(usual.pointSizeF() * larger);
+            QApplication::setFont(font);
+            ms::gui::MainWindow w;
+            w.resize(1000, 700);
+            w.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&w));
+            QVERIFY(openItem(&w, "Material card"));
+            QTest::qWait(50);
+            shot(&w, "card-narrow");
+            QVERIFY2(panelOverflow(&w).isEmpty(),
+                     qPrintable(QString("text %1 times: %2").arg(larger).arg(panelOverflow(&w))));
+            // Not at the cost of a window too wide for a small laptop.
+            if (larger < 1.5)
+                QVERIFY2(w.width() <= 1280, qPrintable(QString("text %1 times: %2 px wide").arg(larger).arg(w.width())));
+        }
+    }
+
     // Windows and macOS found it (2026-12-31): the field being typed in
     // reports its value as it loses focus, here to a window half gone.
     void the_window_goes_away_while_a_field_is_being_typed_in()
