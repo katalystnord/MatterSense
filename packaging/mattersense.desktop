@@ -1,10 +1,10 @@
 [Desktop Entry]
 Type=Application
 Name=MatterSense
-GenericName=Mechanical testing analysis
-Comment=Open universal testing software: analyse tensile tests from any testing machine
+GenericName=Materials testing and material cards
+Comment=From testing to material card: analyze tests from any machine, and make material cards
 Exec=MatterSense
 Icon=mattersense
 Terminal=false
 Categories=Science;Engineering;
-Keywords=tensile;tension;testing;materials;ISO 6892;ISO 527;
+Keywords=material;material card;FCMat;tensile;tension;testing;materials;ISO 6892;ISO 527;

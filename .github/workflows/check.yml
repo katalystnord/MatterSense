@@ -49,7 +49,7 @@ jobs:
           packages: >-
             ninja-build cmake g++
             qt6-base-dev qt6-base-dev-tools qt6-svg-dev libgl1-mesa-dev
-            libeigen3-dev xvfb
+            libeigen3-dev libyaml-cpp-dev xvfb
 
       # NPL's TENSTAND files may not be committed (no licence stated); the
       # suite fetches them, pinned by SHA-256. Cached so a run does not

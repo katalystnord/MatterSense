@@ -1,3 +1,9 @@
+mattersense (0.4.0-1) UNRELEASED; urgency=medium
+
+  * Material cards: typed by hand, taken from tests, or both.
+
+ -- Katalyst Nord <katalystnord@users.noreply.github.com>  Thu, 31 Dec 2026 18:00:00 +0100
+
 mattersense (0.3.2-1) resolute; urgency=medium
 
   * TenSense is now MatterSense: from testing to material card.

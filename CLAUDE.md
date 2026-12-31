@@ -1,7 +1,8 @@
 # MatterSense - Context File
 
-Open universal testing software: tension, compression and bending, for any
-universal testing machine. Katalyst Nord. Licence LGPL-2.1-or-later.
+From testing to material card: open software for materials testing (tension,
+compression and bending, for any universal testing machine) and for the card
+a simulation needs. Katalyst Nord. Licence LGPL-2.1-or-later.
 
 **Named MatterSense on 2026-12-31** (David): making sense of matter, from
 testing to material card. It was TenForge until 2026-11-15, then TenSense;
@@ -43,7 +44,10 @@ the rest of the file disagrees with a tenet, the tenet wins.
 
 - **Software, for any machine.** No rig is a first-class target. Fixtures
   and rigs are data the software records, not things this project designs.
-- **Scope:** tension, compression, bending (three- and four-point). Later:
+- **The material card (David, 2026-12-31), two equal roles:** any property
+  typed by hand, with no test needed; and values taken from tests, always
+  offered and never required (docs/specs/material-card-v1.md).
+- **Scope of the tests:** tension, compression, bending (three- and four-point). Later:
   fracture toughness, small punch. Concrete is out of scope.
 - **Independent kits.** SurView, OpenCorr and MatterSense never link, import
   or build against each other's code. Each installs, runs and is useful

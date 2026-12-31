@@ -1,10 +1,17 @@
 # MatterSense
 
-Open universal testing software: tension, compression and bending, for
-any universal testing machine.
+From testing to material card. Open software for materials testing, for any
+universal testing machine, and for the card your simulation needs.
 
-**Status: release 0.3, tension, compression and bending from any
-machine's export, with exports for FreeCAD, CalculiX, spreadsheets (CSV),
+- **Make a material card.** Type what you know, in the unit you have it in;
+  nothing is required, and each value can say where it came from. It opens in
+  FreeCAD and GridForge, and as a CalculiX material in PrePoMax and Abaqus.
+- **Take the values from a test.** Tension, compression and bending, by named
+  ISO procedures: stiffness, yield, strength and the plastic curve go onto the
+  card with the test and the method beside them.
+
+**Status: release 0.4, material cards typed or from tests; tension, compression and
+bending from any machine's export, with exports for FreeCAD, CalculiX, spreadsheets (CSV),
 VTK tools and Platform MaterialDigital.** Choose the procedure, open a CSV, follow the
 next step at the bottom of the window, read the results with the curve, export a PDF or HTML
 report, save the test as an open record. Procedures: ISO 6892-1 (metals)
@@ -49,10 +56,10 @@ From the [download page](https://github.com/katalystnord/MatterSense/releases/la
 
 | | |
 |---|---|
-| Windows | `MatterSense-0.3.2-Windows-x86_64.exe`, or the `.zip`, which needs no installing |
-| macOS 13 or newer | `MatterSense-0.3.2-macOS-arm64.dmg` (M chips) or `-x86_64.dmg` (Intel) |
-| Ubuntu 26.04 or newer | `sudo apt install ./mattersense_0.3.2-1_amd64.deb` |
-| Other Linux of about that age | `chmod +x MatterSense-0.3.2-x86_64.AppImage`, then run it |
+| Windows | `MatterSense-0.4.0-Windows-x86_64.exe`, or the `.zip`, which needs no installing |
+| macOS 13 or newer | `MatterSense-0.4.0-macOS-arm64.dmg` (M chips) or `-x86_64.dmg` (Intel) |
+| Ubuntu 26.04 or newer | `sudo apt install ./mattersense_0.4.0-1_amd64.deb` |
+| Other Linux of about that age | `chmod +x MatterSense-0.4.0-x86_64.AppImage`, then run it |
 
 The first time, Windows may say it "protected your PC": choose More info,
 then Run anyway. On a Mac, open it once, then press Open Anyway in System
@@ -64,7 +71,7 @@ Linux, Ubuntu 26.04 or later:
 
 ```bash
 sudo apt install cmake ninja-build g++ qt6-base-dev qt6-base-dev-tools qt6-svg-dev \
-    libvtk9-dev libvtk9-qt-dev libgl1-mesa-dev libeigen3-dev xvfb
+    libvtk9-dev libvtk9-qt-dev libgl1-mesa-dev libeigen3-dev libyaml-cpp-dev xvfb
 cmake -S . -B build-ninja -G Ninja
 cmake --build build-ninja
 tools/run-tests.sh

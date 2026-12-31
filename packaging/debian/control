@@ -9,7 +9,8 @@ Build-Depends: debhelper-compat (= 13),
                qt6-svg-dev,
                libvtk9-qt-dev,
                libgl-dev,
-               libeigen3-dev
+               libeigen3-dev,
+               libyaml-cpp-dev
 Standards-Version: 4.7.0
 Homepage: https://github.com/katalystnord/MatterSense
 Vcs-Git: https://github.com/katalystnord/MatterSense.git
@@ -28,6 +29,10 @@ Description: materials testing software: tension, compression and bending
  MatterSense opens the file a universal testing machine exported, analyses it
  by a named standard procedure (ISO 6892-1, ISO 527, ISO 178, ISO 14125,
  ISO 844 and others), and shows the curve, the results and how each was made.
+ .
+ It makes material cards for FreeCAD, GridForge, CalculiX and PrePoMax: type
+ what you know about a material, take the rest from your tests, and each value
+ keeps where it came from.
  .
  It reads the exports of ZwickRoell, Instron, MTS and Shimadzu machines and
  plain CSV, and writes figures, a report, and files for spreadsheets,

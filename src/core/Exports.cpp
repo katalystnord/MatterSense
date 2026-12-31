@@ -8,7 +8,6 @@
 #include <QJsonObject>
 #include <QLocale>
 #include <QRegularExpression>
-#include <QUuid>
 
 #include <algorithm>
 #include <map>
@@ -27,20 +26,6 @@ const ms::analysis::Determination *found(const Analysis &a, const std::string &k
 
 QString num(double v) { return QString::number(v, 'g', 8); }
 
-// The reported value and unit of a result id, as the results document has
-// them ("300", "MPa"); empty if not determined.
-std::optional<std::pair<QString, QString>> reported(const Analysis &a, const QString &id)
-{
-    for (const QJsonValue &v : a.doc.value("results").toArray()) {
-        const QJsonObject r = v.toObject();
-        if (r.value("id").toString() != id || r.value("status").toString() != "determined")
-            continue;
-        const QJsonObject rep = r.value("reported").toObject();
-        return std::make_pair(rep.value("value").toString(), rep.value("unit").toString());
-    }
-    return std::nullopt;
-}
-
 QString source(const Analysis &a)
 {
     const QJsonObject src = a.doc.value("source").toObject();
@@ -56,8 +41,20 @@ QString conformityLine(const Analysis &a)
                : "Aligned with " + std + ", not to the standard (see results.json for why)";
 }
 
-// The initial yield result for a tension analysis: ReL when the curve has a
-// yield point, else the proof strength with the smallest offset.
+} // namespace
+
+std::optional<std::pair<QString, QString>> reported(const Analysis &a, const QString &id)
+{
+    for (const QJsonValue &v : a.doc.value("results").toArray()) {
+        const QJsonObject r = v.toObject();
+        if (r.value("id").toString() != id || r.value("status").toString() != "determined")
+            continue;
+        const QJsonObject rep = r.value("reported").toObject();
+        return std::make_pair(rep.value("value").toString(), rep.value("unit").toString());
+    }
+    return std::nullopt;
+}
+
 const ProfileResult *initialYield(const Analysis &a)
 {
     for (const ProfileResult &pr : a.profile.results)
@@ -78,8 +75,6 @@ const ProfileResult *initialYield(const Analysis &a)
     }
     return best;
 }
-
-} // namespace
 
 Hardening hardeningCurve(const Analysis &a, int points)
 {
@@ -127,13 +122,16 @@ Hardening hardeningCurve(const Analysis &a, int points)
     };
 
     const std::size_t iy = std::size_t(std::ceil(yd->point->index));
-    const std::size_t im = std::size_t(rm->point->index);
-    if (im >= a.strain.size() || !std::isfinite(a.strain[im])) {
-        h.error = "the strain was not measured up to the maximum force";
-        return h;
-    }
+    const std::size_t top = std::size_t(rm->point->index);
+    // The extensometer is often taken off before the maximum force: the
+    // curve then ends with the strain.
+    std::size_t im = std::min(top, a.strain.size() - 1);
+    while (im > 0 && !(std::isfinite(a.strain[im]) && std::isfinite(a.stress[im])))
+        --im;
+    const bool whole = im == top;
     if (!(iy < im)) {
-        h.error = "the initial yield " + y->id + " is not before the maximum force";
+        h.error = whole ? "the initial yield " + y->id + " is not before the maximum force"
+                        : "the strain was not measured past the initial yield " + y->id;
         return h;
     }
     const HardeningPoint yp = truePoint(yd->point->x, yd->point->y);
@@ -184,7 +182,11 @@ Hardening hardeningCurve(const Analysis &a, int points)
                "true stress / E, with e counted from the zero point and E = "
                + num(Ev * 1e-6) + " MPa";
     h.notes << "Initial yield is " + y->id + " at plastic strain 0; then the curve's own plastic "
-               "strains from " + y->id + " to the maximum force (necking excluded)";
+               "strains from " + y->id
+                   + (whole ? QString(" to the maximum force (necking excluded)")
+                            : QString(" on. The strain was measured to %1 %, before the maximum force: the "
+                                      "curve ends there")
+                                  .arg(QString::number((a.strain[im] - x0) * 100, 'f', 1)));
     if (raised > 0)
         h.notes << QString("%1 point(s) raised to the stress before them, so the curve never "
                            "falls (a yield drop or noise)")
@@ -200,7 +202,7 @@ QStringList yieldPoints(const Hardening &h)
     return out;
 }
 
-QString calculixPlastic(const Hardening &h, const Analysis &, bool kinematic)
+QString calculixPlastic(const Hardening &h, bool kinematic)
 {
     QString out;
     for (const QString &n : h.notes)
@@ -209,64 +211,6 @@ QString calculixPlastic(const Hardening &h, const Analysis &, bool kinematic)
     out += kinematic ? "*PLASTIC, HARDENING=KINEMATIC\n" : "*PLASTIC\n";
     for (const QString &l : yieldPoints(h))
         out += l + "\n";
-    return out;
-}
-
-QString freecadCard(const Analysis &a, const Specimen &s, QString *error)
-{
-    auto fail = [&](const QString &why) {
-        if (error)
-            *error = why;
-        return QString();
-    };
-    if (a.profile.mode == "flexure")
-        return fail("bending (flexural) properties have no place in FreeCAD's material card, "
-                    "whose values are uniaxial");
-
-    auto quote = [](QString v) { return "\"" + v.replace('"', '\'') + "\""; };
-    QStringList fields;
-    QStringList comments{"# Made by MatterSense " + applicationVersion() + " from " + source(a),
-                         "# " + conformityLine(a),
-                         "# Values as reported. A tensile test does not measure Poisson's "
-                         "ratio or density;",
-                         "# enter them in FreeCAD before a FEM analysis. Ultimate strain is "
-                         "left out: FreeCAD 1.1 gives it a pressure unit."};
-    if (a.profile.mode == "tension") {
-        if (const auto e = reported(a, "E"))
-            fields << "YoungsModulus: " + quote(e->first + " " + e->second);
-        if (const ProfileResult *y = initialYield(a))
-            if (const auto v = reported(a, y->id)) {
-                fields << "YieldStrength: " + quote(v->first + " " + v->second);
-                comments << "# YieldStrength is " + y->id + ".";
-            }
-        if (const auto rm = reported(a, "Rm"))
-            fields << "UltimateTensileStrength: " + quote(rm->first + " " + rm->second);
-    } else {
-        for (const ProfileResult &pr : a.profile.results)
-            if (pr.quantity == "max-stress" || pr.quantity == "peak-stress")
-                if (const auto v = reported(a, pr.id)) {
-                    fields << "CompressiveStrength: " + quote(v->first + " " + v->second);
-                    comments << "# CompressiveStrength is " + pr.id + ".";
-                    break;
-                }
-    }
-    if (fields.isEmpty())
-        return fail("no result the card can hold was determined");
-
-    const QString name = !s.material.isEmpty() ? s.material
-                         : !s.id.isEmpty()     ? s.id
-                                               : QStringLiteral("MatterSense material");
-    QString out = "---\n" + comments.join('\n') + "\n";
-    out += "General:\n";
-    out += "  UUID: \"" + QUuid::createUuid().toString(QUuid::WithoutBraces) + "\"\n";
-    out += "  Name: " + quote(name) + "\n";
-    out += "  Author: " + quote("MatterSense " + applicationVersion()) + "\n";
-    out += "  Description: " + quote("Measured; " + conformityLine(a)) + "\n";
-    out += "Models:\n";
-    out += "  LinearElastic:\n";
-    out += "    UUID: '7b561d1d-fb9b-44f6-9da9-56a4f74d7536'\n";
-    for (const QString &f : fields)
-        out += "    " + f + "\n";
     return out;
 }
 

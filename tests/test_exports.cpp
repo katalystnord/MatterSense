@@ -87,6 +87,29 @@ MS_CASE(the_hardening_curve_matches_the_closed_form)
     MS_CHECK(h.points.front().plasticStrain == 0.0);
 }
 
+// BAM's S355 strip: the extensometer came off at 3.9 % strain, long before
+// the maximum force. The curve ends where the strain does, and says so.
+MS_CASE(the_hardening_curve_ends_where_the_strain_was_last_measured)
+{
+    Session s;
+    s.profile = "iso-6892-1-2019";
+    MS_REQUIRE(s.openData(fixture("bam-s355/Zx2.csv")).isEmpty());
+    s.specimen.shape = Specimen::Shape::GivenArea;
+    s.specimen.area = 120.444e-6;
+    MS_REQUIRE(s.analyse());
+    const Hardening h = hardeningCurve(*s.analysis(), 20);
+    MS_CHECK(h.error.isEmpty());
+    MS_REQUIRE(h.points.size() == 20);
+    // By hand from the file's last strain, 3.904 %, counted from where the
+    // elastic line meets zero stress, about -0.06 % on the chart:
+    // ln(1.0396) = 0.0388, less 460 MPa / 198.9 GPa = 0.0023.
+    MS_NEAR(h.points.back().plasticStrain, 0.0365, 0.0004);
+    // Engineering stress there is 400 to 504 MPa (the maximum comes later).
+    MS_CHECK(h.points.back().trueStress > 400e6 * 1.039 && h.points.back().trueStress < 504e6 * 1.039);
+    MS_CHECK(h.notes.join(' ').contains("measured to 4.0 %"));
+    MS_CHECK(!h.notes.join(' ').contains("necking excluded"));
+}
+
 MS_CASE(a_yield_drop_is_kept_from_lowering_the_hardening_curve_and_said)
 {
     // The discontinuous fixture: ReH, a plateau with a planted lowest point,
@@ -124,9 +147,6 @@ MS_CASE(bending_has_no_hardening_curve_and_says_why)
     const Hardening h = hardeningCurve(*s.analysis());
     MS_CHECK(h.points.empty());
     MS_CHECK(h.error.contains("tension"));
-    QString err;
-    MS_CHECK(freecadCard(*s.analysis(), s.specimen, &err).isEmpty());
-    MS_CHECK(err.contains("bending"));
 }
 
 MS_CASE(yield_points_and_the_plastic_block_are_in_mpa)
@@ -137,36 +157,18 @@ MS_CASE(yield_points_and_the_plastic_block_are_in_mpa)
     MS_REQUIRE(y.size() == 20);
     MS_CHECK(y.front().startsWith("301.0") || y.front().startsWith("301.1"));
     MS_CHECK(y.front().endsWith(", 0"));
-    const QString inp = calculixPlastic(h, *s.analysis());
+    const QString inp = calculixPlastic(h);
     MS_CHECK(inp.contains("*PLASTIC\n"));
     MS_CHECK(!inp.contains("HARDENING=KINEMATIC"));
     MS_CHECK(inp.contains("** "));               // comments say where it came from
     MS_CHECK(inp.contains("ro-continuous.csv"));
-    MS_CHECK(calculixPlastic(h, *s.analysis(), true).contains("*PLASTIC, HARDENING=KINEMATIC"));
+    MS_CHECK(calculixPlastic(h, true).contains("*PLASTIC, HARDENING=KINEMATIC"));
     // Every data line of the block is "stress, strain".
     int data = 0;
     for (const QString &l : inp.split('\n'))
         if (!l.startsWith("*") && !l.trimmed().isEmpty())
             ++data;
     MS_CHECK(data == 20);
-}
-
-MS_CASE(the_freecad_card_holds_what_was_measured_and_nothing_else)
-{
-    const Session s = tension();
-    QString err;
-    const QString card = freecadCard(*s.analysis(), s.specimen, &err);
-    MS_REQUIRE(err.isEmpty());
-    MS_CHECK(card.startsWith("---\n"));
-    MS_CHECK(card.contains("Name: \"RO test steel\""));
-    MS_CHECK(card.contains("UUID: '7b561d1d-fb9b-44f6-9da9-56a4f74d7536'"));  // LinearElastic
-    MS_CHECK(card.contains("YoungsModulus: \"199.9 GPa\""));  // as reported
-    MS_CHECK(card.contains("YieldStrength: \"300 MPa\""));
-    MS_CHECK(card.contains("UltimateTensileStrength: \"500 MPa\""));
-    // Not measured by a tensile test: never written.
-    MS_CHECK(!card.contains("PoissonRatio:"));
-    MS_CHECK(!card.contains("Density:"));
-    MS_CHECK(card.contains("# Aligned with ISO 6892-1:2019, not to the standard"));
 }
 
 MS_CASE(the_curve_reads_back_in_vtk_with_its_arrays_and_results)

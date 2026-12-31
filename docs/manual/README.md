@@ -12,10 +12,11 @@ yet is listed under [What 0.3 does not do](#what-03-does-not-do).
 7. [The chart: regions, labels, notes, the modulus window](#the-chart-regions-labels-notes-the-modulus-window)
 8. [Figures and the report](#the-report)
 9. [Test records](#test-records)
-10. [Into other tools: spreadsheets, FreeCAD, CalculiX, VTK, PMD](#into-other-tools-spreadsheets-freecad-calculix-vtk-pmd)
-11. [Reference curves from PlotTracer](#reference-curves-from-plottracer)
-12. [Without a window: ms-analyze](#without-a-window-ms-analyze)
-13. [What 0.3 does not do](#what-03-does-not-do)
+10. [The material card](#the-material-card)
+11. [Into other tools: spreadsheets, FreeCAD, CalculiX, VTK, PMD](#into-other-tools-spreadsheets-freecad-calculix-vtk-pmd)
+12. [Reference curves from PlotTracer](#reference-curves-from-plottracer)
+13. [Without a window: ms-analyze](#without-a-window-ms-analyze)
+14. [What 0.4 does not do](#what-04-does-not-do)
 
 ## Installing
 
@@ -327,6 +328,63 @@ analyses it again and tells you, above the fields:
   adopts them silently: **Add them to the record's manifest** records
   them with their hashes, and changes nothing else.
 
+## The material card
+
+A material card holds what a simulation needs to know about a material. In
+MatterSense you can type it, take it from tests, or both. Choose **Material
+card** in the tree, or its button in the toolbar; no test is needed.
+
+![A card typed by hand](images/card-typed.png)
+
+**Type what you know.** Choose the unit first or after; the number stays as
+you typed it. Beside each value you can say where it came from: measured, a
+datasheet, a handbook or a note. What you leave empty is left out of the
+card. A value that cannot be, such as a Poisson's ratio of 0.6, is outlined
+and said at the top, and the card is saved once it is put right.
+
+**The line under the buttons** says what the card is ready for: "Ready for
+strength and vibration. Heat needs conductivity." It never stops you from
+saving.
+
+**Curves.** The plastic curve is a row for each point: true stress in MPa and
+true plastic strain, starting at strain 0. Type it, paste it from a
+spreadsheet, or use **Read from a file...** (two columns, or a CalculiX
+`*PLASTIC` block). Stiffness by temperature is typed the same way.
+
+**Take from this test...** lists what the open test measured, next to what is
+on the card now. Tick what you want. A value that is there already is left
+alone unless you tick it. Open another test and take from it too: one card can
+have its stiffness from a tensile test and its compressive strength from a
+compression test.
+
+![Choosing what to take from a test](images/card-take.png)
+
+- **Tension** gives stiffness, yield (ReL, or Rp0.2 when there is no yield
+  point), tensile strength, elongation and the plastic curve. The curve is
+  true stress against true plastic strain, from yield to the maximum force,
+  or to where the extensometer was taken off.
+- **Compression** gives stiffness and compressive strength.
+- **Bending** gives stiffness and bending strength. Put Poisson's ratio on the
+  card first: the shear part of the bending is then taken out of the stiffness
+  (ISO 178). For a fiber composite the stiffness belongs to that layup and
+  direction, and the card says so.
+
+**Density by weighing...** works out the density from two weighings, dry and
+hanging in water.
+
+**Save card...** writes these files beside each other:
+
+| File | For |
+|---|---|
+| `<name>.FCMat` | FreeCAD and GridForge. In FreeCAD, copy it into your user material folder. |
+| `<name>-material.inp` | CalculiX, PrePoMax and Abaqus: the whole material in mm, N and s. Written when the card has stiffness and Poisson's ratio. |
+| `<name>-plastic.inp` | The plastic curve, for GridForge and CalculiX. |
+| `<name>-yieldpoints.txt` | The plastic curve, for the Yield Points of FreeCAD's nonlinear material. |
+
+**Open card...** opens any FreeCAD material card. What MatterSense has no field
+for stays in the file when you save it. The full rules:
+[docs/specs/material-card-v1.md](../specs/material-card-v1.md).
+
 ## Into other tools: spreadsheets, FreeCAD, CalculiX, VTK, PMD
 
 Each export says inside itself where it came from and whether its values
@@ -356,23 +414,6 @@ files always keep a point and a comma, as their specification says, so
 every program reads every record alike. If the preferences file cannot be
 used (damaged, or from a newer MatterSense), the window says so and uses
 MatterSense's own until you choose again.
-
-**File > Export for FreeCAD and CalculiX...** writes three files:
-
-- `<name>.FCMat`, a FreeCAD material card with what the test measured:
-  Young's modulus, yield strength and tensile strength (tension), or
-  compressive strength (compression). A tensile test does not measure
-  Poisson's ratio or density, so they are not in the card: enter them in
-  FreeCAD before an FEM analysis. Copy the card into FreeCAD's user
-  material folder to use it.
-- `<name>-yieldpoints.txt`, the hardening curve for FreeCAD FEM's nonlinear
-  material: paste the lines into its Yield Points.
-- `<name>-plastic.inp`, the same curve as a CalculiX `*PLASTIC` block.
-
-The hardening curve is true stress against true plastic strain, from
-initial yield (ReL, or Rp0.2 when there is no yield point) at plastic
-strain 0 to the maximum force; necking is left out, and the stress never
-falls. It comes from tension tests only.
 
 **File > Export curve as VTK (.vtp)...** writes the analysed curve as a
 `.vtp` file for VTK tools: GridForge reads it to compare a simulation
@@ -412,6 +453,13 @@ ms-analyze --profile iso-604-2002 --width "10 mm" --thickness "4 mm" \
            --gauge-length "10 mm" --compliance machine.csv export.csv
 ```
 
+```bash
+ms-analyze --profile iso-6892-1-2019 --area "120.6 mm2" --card steel.FCMat --freecad s355 export.csv
+```
+
+writes a material card. `--card` is optional: that card's values stay, and the
+test adds the ones it does not have.
+
 `--curve-csv <file>`, `--freecad <name>`, `--vtp <file>` and
 `--pmd <file>` write the exports above; `--csv-decimal comma` with
 `--csv-separator semicolon` (or `tab`) writes the curve CSV, and the
@@ -423,14 +471,11 @@ with the option that supplies it.
 
 `ms-analyze --help` lists every option.
 
-## What 0.3 does not do
+## What 0.4 does not do
 
-- **Files only.** Running a machine arrives in 0.4; until then MatterSense
-  analyses what another program recorded.
-- **Exports for simulation from tension only.** The hardening curve and
-  the PMD file come from tensile tests; the FreeCAD card also takes a
-  compressive strength. Bending results are not exported as material
-  data, and no card holds Poisson's ratio or density (not measured).
+- **Files only.** MatterSense analyzes what another program recorded; it does
+  not run a machine yet.
+- **Rubber and foam laws** are not on the card yet.
 - **One test at a time.** Statistics over a series (mean, standard
   deviation, confidence interval, Weibull) are computed by the engine but
   not yet offered in the window.

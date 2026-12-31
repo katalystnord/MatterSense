@@ -39,6 +39,11 @@ oneTBB, https://github.com/uxlfoundation/oneTBB
   Apache-2.0 (licenses/Apache-2.0.txt)
   Windows: tbb12.dll
   macOS: libtbb*.dylib
+yaml-cpp, https://github.com/jbeder/yaml-cpp
+  Copyright (c) 2008-2015 Jesse Beder
+  MIT (licenses/MIT.txt)
+  Windows: yaml-cpp.dll
+  macOS: libyaml-cpp*.dylib
 Eigen, https://eigen.tuxfamily.org/ (compiled into the programs)
   Copyright (C) Gael Guennebaud, Benoit Jacob and others
   MPL-2.0 (licenses/MPL-2.0.txt); its source is at the address above.

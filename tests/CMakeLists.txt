@@ -315,6 +315,23 @@ target_compile_definitions(test_exports PRIVATE
     MS_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
 add_test(NAME exports_for_freecad_calculix_and_vtk COMMAND test_exports)
 
+# --- The material card (ms_core) ---------------------------------------------
+# NEGATIVE CHECKS, 2026-12-31. Broken one at a time in MaterialCard.cpp, each
+# red in the case named for it: density in the CalculiX file by a factor of a
+# thousand; Poisson's ratio allowed to 0.6; the shear correction halved; the
+# opened card's own comments dropped; an old plastic curve left beside a card
+# that has none; a value changed in only one of the two models that hold it;
+# the card's name replaced by a test's; mPa*s written as FreeCAD cannot read.
+# The last was found by freecad_and_calculix_take_every_unit_of_a_typed_card.
+# The window's cases were written with the window, not seen red first, except
+# the notice that stayed after its value was put right (seen on a picture).
+# exports: the curve that ends with the strain was red before the change.
+add_executable(test_material_card test_material_card.cpp)
+target_link_libraries(test_material_card PRIVATE ms_core)
+target_compile_definitions(test_material_card PRIVATE
+    MS_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+add_test(NAME a_material_card_is_typed_taken_from_tests_and_read_back COMMAND test_material_card)
+
 # --- Preferences: how exports are written, kept between sessions ------------
 add_executable(test_preferences test_preferences.cpp)
 target_link_libraries(test_preferences PRIVATE ms_core)
@@ -455,6 +472,14 @@ if(ms_have_freecad)
                      -DWORK=${CMAKE_BINARY_DIR}/freecad-check
                      -P ${CMAKE_CURRENT_SOURCE_DIR}/freecad/run_check.cmake)
     set_tests_properties(freecad_loads_the_card_and_calculix_runs_the_yield_points
+                         PROPERTIES TIMEOUT 900)
+    add_test(NAME freecad_and_calculix_take_every_unit_of_a_typed_card
+             COMMAND ${CMAKE_COMMAND}
+                     -DWRITER=$<TARGET_FILE:test_material_card>
+                     -DSCRIPT=${CMAKE_CURRENT_SOURCE_DIR}/freecad/check_card.py
+                     -DWORK=${CMAKE_BINARY_DIR}/freecad-card-check
+                     -P ${CMAKE_CURRENT_SOURCE_DIR}/freecad/run_card_check.cmake)
+    set_tests_properties(freecad_and_calculix_take_every_unit_of_a_typed_card
                          PROPERTIES TIMEOUT 900)
 else()
     message(STATUS "FreeCAD (flatpak org.freecad.FreeCAD) not found: the FreeCAD and "

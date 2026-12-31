@@ -2,6 +2,7 @@
 #include "core/Import.h"
 #include "core/Profile.h"
 #include "core/Exports.h"
+#include "core/MaterialCard.h"
 #include "core/Results.h"
 #include "core/Session.h"
 
@@ -105,7 +106,8 @@ int main(int argc, char *argv[])
     const QCommandLineOption complianceOpt("compliance", "A table of force against the machine's own displacement, taken out of the displacement (compression and bending).", "file");
     const QCommandLineOption jsonOpt("json", "Write results.json here (\"-\" for standard output).", "path");
     const QCommandLineOption csvOpt("csv", "Write results.csv here (\"-\" for standard output).", "path");
-    const QCommandLineOption freecadOpt("freecad", "Tension: write a FreeCAD material card <name>.FCMat, FEM yield points <name>-yieldpoints.txt and a CalculiX block <name>-plastic.inp (true stress against true plastic strain, yield to Rm).", "name");
+    const QCommandLineOption freecadOpt("freecad", "Write what the test measured as a material card: <name>.FCMat for FreeCAD and GridForge; from a tensile test also its plastic curve, <name>-yieldpoints.txt and <name>-plastic.inp (true stress against true plastic strain, yield to Rm); and, once the card has Poisson's ratio, the whole material for CalculiX, <name>-material.inp.", "name");
+    const QCommandLineOption cardOpt("card", "For --freecad: start from this material card. Its values stay; the test adds those it does not have.", "file");
     const QCommandLineOption recordOpt("record", "Save the test as a record in this new or empty folder.", "folder");
     const QCommandLineOption pmdOpt("pmd", "Tension: write the test as JSON-LD for Platform MaterialDigital (PMDco 3.1.2, TTO 3.0.0).", "path");
     const QCommandLineOption vtpOpt("vtp", "Write the analysed curve as VTK XML PolyData (.vtp), for VTK tools such as GridForge and PyVista.", "path");
@@ -114,7 +116,7 @@ int main(int argc, char *argv[])
     const QCommandLineOption csvDecOpt("csv-decimal", "For --csv and --curve-csv: point (the default) or comma for decimals. A comma needs --csv-separator semicolon or tab.", "mark");
     parser.addOptions({specimenOpt, profileOpt, listOpt, forceOpt, extOpt, forceUnitOpt, extUnitOpt, timeOpt, timeUnitOpt, areaOpt,
                        gaugeOpt, widthOpt, thicknessOpt, spanOpt, loadingSpanOpt, deflectionAtOpt,
-                       complianceOpt, jsonOpt, csvOpt, freecadOpt, vtpOpt, curveCsvOpt, csvSepOpt, csvDecOpt,
+                       complianceOpt, jsonOpt, csvOpt, freecadOpt, cardOpt, vtpOpt, curveCsvOpt, csvSepOpt, csvDecOpt,
                        pmdOpt, recordOpt});
     parser.process(app);
 
@@ -245,23 +247,26 @@ int main(int argc, char *argv[])
         return refuse("cannot write " + parser.value(jsonOpt));
     if (parser.isSet(csvOpt) && !writeFile(parser.value(csvOpt), ms::core::resultsCsv(doc, csvFormat).toUtf8()))
         return refuse("cannot write " + parser.value(csvOpt));
+    if (parser.isSet(cardOpt) && !parser.isSet(freecadOpt))
+        return refuse("give --freecad with --card: the name of the card to write");
     if (parser.isSet(freecadOpt)) {
-        const QString base = parser.value(freecadOpt);
-        QString error;
-        const QString card = ms::core::freecadCard(*session.analysis(), session.specimen, &error);
-        if (card.isEmpty())
-            return refuse("no FreeCAD card: " + error);
-        if (!writeFile(base + ".FCMat", card.toUtf8()))
-            return refuse("cannot write " + base + ".FCMat");
-        const ms::core::Hardening h = ms::core::hardeningCurve(*session.analysis());
-        if (h.error.isEmpty()) {
-            if (!writeFile(base + "-yieldpoints.txt", (ms::core::yieldPoints(h).join('\n') + '\n').toUtf8())
-                || !writeFile(base + "-plastic.inp",
-                              ms::core::calculixPlastic(h, *session.analysis()).toUtf8()))
-                return refuse("cannot write the yield points beside " + base + ".FCMat");
-        } else {
-            err() << "ms-analyze: card written; no hardening curve: " << h.error << "\n";
+        ms::core::MaterialCard card;
+        if (parser.isSet(cardOpt)) {
+            const ms::core::CardOrError given = ms::core::readCard(parser.value(cardOpt));
+            if (!given.card)
+                return refuse(given.error);
+            card = *given.card;
+            card.uuid.clear();  // written as a card of its own
         }
+        const auto taken = ms::core::takeFromTest(*session.analysis(), session.specimen, session.fixture,
+                                                  card.si("PoissonRatio"));
+        ms::core::putOnCard(card, taken, ms::core::wouldReplace(card, taken));
+        const ms::core::CardFiles files = ms::core::saveCard(card, parser.value(freecadOpt));
+        if (!files.error.isEmpty())
+            return refuse(files.error);
+        if (card.plastic.points.empty() && session.mode() == "tension")
+            err() << "ms-analyze: card written; no hardening curve: "
+                  << ms::core::hardeningCurve(*session.analysis()).error << "\n";
     }
     if (parser.isSet(recordOpt))
         if (const QString e = session.saveRecord(parser.value(recordOpt)); !e.isEmpty())

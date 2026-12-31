@@ -30,6 +30,8 @@ class vtkContextView;
 
 namespace ms::gui {
 
+class CardView;
+
 // The analysis window: choose a procedure, open a machine export, say which
 // columns are force and displacement, enter the specimen and fixture, read
 // the results, export a report, save a record. Tension, compression and
@@ -68,12 +70,21 @@ public slots:
     void saveRecord();
     void exportReport();
     void exportChart();
-    void exportFreecad();
+    // The material card, with or without a test.
+    void showCard();
+    void newCard();
+    void openCard();
+    bool saveCard();
+    void takeFromTest();
+    void weighDensity();
     void exportVtp();
     void exportCurveCsv();
     void showOptions();
     void addReference();
     void exportPmd();
+
+protected:
+    void closeEvent(QCloseEvent *event) override;
 
 private:
     void buildActions();
@@ -114,6 +125,11 @@ private:
     void showWindowFields();
     void readWindowFields();
     QByteArray chartSvg(QString *error = nullptr) const;
+    void showCardRow();      // the card's row in the tree
+    void cardEdited();
+    bool mayLeaveCard();     // asks when the card has edits not saved
+    void readCurveFile();
+    void showNext();         // the one next step, or what the card is ready for
 
     ms::core::Session m_session;
     bool m_updating = false;
@@ -161,6 +177,12 @@ private:
     QTreeWidget *m_tree = nullptr;
     QTreeWidgetItem *m_procedureRow = nullptr, *m_dataRow = nullptr, *m_specimenRow = nullptr;
     QTreeWidgetItem *m_referencesRow = nullptr, *m_notesRow = nullptr, *m_resultsRow = nullptr;
+    QTreeWidgetItem *m_cardRow = nullptr;
+    QStackedWidget *m_center = nullptr;   // the chart, or the card
+    CardView *m_cardView = nullptr;
+    QString m_cardPath;                   // the file it was opened from or saved to
+    bool m_cardUnsaved = false;
+    QString m_cardProblem;                // why it was not saved, while that is so
     QStackedWidget *m_pages = nullptr;
     QScrollArea *m_properties = nullptr;
     QLabel *m_procedureSays = nullptr, *m_resultSays = nullptr;
@@ -177,7 +199,7 @@ private:
 
     QAction *m_wholeCurve = nullptr, *m_zoomToWindow = nullptr;
     QAction *m_saveRecord = nullptr, *m_exportReport = nullptr, *m_exportChart = nullptr;
-    QAction *m_exportFreecad = nullptr, *m_exportVtp = nullptr, *m_exportCurveCsv = nullptr;
+    QAction *m_saveCard = nullptr, *m_takeFromTest = nullptr, *m_exportVtp = nullptr, *m_exportCurveCsv = nullptr;
     QAction *m_addReference = nullptr, *m_clearReferences = nullptr, *m_exportPmd = nullptr;
 
     // How exports are written (File > Options), kept between sessions. A

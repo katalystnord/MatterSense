@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(MatterSense VERSION 0.3.2 LANGUAGES C CXX)
+project(MatterSense VERSION 0.4.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -27,6 +27,8 @@ if(MS_SANITIZE)
 endif()
 
 find_package(Eigen3 3.4 REQUIRED NO_MODULE)
+# FreeCAD's material cards are YAML
+find_package(yaml-cpp REQUIRED)
 # Svg: drawing the exported chart into PDF reports as vectors, and into PNG.
 find_package(Qt6 REQUIRED COMPONENTS Core Widgets OpenGLWidgets Svg Test)
 

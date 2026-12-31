@@ -1,5 +1,7 @@
 #include "gui/MainWindow.h"
 
+#include "gui/CardView.h"
+
 #include "core/ApplicationInfo.h"
 #include "core/Record.h"
 #include "core/Report.h"
@@ -12,6 +14,9 @@
 #include <QApplication>
 #include <QBuffer>
 #include <QComboBox>
+#include <QRegularExpression>
+#include <QUuid>
+#include <QCloseEvent>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QDockWidget>
@@ -257,8 +262,6 @@ void MainWindow::buildActions()
     m_exportChart = file->addAction(icon("pqCaptureScreenshot"), tr("Export &chart..."), this,
                                     &MainWindow::exportChart);
     m_exportChart->setToolTip(tr("Write the chart as SVG, PDF or PNG"));
-    m_exportFreecad = file->addAction(tr("Export for &FreeCAD and CalculiX..."), this,
-                                      &MainWindow::exportFreecad);
     m_exportVtp = file->addAction(tr("Export curve as &VTK (.vtp)..."), this, &MainWindow::exportVtp);
     m_exportCurveCsv = file->addAction(tr("Export c&urve as CSV..."), this, &MainWindow::exportCurveCsv);
     m_exportPmd = file->addAction(tr("Export for Platform &MaterialDigital (JSON-LD)..."), this,
@@ -277,6 +280,19 @@ void MainWindow::buildActions()
     options->setMenuRole(QAction::PreferencesRole);
     file->addSeparator();
     file->addAction(tr("&Quit"), QKeySequence::Quit, qApp, &QApplication::quit);
+
+    QMenu *cardMenu = menuBar()->addMenu(tr("&Card"));
+    QAction *showCardAct = cardMenu->addAction(icon("msCard"), tr("&Show the material card"), this,
+                                               &MainWindow::showCard);
+    showCardAct->setIconText(tr("Material card"));
+    showCardAct->setToolTip(tr("The material card: type what you know, or take it from a test"));
+    cardMenu->addAction(tr("&New material card"), this, &MainWindow::newCard);
+    cardMenu->addAction(tr("&Open material card..."), this, &MainWindow::openCard);
+    m_takeFromTest = cardMenu->addAction(tr("&Take from this test..."), this, &MainWindow::takeFromTest);
+    cardMenu->addAction(tr("&Density by weighing..."), this, &MainWindow::weighDensity);
+    cardMenu->addSeparator();
+    m_saveCard = cardMenu->addAction(tr("Sa&ve material card..."), this, &MainWindow::saveCard);
+    m_saveCard->setToolTip(tr("Write the card for FreeCAD, GridForge and CalculiX"));
 
     QMenu *view = menuBar()->addMenu(tr("&View"));
     m_wholeCurve = view->addAction(icon("pqResetCamera"), tr("Show the &whole curve"), this,
@@ -302,6 +318,7 @@ void MainWindow::buildActions()
     const std::pair<const char *, std::vector<QAction *>> bars[] = {
         {"Test", {openDataAct, openRecordAct, m_saveRecord}},
         {"Export", {m_exportReport, m_exportChart}},
+        {"Card", {showCardAct}},
         {"Chart", {m_wholeCurve, m_zoomToWindow, m_addReference}}};
     for (const auto &[title, actions] : bars) {
         QToolBar *bar = addToolBar(tr(title));
@@ -588,6 +605,8 @@ void MainWindow::buildDocks()
     m_referencesRow = row(tr("Reference curves"));
     m_notesRow = row(tr("Notes on the curve"));
     m_resultsRow = row(tr("Results"));
+    m_cardRow = row(tr("Material card"));
+    m_cardRow->setExpanded(false);
     // A click opens the row's properties even when it is the current row
     // already (its panel may have been covered since).
     connect(m_tree, &QTreeWidget::itemClicked, this, [this](QTreeWidgetItem *i) { openRow(i); });
@@ -677,7 +696,8 @@ QWidget *MainWindow::buildCenter()
     v->addWidget(notice);
 
     m_emptyState = wrapped(tr("No analysis yet. The stress-strain curve and the results "
-                              "appear here once the steps on the left are done."),
+                              "appear here once the steps on the left are done.\n\n"
+                              "No test? Choose Material card on the left and type what you know."),
                            "emptyState");
     m_emptyState->setAlignment(Qt::AlignCenter);
     QFont big = m_emptyState->font();
@@ -739,11 +759,29 @@ QWidget *MainWindow::buildCenter()
         refresh();
     });
     wr->addWidget(m_windowReset);
-    v->addWidget(m_windowRow);
-    v->addWidget(m_chart, 1);
+    auto *chart = new QWidget;
+    auto *cv = new QVBoxLayout(chart);
+    cv->setContentsMargins(0, 0, 0, 0);
+    cv->setSpacing(4);
+    cv->addWidget(m_windowRow);
+    cv->addWidget(m_chart, 1);
+    m_center = new QStackedWidget;
+    m_center->setObjectName(QStringLiteral("center"));
+    m_center->addWidget(chart);
+    v->addWidget(m_center, 1);
     // In the middle of the chart's own place, until there is a curve there.
     auto *over = new QHBoxLayout(m_chart);
     over->addWidget(m_emptyState, 0, Qt::AlignCenter);
+
+    m_cardView = new CardView;
+    m_center->addWidget(m_cardView);
+    connect(m_cardView, &CardView::edited, this, &MainWindow::cardEdited);
+    connect(m_cardView, &CardView::newWanted, this, &MainWindow::newCard);
+    connect(m_cardView, &CardView::openWanted, this, &MainWindow::openCard);
+    connect(m_cardView, &CardView::saveWanted, this, &MainWindow::saveCard);
+    connect(m_cardView, &CardView::takeWanted, this, &MainWindow::takeFromTest);
+    connect(m_cardView, &CardView::weighWanted, this, &MainWindow::weighDensity);
+    connect(m_cardView, &CardView::curveFileWanted, this, &MainWindow::readCurveFile);
     return w;
 }
 
@@ -993,6 +1031,7 @@ void MainWindow::showTree()
         openRow(next);
     }
     m_followed = next;
+    showCardRow();
     showResult();
 }
 
@@ -1008,6 +1047,13 @@ void MainWindow::openRow(QTreeWidgetItem *row)
     else
         m_pages->setCurrentIndex(ResultPage);
     m_properties->verticalScrollBar()->setValue(0);
+    if (top == m_cardRow) {
+        m_center->setCurrentWidget(m_cardView);
+        m_cardView->showGroup(row == top ? QString() : row->text(0));
+    } else {
+        m_center->setCurrentIndex(0);
+    }
+    showNext();
     if (top == m_notesRow) {
         m_notesDock->show();
         m_notesDock->raise();
@@ -1028,7 +1074,12 @@ void MainWindow::showResult()
     const QTreeWidgetItem *row = m_tree->currentItem();
     const QTreeWidgetItem *top = row && row->parent() ? row->parent() : row;
     const auto &a = m_session.analysis();
-    if (top == m_notesRow) {
+    if (top == m_cardRow) {
+        m_resultSays->setText(tr("Type any value in the unit you have it in. What is left empty is left out of the "
+                                 "card.\n\nSaving writes <name>.FCMat for FreeCAD and GridForge. With stiffness and "
+                                 "Poisson's ratio it also writes <name>-material.inp for CalculiX, PrePoMax and "
+                                 "Abaqus, in mm, N and s; with a plastic curve, that curve for each of them."));
+    } else if (top == m_notesRow) {
         m_resultSays->setText(a ? tr("Add notes in the panel under the chart: one at a strain, or over a "
                                      "span of strain.")
                                 : tr("Notes can be added once the test is analysed."));
@@ -1282,7 +1333,6 @@ void MainWindow::refresh()
 {
     m_session.analyse();
     const ms::core::Step step = m_session.next();
-    m_next->say(step.ready ? step.text : tr("Next: %1").arg(step.text));
 
     // The one field the next step is about is outlined.
     const std::map<QString, QWidget *> fields{
@@ -1305,7 +1355,6 @@ void MainWindow::refresh()
     m_saveRecord->setEnabled(m_session.analysis().has_value());
     m_exportReport->setEnabled(m_session.analysis().has_value());
     m_exportChart->setEnabled(m_session.analysis().has_value());
-    m_exportFreecad->setEnabled(m_session.analysis().has_value());
     m_exportVtp->setEnabled(m_session.analysis().has_value());
     m_exportCurveCsv->setEnabled(m_session.analysis().has_value());
     m_exportPmd->setEnabled(m_session.analysis().has_value());
@@ -1322,6 +1371,7 @@ void MainWindow::refresh()
         m_resultsDock->raise();
     m_hadAnalysis = m_session.analysis().has_value();
     showTree();
+    showNext();
 }
 
 // --- The outcome --------------------------------------------------------------
@@ -1756,6 +1806,7 @@ void MainWindow::openData()
     m_messagesDock->raise();
     m_hadAnalysis = false;  // another test: its results come to the front
     m_followed = nullptr;   // and Properties go where its next step is
+    m_center->setCurrentIndex(0);
     m_problem.clear();
     say(tr("Opened %1").arg(QFileInfo(path).fileName()), Tone::Normal);  // not over the next step
     showSession();
@@ -1776,6 +1827,7 @@ void MainWindow::openRecord()
     m_messagesDock->raise();
     m_hadAnalysis = false;
     m_followed = nullptr;   // and Properties go where its next step is
+    m_center->setCurrentIndex(0);
     m_problem.clear();
     say(tr("Opened the record %1").arg(QFileInfo(m_session.recordDir()).fileName()), Tone::Normal);  // not over the next step
     showSession();
@@ -1883,52 +1935,281 @@ void MainWindow::exportChart()
     say(tr("Chart written to %1").arg(path), Tone::Done);
 }
 
-void MainWindow::exportFreecad()
+// --- The material card --------------------------------------------------------------
+
+void MainWindow::showCard()
+{
+    m_tree->setCurrentItem(m_cardRow);
+    openRow(m_cardRow);
+}
+
+void MainWindow::showNext()
+{
+    const ms::core::Step step = m_session.next();
+    if (m_center->currentWidget() == m_cardView)
+        m_next->say(m_cardView->isEmpty()
+                        ? tr("Type what you know about the material, or take it from a test. Nothing is required.")
+                        : ms::core::cardReadiness(m_cardView->card()));
+    else
+        m_next->say(step.ready ? step.text : tr("Next: %1").arg(step.text));
+}
+
+void MainWindow::cardEdited()
+{
+    m_cardUnsaved = !m_cardView->isEmpty();
+    // What kept the card from being saved is put right: no longer said.
+    if (!m_cardProblem.isEmpty() && m_cardView->problem().isEmpty()) {
+        if (m_problem == m_cardProblem)
+            m_problem.clear();
+        m_cardProblem.clear();
+        showNotices();
+    }
+    showCardRow();
+    showNext();
+}
+
+void MainWindow::showCardRow()
+{
+    static const QIcon card = icon("msCard"), value = icon("pqPointData");
+    static const QIcon none(value.pixmap(QSize(20, 20), 1.0, QIcon::Disabled));
+    const bool empty = m_cardView->isEmpty(), tested = m_session.analysis().has_value();
+    const QString name = m_cardView->card().name();
+    m_cardRow->setIcon(0, empty ? card : marked(card, toneColor(m_cardUnsaved ? Tone::Warning : Tone::Done)));
+    m_cardRow->setText(1, empty ? QString() : name.isEmpty() ? tr("no name yet") : name);
+    m_cardRow->setToolTip(0, empty           ? tr("Make a material card, by hand or from a test")
+                             : m_cardUnsaved ? tr("Not saved since the last change")
+                                             : tr("Saved in %1").arg(m_cardPath));
+    std::vector<Row> rows;
+    for (const auto &[group, n] : m_cardView->groups())
+        rows.push_back({group, n == 0 ? QString() : n == 1 ? tr("1 value") : tr("%1 values").arg(n), {}, n ? value : none});
+    setRows(m_cardRow, rows);
+    m_cardView->setCanTake(tested, tested ? tr("Fill in what this test measured")
+                                          : tr("Open a test first: %1").arg(m_session.next().text));
+    m_takeFromTest->setEnabled(tested);
+    m_saveCard->setEnabled(!empty || tested);
+}
+
+bool MainWindow::mayLeaveCard()
+{
+    if (!m_cardUnsaved)
+        return true;
+    const auto answer = QMessageBox::question(
+        this, tr("Material card"), tr("The material card has changes that are not saved. Save them?"),
+        QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, QMessageBox::Save);
+    return answer == QMessageBox::Discard || (answer == QMessageBox::Save && saveCard());
+}
+
+void MainWindow::closeEvent(QCloseEvent *event)
+{
+    if (mayLeaveCard())
+        event->accept();
+    else
+        event->ignore();
+}
+
+void MainWindow::newCard()
+{
+    if (!mayLeaveCard())
+        return;
+    m_cardPath.clear();
+    m_cardView->setCard({});
+    m_cardUnsaved = false;
+    showCardRow();
+    showCard();
+}
+
+void MainWindow::openCard()
+{
+    if (!mayLeaveCard())
+        return;
+    const QString path = chooseFile(false, tr("Open a material card"), tr("FreeCAD material cards (*.FCMat)"), {});
+    if (path.isEmpty())
+        return;
+    const ms::core::CardOrError r = ms::core::readCard(path);
+    if (!r.card) {
+        say(r.error, Tone::Problem);
+        return;
+    }
+    m_cardView->setCard(*r.card);
+    m_cardPath = path;
+    m_cardUnsaved = false;
+    showCardRow();
+    showCard();
+    say(tr("Opened %1").arg(QFileInfo(path).fileName()), Tone::Done);
+}
+
+bool MainWindow::saveCard()
+{
+    // With nothing on the card yet, a test fills it: one step from an
+    // analysed test to its card.
+    ms::core::MaterialCard card = m_cardView->card();
+    if (m_cardView->isEmpty() && m_session.analysis())
+        ms::core::putOnCard(card, ms::core::takeFromTest(*m_session.analysis(), m_session.specimen,
+                                                         m_session.fixture, std::nullopt));
+    if (const QString why = m_cardView->problem(); !why.isEmpty()) {
+        say(tr("The card was not saved: %1.").arg(why), Tone::Problem);
+        m_cardProblem = m_problem;
+        showCard();
+        return false;
+    }
+    QString suggested = card.name().isEmpty() ? QStringLiteral("material") : card.name();
+    suggested.replace(QRegularExpression(R"([/\\:*?"<>|\n]+)"), "-");
+    QString path = chooseFile(true, tr("Save the material card"), tr("FreeCAD material card (*.FCMat)"),
+                              m_cardPath.isEmpty() ? suggested + ".FCMat" : m_cardPath);
+    if (path.isEmpty())
+        return false;
+    if (path.endsWith(".FCMat", Qt::CaseInsensitive))
+        path.chop(6);
+    // Saved under another name it is another card, and FreeCAD tells cards
+    // apart by their id.
+    const QString file = path + ".FCMat";
+    if (card.uuid.isEmpty() || (!m_cardPath.isEmpty() && QFileInfo(file) != QFileInfo(m_cardPath)))
+        card.uuid = QUuid::createUuid().toString(QUuid::WithoutBraces);
+    const ms::core::CardFiles files = ms::core::saveCard(card, path);
+    if (!files.error.isEmpty()) {
+        say(tr("The card was not saved: %1.").arg(files.error), Tone::Problem);
+        return false;
+    }
+    // The file is now what the card stands on; what was typed stays as typed.
+    if (QFile f(file); f.open(QIODevice::ReadOnly))
+        card.original = f.readAll();
+    m_cardView->setCard(card);
+    m_cardPath = file;
+    m_cardUnsaved = false;
+    showCardRow();
+    showNext();
+    say(tr("Card written in %1: %2").arg(QFileInfo(path).absolutePath(), files.written.join(", ")), Tone::Done);
+    return true;
+}
+
+void MainWindow::takeFromTest()
 {
     const auto &a = m_session.analysis();
     if (!a)
         return;
-    // Bending and the rest are refused with the reason, on screen.
-    QString error;
-    const QString card = ms::core::freecadCard(*a, m_session.specimen, &error);
-    const ms::core::Hardening h = ms::core::hardeningCurve(*a);
-    if (card.isEmpty()) {
-        say(tr("Nothing to export for FreeCAD: %1.").arg(error), Tone::Problem);
-        return;
+    ms::core::MaterialCard card = m_cardView->card();
+    const ms::core::TakenFromTest taken =
+        ms::core::takeFromTest(*a, m_session.specimen, m_session.fixture, card.si("PoissonRatio"));
+    const QStringList replaced = ms::core::wouldReplace(card, taken);
+    const QString curve = QStringLiteral("PlasticCurve");
+
+    QDialog dlg(this);
+    dlg.setWindowTitle(tr("Take from this test"));
+    auto *v = new QVBoxLayout(&dlg);
+    v->addWidget(new QLabel(tr("Choose what goes on the material card. A value that is there already is only "
+                               "replaced if you tick it.")));
+    auto *list = new QTreeWidget;
+    list->setRootIsDecorated(false);
+    list->setHeaderLabels({tr("Property"), tr("From this test"), tr("On the card now"), tr("How")});
+    v->addWidget(list, 1);
+    const auto add = [&](const QString &key, const QString &label, const QString &value, const QString &now,
+                         const QString &how) {
+        auto *i = new QTreeWidgetItem(list, {label, value, now, how});
+        i->setData(0, Qt::UserRole, key);
+        i->setCheckState(0, replaced.contains(key) ? Qt::Unchecked : Qt::Checked);
+        i->setToolTip(3, how);
+    };
+    for (const ms::core::CardProperty &p : ms::core::cardProperties()) {
+        const auto it = taken.values.find(p.key);
+        if (it == taken.values.end() || p.text)
+            continue;
+        const auto now = card.values.find(p.key);
+        add(p.key, p.label, it->second.value + " " + it->second.unit,
+            now == card.values.end() ? QString() : now->second.value + " " + now->second.unit, it->second.source.text);
     }
-    const QString base = m_session.specimen.material.isEmpty()
-                             ? (m_session.specimen.id.isEmpty() ? QStringLiteral("material")
-                                                                : m_session.specimen.id)
-                             : m_session.specimen.material;
-    QString path = chooseFile(true, tr("Export for FreeCAD and CalculiX"),
-                              tr("FreeCAD material card (*.FCMat)"), base + ".FCMat");
+    if (!taken.plastic.points.empty())
+        add(curve, tr("Plastic curve"), tr("%1 points").arg(taken.plastic.points.size()),
+            card.plastic.points.empty() ? QString() : tr("%1 points").arg(card.plastic.points.size()),
+            taken.plasticSource.text);
+    for (int c = 0; c < 3; ++c)
+        list->resizeColumnToContents(c);
+    auto *box = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
+    connect(box, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
+    connect(box, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
+    v->addWidget(box);
+    applyLook(&dlg);
+    dlg.resize(820, 340);
+    if (dlg.exec() != QDialog::Accepted)
+        return;
+    QStringList keep;
+    int took = 0;
+    for (int i = 0; i < list->topLevelItemCount(); ++i) {
+        if (list->topLevelItem(i)->checkState(0) == Qt::Checked)
+            ++took;
+        else
+            keep << list->topLevelItem(i)->data(0, Qt::UserRole).toString();
+    }
+    if (took == 0)
+        return;
+    ms::core::putOnCard(card, taken, keep);
+    m_cardView->setCard(card);
+    showCard();
+    say(took == 1 ? tr("1 value taken from this test") : tr("%1 values taken from this test").arg(took), Tone::Done);
+}
+
+void MainWindow::weighDensity()
+{
+    QDialog dlg(this);
+    dlg.setWindowTitle(tr("Density by weighing"));
+    auto *form = new QFormLayout(&dlg);
+    auto *how = wrapped(tr("Weigh the piece dry, then hanging in water on a thin thread, with no air bubbles on "
+                           "it. It must not soak up water or float."), "weighHow");
+    form->addRow(how);
+    auto *air = new QLineEdit, *water = new QLineEdit, *temperature = new QLineEdit(QStringLiteral("20"));
+    form->addRow(tr("In air (g)"), air);
+    form->addRow(tr("In water (g)"), water);
+    form->addRow(tr("Water temperature (°C)"), temperature);
+    auto *result = new QLabel(tr("-"));
+    result->setObjectName(QStringLiteral("weighResult"));
+    form->addRow(tr("Density"), result);
+    auto *box = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
+    connect(box, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
+    connect(box, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
+    form->addRow(box);
+    std::optional<double> density;
+    const auto work = [&] {
+        const auto a = parsed(air, 1e-3), w = parsed(water, 1e-3), t = parsed(temperature, 1);
+        density = a && w && t ? ms::core::densityByWeighing(*a, *w, *t) : std::nullopt;
+        result->setText(density                 ? QString::number(*density * 1e-3, 'f', 3) + " g/cm^3"
+                        : a && w && !(*w < *a)  ? tr("It must weigh less in water than in air")
+                        : t && (*t < 0 || *t > 40) ? tr("Use water between 0 and 40 °C")
+                                                : tr("-"));
+        box->button(QDialogButtonBox::Ok)->setEnabled(density.has_value());
+    };
+    for (QLineEdit *e : {air, water, temperature})
+        connect(e, &QLineEdit::textChanged, &dlg, work);
+    work();
+    applyLook(&dlg);
+    dlg.setMinimumWidth(420);
+    if (dlg.exec() != QDialog::Accepted || !density)
+        return;
+    ms::core::MaterialCard card = m_cardView->card();
+    ms::core::setCardValue(card, "Density", QString::number(*density * 1e-3, 'f', 3), "g/cm^3",
+                           {"measured", tr("weighed %1 g in air, %2 g in water at %3 °C")
+                                            .arg(air->text().trimmed(), water->text().trimmed(),
+                                                 temperature->text().trimmed())});
+    m_cardView->setCard(card);
+    showCard();
+}
+
+void MainWindow::readCurveFile()
+{
+    const QString path = chooseFile(false, tr("Read a plastic curve"),
+                                    tr("Curves (*.inp *.csv *.txt *.tsv *.dat);;All files (*)"), {});
     if (path.isEmpty())
         return;
-    if (path.endsWith(".FCMat", Qt::CaseInsensitive))
-        path.chop(6);
-    QStringList written, problems;
-    auto write = [&](const QString &p, const QByteArray &bytes) {
-        QFile f(p);
-        if (f.open(QIODevice::WriteOnly | QIODevice::Truncate) && f.write(bytes) == bytes.size())
-            written << QFileInfo(p).fileName();
-        else
-            problems << tr("cannot write %1").arg(p);
-    };
-    write(path + ".FCMat", card.toUtf8());
-    if (h.error.isEmpty()) {
-        write(path + "-yieldpoints.txt", (ms::core::yieldPoints(h).join('\n') + '\n').toUtf8());
-        write(path + "-plastic.inp", ms::core::calculixPlastic(h, *a).toUtf8());
-    } else {
-        problems << tr("no hardening curve: %1").arg(h.error);
-    }
-    if (!problems.isEmpty()) {
-        say(tr("Written: %1. Not written: %2.")
-                               .arg(written.isEmpty() ? tr("nothing") : written.join(", "),
-                                    problems.join("; ")), Tone::Problem);
+    QFile f(path);
+    const ms::core::Hardening h = f.open(QIODevice::ReadOnly) ? ms::core::parsePlastic(QString::fromUtf8(f.readAll()))
+                                                              : ms::core::Hardening{{}, {}, {}, tr("cannot open it")};
+    if (!h.error.isEmpty()) {
+        say(tr("No curve was read from %1: %2.").arg(QFileInfo(path).fileName(), h.error), Tone::Problem);
         return;
     }
-    say(tr("Written for FreeCAD and CalculiX, in %1: %2")
-            .arg(QFileInfo(path).absolutePath(), written.join(", ")), Tone::Done);
+    ms::core::MaterialCard card = m_cardView->card();
+    card.plastic = h;
+    card.plasticSource = {"note", tr("from %1").arg(QFileInfo(path).fileName())};
+    m_cardView->setCard(card);
+    say(tr("%1 points read from %2").arg(h.points.size()).arg(QFileInfo(path).fileName()), Tone::Done);
 }
 
 void MainWindow::exportVtp()

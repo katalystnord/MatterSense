@@ -33,6 +33,7 @@ add_library(ms_core STATIC
     core/Preferences.cpp
     core/ApplicationInfo.cpp
     core/Import.cpp
+    core/MaterialCard.cpp
     core/Profile.cpp
     core/Record.cpp
     core/References.cpp
@@ -42,7 +43,7 @@ add_library(ms_core STATIC
     core/Specimen.cpp
 )
 target_include_directories(ms_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(ms_core PUBLIC ms_analysis Qt6::Core)
+target_link_libraries(ms_core PUBLIC ms_analysis Qt6::Core PRIVATE yaml-cpp::yaml-cpp)
 
 # The build identity written into every results file. Taken at configure
 # time (tools/run-tests.sh and the hook configure on every run).
@@ -71,6 +72,7 @@ qt_add_resources(ms_core "shipped_profiles"
 # --- ms_gui: the application window -----------------------------------------
 add_library(ms_gui STATIC
     gui/AnnotatedChart.cpp
+    gui/CardView.cpp
     gui/ChartExport.cpp
     gui/Look.cpp
     gui/MainWindow.cpp

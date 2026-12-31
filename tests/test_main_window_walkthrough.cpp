@@ -464,7 +464,7 @@ private slots:
         QVERIFY2(window.windowTitle().contains(QStringLiteral("MatterSense")),
                  qPrintable(window.windowTitle()));
         QVERIFY2(window.windowTitle().contains(
-                     QStringLiteral("open universal testing software")),
+                     QStringLiteral("from testing to material card")),
                  qPrintable(window.windowTitle()));
     }
 
@@ -1128,7 +1128,7 @@ private slots:
         followToAnalysis(w);
         if (QTest::currentTestFailed())
             return;
-        QAction *fc = menuItem(&w, "File", "Export for FreeCAD and CalculiX...");
+        QAction *fc = menuItem(&w, "Card", "Save material card...");
         QVERIFY(fc && fc->isEnabled());
         answerFileDialog(tmp.path() + "/steel.FCMat");
         fc->trigger();
@@ -1159,6 +1159,139 @@ private slots:
         answerFileDialog(tmp.path() + "/ro.jsonld");
         pmd->trigger();
         QVERIFY(bytesOf(tmp.path() + "/ro.jsonld").contains("https://w3id.org/pmd/tto/"));
+    }
+
+    // Role 1 (2026-12-31): a card typed by hand, with no test. What cannot be
+    // is said and outlined and keeps the card from being saved; the line
+    // under the buttons says what the card is ready for; the saved card
+    // opens again with its units, sources and curve.
+    void type_a_material_card_with_no_test()
+    {
+        QTemporaryDir tmp;
+        ms::gui::MainWindow w;
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        QVERIFY(said(&w, "No test? Choose Material card on the left"));
+        QVERIFY(openItem(&w, "Material card"));
+        QVERIFY2(said(&w, "Strength needs stiffness and Poisson's ratio."), "no line says what is needed");
+        QVERIFY(!button(&w, "Take from this test...")->isEnabled());
+
+        type(labelled<QLineEdit>(&w, "Name"), "S355 plate");
+        auto *stiffness = labelled<QLineEdit>(&w, "Stiffness (E-modulus)");
+        QVERIFY(stiffness);
+        type(stiffness, "210");
+        type(labelled<QLineEdit>(&w, "Density"), "7.85");
+        chooseItem(w.findChild<QComboBox *>("cardDensityUnit"), "g/cm^3");
+        chooseItem(w.findChild<QComboBox *>("cardDensityKind"), "Datasheet");
+        type(w.findChild<QLineEdit *>("cardDensityFrom"), "mill certificate");
+        QVERIFY(said(&w, "Strength needs Poisson's ratio."));
+
+        auto *poisson = labelled<QLineEdit>(&w, "Poisson's ratio");
+        type(poisson, "0.6");
+        QTest::keyClick(poisson, Qt::Key_Return);
+        QVERIFY2(said(&w, "Poisson's ratio must be below 0.5"), "nothing says the value cannot be");
+        QVERIFY(poisson->property("wanted").toBool());
+        shot(&w, "card-problem");
+        button(&w, "Save card...")->click();              // no dialog opens: it is refused in words
+        QVERIFY(said(&w, "The card was not saved: Poisson's ratio must be below 0.5"));
+        type(poisson, "0,3");
+        QTest::keyClick(poisson, Qt::Key_Return);
+        QVERIFY(!poisson->property("wanted").toBool());
+        bool still = false;
+        for (QLabel *l : w.findChildren<QLabel *>())
+            still = still || (l->isVisible() && l->text().contains("was not saved"));
+        QVERIFY2(!still, "still says the card was not saved, after the value was put right");
+        QVERIFY(said(&w, "Ready for strength and vibration."));
+
+        auto *curve = labelled<QPlainTextEdit>(&w, "Plastic curve");
+        QVERIFY(curve);
+        QVERIFY(openItem(&w, "Material card"));
+        curve->setPlainText("355\t0\n510\t0.15");         // pasted from a spreadsheet
+        QVERIFY(said(&w, "permanent bending"));
+
+
+        answerFileDialog(tmp.path() + "/s355.FCMat");
+        button(&w, "Save card...")->click();
+        const QString inp = QString::fromUtf8(bytesOf(tmp.path() + "/s355-material.inp"));
+        QVERIFY2(inp.contains("*ELASTIC\n210000, 0.3\n*DENSITY\n7.85e-09\n*PLASTIC\n355, 0\n510, 0.15\n"),
+                 qPrintable(inp));
+        QVERIFY(said(&w, "Card written in"));
+
+        ms::gui::MainWindow next;
+        next.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&next));
+        QVERIFY(openItem(&next, "Material card"));
+        answerFileDialog(tmp.path() + "/s355.FCMat");
+        button(&next, "Open card...")->click();
+        QCOMPARE(labelled<QLineEdit>(&next, "Density")->text(), QStringLiteral("7.85"));
+        QCOMPARE(next.findChild<QComboBox *>("cardDensityUnit")->currentText(), QStringLiteral("g/cm^3"));
+        QCOMPARE(next.findChild<QLineEdit *>("cardDensityFrom")->text(), QStringLiteral("mill certificate"));
+        QCOMPARE(labelled<QPlainTextEdit>(&next, "Plastic curve")->toPlainText(), QStringLiteral("355, 0\n510, 0.15"));
+        QVERIFY(treeItem(&next, "Material card")->text(1) == "S355 plate");
+        shot(&next, "card-typed");
+    }
+
+    // Role 2: values taken from an analysed test, each with its source. A
+    // typed value is only replaced when the user ticks it.
+    void take_what_the_test_measured_onto_the_card()
+    {
+        ms::gui::MainWindow w;
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        followToAnalysis(w);
+        if (QTest::currentTestFailed())
+            return;
+        QVERIFY(openItem(&w, "Material card"));
+        type(labelled<QLineEdit>(&w, "Stiffness (E-modulus)"), "210");
+        bool seen = false;
+        QString now, how;
+        answerDialog("Take from this test", [&](QDialog *d) {
+            shot(d, "card-take");
+            auto *list = d->findChild<QTreeWidget *>();
+            QTreeWidgetItem *e = list ? list->topLevelItem(0) : nullptr;
+            if (!e || e->text(0) != "Stiffness (E-modulus)" || e->checkState(0) != Qt::Unchecked)
+                return false;
+            now = e->text(2);
+            how = e->text(3);
+            return true;
+        }, &seen);
+        button(&w, "Take from this test...")->click();
+        QVERIFY(seen);
+        QCOMPARE(now, QStringLiteral("210 GPa"));
+        QVERIFY2(how.contains("ISO 6892-1:2019"), qPrintable(how));
+        QCOMPARE(labelled<QLineEdit>(&w, "Stiffness (E-modulus)")->text(), QStringLiteral("210"));
+        auto *strength = labelled<QLineEdit>(&w, "Tensile strength");
+        QCOMPARE(strength->text(), QStringLiteral("500"));
+        QCOMPARE(w.findChild<QComboBox *>("cardUltimateTensileStrengthKind")->currentText(), QStringLiteral("Measured"));
+        QCOMPARE(labelled<QPlainTextEdit>(&w, "Plastic curve")->toPlainText().split('\n').size(), 20);
+        shot(&w, "card-taken");
+        // Typed over, it is not that measurement any more.
+        type(strength, "510");
+        QCOMPARE(w.findChild<QComboBox *>("cardUltimateTensileStrengthKind")->currentText(), QString());
+        // The chart is one click away, and the card is still there after.
+        QVERIFY(openItem(&w, "Results"));
+        QVERIFY(w.chartWidget()->isVisible());
+        QVERIFY(openItem(&w, "Material card"));
+        QCOMPARE(labelled<QLineEdit>(&w, "Tensile strength")->text(), QStringLiteral("510"));
+    }
+
+    void density_from_weighing_goes_on_the_card()
+    {
+        ms::gui::MainWindow w;
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        QVERIFY(openItem(&w, "Material card"));
+        bool seen = false;
+        answerDialog("Density by weighing", [&](QDialog *d) {
+            type(labelled<QLineEdit>(d, "In air (g)"), "78.5");
+            type(labelled<QLineEdit>(d, "In water (g)"), "68.5");
+            shot(d, "card-weigh");
+            return said(d, "7.836 g/cm^3");
+        }, &seen);
+        button(&w, "Density by weighing...")->click();
+        QVERIFY(seen);
+        QCOMPARE(labelled<QLineEdit>(&w, "Density")->text(), QStringLiteral("7.836"));
+        QVERIFY(w.findChild<QLineEdit *>("cardDensityFrom")->text().contains("68.5 g in water at 20"));
     }
 
     // Phase 4: a curve digitised with PlotTracer drawn beside the test's

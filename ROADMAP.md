@@ -255,6 +255,19 @@ that keeps a record of tests and materials.
   the test record, any tool can read them.
 - Exit: to be set with the specification; release number when placed.
 
+### The material card (release 0.4, David, 2026-12-31)
+
+- Two equal roles: every property typed by hand, no test needed; values
+  taken from tension, compression and bending tests, each with its source.
+  Contract: docs/specs/material-card-v1.md.
+- Exit, checked 2026-12-31: FreeCAD 1.1 reads every property in every unit
+  offered; CalculiX 2.23 pulls bars of the written materials to the hand
+  answers (elastic, plastic, by direction); GridForge solves a dogbone with
+  the card of BAM's S355 strip.
+- Release 0.5: DMTA (stiffness by temperature, damping, glass transition);
+  real instrument files needed first. Then ultrasound and tapping for
+  stiffness and Poisson's ratio; DSC, dilatometry and laser flash for heat.
+
 ### Phase 5: Machine layer (L)
 
 - Driver API, simulator driver (all three modes), sequencer, control
@@ -263,7 +276,7 @@ that keeps a record of tests and materials.
   through Klipper's buffer.
 - Exit: full tests in all three modes against the simulator, including
   overload, watchdog and stop cases; then on a Klipper bench rig (needs
-  David's hardware); release 0.4.
+  David's hardware); release number when placed.
 
 ### Phase 6: Camera and DIC through files (M)
 
@@ -272,7 +285,7 @@ that keeps a record of tests and materials.
 - Importers: SurView series CSV, OpenCorr `saveTable2D` sequences.
 - Exit: sample files produced once by SurView and OpenCorr, committed,
   imported and joined correctly with neither installed in CI;
-  release 0.5.
+  release number when placed.
 
 ### Phase 7: Calibration and trust (M)
 

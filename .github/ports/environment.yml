@@ -14,3 +14,5 @@ dependencies:
   - tbb-devel
   # Ubuntu 26.04's too: every fit is solved by the same code everywhere
   - eigen=3.4.0
+  # FreeCAD's material cards are YAML
+  - yaml-cpp

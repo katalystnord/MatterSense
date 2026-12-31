@@ -29,6 +29,9 @@ refused with that reason.
   at constant stress. (Counting only where true plastic strain becomes
   positive would start yielding far below Rp0.2: on the committed
   Ramberg-Osgood fixture, at 135 MPa instead of 300.)
+- **Where the strain ends before the maximum force** (an extensometer taken
+  off early), the curve ends there and says at which strain. A solver holds
+  the stress level from its last point on.
 - **Necking is excluded**: after the maximum force the stress is no longer
   uniaxial.
 - **Stress never falls**: a point below the one before it (a yield drop,
@@ -43,26 +46,9 @@ Written as:
   or `HARDENING=KINEMATIC`), MPa, for a model in mm, N, s, with `**`
   comment lines saying where it came from.
 
-## 2. The FreeCAD material card (`<name>.FCMat`)
+## 2. The material card
 
-FreeCAD 1.x's YAML card, model `LinearElastic`
-(`7b561d1d-fb9b-44f6-9da9-56a4f74d7536`), holding **only what was
-measured**, as reported (value and unit as in results.json):
-
-| Card field | Tension | Compression |
-|---|---|---|
-| `YoungsModulus` | E | (not written: a compressive modulus) |
-| `YieldStrength` | the initial-yield result (ReL, else Rp0.2), named in a comment | |
-| `UltimateTensileStrength` | Rm | |
-| `CompressiveStrength` | | the compressive strength (sigma_M, sigma_m) |
-
-Not written: **Poisson's ratio and density** (a tensile test does not
-measure them; the card says to enter them in FreeCAD before an FEM
-analysis), and **ultimate strain** (FreeCAD 1.1 declares it with a
-pressure unit). Bending results are refused: the card's values are
-uniaxial. `General` holds a new UUID, a name (the material, else the
-specimen id), `Author: MatterSense <version>` and the conformity in
-`Description`; comment lines say where the values came from.
+Since 0.4: [material-card-v1.md](material-card-v1.md).
 
 ## 3. The analysed curve (`.vtp`, VTK tools)
 

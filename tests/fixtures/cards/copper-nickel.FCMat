@@ -1,0 +1,41 @@
+---
+# A card from somewhere else, with parts MatterSense has no name for.
+General:
+  UUID: "0c9d5c9e-5d0f-4c57-9a55-6f8b3a1c7e21"
+  Name: "Copper nickel 90-10"
+  Author: "A colleague"
+  License: "CC0-1.0"
+  Tags:
+    - "C70600"
+    - "Annealed"
+  Description: >
+    Annealed 677 °C, 40 min.
+    IACS 9 %.
+Inherits:
+  Copper:
+    UUID: "62839fb0-d854-4b44-92df-b7249213de49"
+Models:
+  LinearElastic:
+    UUID: '7b561d1d-fb9b-44f6-9da9-56a4f74d7536'
+    Density: "8.94 g/cm^3"
+    YoungsModulus: "122 GPa"
+    YieldStrength: "148 newtons"
+    Elongation: "37"
+  Fluid:
+    UUID: '1ae66d8c-1ba1-4211-ad12-b9917573b202'
+    Density: "8940 kg/m^3"
+  Thermal:
+    UUID: '9959d007-a970-4ea7-bae4-3eb1b8b883c7'
+    ThermalExpansionCoefficient: "17.1 µm/m/K"
+  IsotropicLinearElasticArrays:
+    UUID: '2afbba4b-55c0-4c4a-a6dc-4f5716cc5571'
+    ElasticProperties:
+      - [["295 K", "", "", "", "122 GPa"],
+         ["76 K",  "", "", "", "134 GPa"]]
+  SomebodysOwnModel:
+    UUID: '11111111-2222-3333-4444-555555555555'
+    Color: "salmon: \"pink\""
+AppearanceModels:
+  Basic Rendering:
+    UUID: 'f006c7e4-35b7-43d5-bbf9-c5d572309e6e'
+    DiffuseColor: "(0.8, 0.5, 0.4, 1.0)"

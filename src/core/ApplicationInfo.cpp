@@ -9,7 +9,7 @@ QString applicationName()
 
 QString applicationSubtitle()
 {
-    return QStringLiteral("open universal testing software");
+    return QStringLiteral("from testing to material card");
 }
 
 QString applicationVersion()

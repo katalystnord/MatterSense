@@ -49,7 +49,7 @@ jobs:
           packages: >-
             ninja-build cmake g++
             qt6-base-dev qt6-base-dev-tools qt6-svg-dev libgl1-mesa-dev
-            libeigen3-dev patchelf xvfb desktop-file-utils
+            libeigen3-dev libyaml-cpp-dev patchelf xvfb desktop-file-utils
             qt6-svg-plugins qt6-qpa-plugins
             build-essential debhelper devscripts lintian curl
 

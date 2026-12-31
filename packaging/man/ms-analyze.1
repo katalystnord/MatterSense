@@ -1,4 +1,4 @@
-.TH TS\-ANALYSE 1 "" "MatterSense 0.3.2" "User Commands"
+.TH TS\-ANALYSE 1 "" "MatterSense 0.4.0" "User Commands"
 .SH NAME
 ms\-analyze \- MatterSense, the materials testing software, without a window
 .SH SYNOPSIS
@@ -77,7 +77,10 @@ Write results.json here ("\-" for standard output).
 Write results.csv here ("\-" for standard output).
 .TP
 .B \-\-freecad <name>
-Tension: write a FreeCAD material card <name>.FCMat, FEM yield points <name>\-yieldpoints.txt and a CalculiX block <name>\-plastic.inp (true stress against true plastic strain, yield to Rm).
+Write what the test measured as a material card: <name>.FCMat for FreeCAD and GridForge; from a tensile test also its plastic curve, <name>\-yieldpoints.txt and <name>\-plastic.inp (true stress against true plastic strain, yield to Rm); and, once the card has Poisson's ratio, the whole material for CalculiX, <name>\-material.inp.
+.TP
+.B \-\-card <file>
+For \-\-freecad: start from this material card. Its values stay; the test adds those it does not have.
 .TP
 .B \-\-vtp <path>
 Write the analysed curve as VTK XML PolyData (.vtp), for VTK tools such as GridForge and PyVista.

@@ -9,7 +9,7 @@
 namespace ms::core {
 
 QString applicationName();      // "MatterSense"
-QString applicationSubtitle();  // "open universal testing software"
+QString applicationSubtitle();  // "from testing to material card"
 QString applicationVersion();
 QString applicationBuild();      // git describe at configure time; "unknown" outside git
 

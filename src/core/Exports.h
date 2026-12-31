@@ -19,6 +19,8 @@
 #include <QString>
 #include <QStringList>
 
+#include <optional>
+#include <utility>
 #include <vector>
 
 namespace ms::core {
@@ -46,10 +48,16 @@ QStringList yieldPoints(const Hardening &h);
 
 // A CalculiX *PLASTIC block (isotropic hardening unless kinematic), MPa,
 // with comment lines saying where it came from.
-QString calculixPlastic(const Hardening &h, const Analysis &a, bool kinematic = false);
+QString calculixPlastic(const Hardening &h, bool kinematic = false);
 
-// A FreeCAD material card (YAML), or empty with why.
-QString freecadCard(const Analysis &a, const Specimen &s, QString *error);
+// The reported value and unit of a result id, as the results document has
+// them ("300", "MPa"); none if not determined.
+std::optional<std::pair<QString, QString>> reported(const Analysis &a, const QString &id);
+
+// The result a tension test's initial yield is taken from: ReL when the
+// curve has a yield point, else the proof strength with the smallest
+// offset; null when there is neither.
+const ProfileResult *initialYield(const Analysis &a);
 
 // The analysed curve as VTK XML PolyData, ASCII: one polyline with point
 // coordinates (strain %, stress MPa, 0); point arrays in SI (strain,
