@@ -7,6 +7,8 @@
 # against, and extracts it. A second run finds the archive and only
 # re-verifies it.
 
+include("${CMAKE_CURRENT_LIST_DIR}/download.cmake")
+
 foreach(v URL SHA256 DEST)
     if(NOT DEFINED ${v})
         message(FATAL_ERROR "fetch.cmake needs -D${v}=...")
@@ -24,14 +26,7 @@ if(EXISTS "${archive}")
 endif()
 
 if(NOT EXISTS "${archive}")
-    file(DOWNLOAD "${URL}" "${archive}" STATUS status TIMEOUT 120
-         EXPECTED_HASH SHA256=${SHA256})
-    list(GET status 0 code)
-    if(NOT code EQUAL 0)
-        list(GET status 1 msg)
-        file(REMOVE "${archive}")
-        message(FATAL_ERROR "could not fetch ${URL}: ${msg}")
-    endif()
+    ts_download("${URL}" "${archive}" ${SHA256})
 endif()
 
 file(ARCHIVE_EXTRACT INPUT "${archive}" DESTINATION "${DEST}/data")

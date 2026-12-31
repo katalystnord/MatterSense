@@ -3,6 +3,8 @@
 #
 #   cmake -DURL=... -DSHA256=... -DDEST=<file> -P fetch_file.cmake
 
+include("${CMAKE_CURRENT_LIST_DIR}/download.cmake")
+
 foreach(v URL SHA256 DEST)
     if(NOT DEFINED ${v})
         message(FATAL_ERROR "fetch_file.cmake needs -D${v}=...")
@@ -15,10 +17,4 @@ if(EXISTS "${DEST}")
     endif()
     file(REMOVE "${DEST}")
 endif()
-file(DOWNLOAD "${URL}" "${DEST}" STATUS status TIMEOUT 120 EXPECTED_HASH SHA256=${SHA256})
-list(GET status 0 code)
-if(NOT code EQUAL 0)
-    list(GET status 1 msg)
-    file(REMOVE "${DEST}")
-    message(FATAL_ERROR "could not fetch ${URL}: ${msg}")
-endif()
+ts_download("${URL}" "${DEST}" ${SHA256})
