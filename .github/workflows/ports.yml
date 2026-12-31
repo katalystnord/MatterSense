@@ -19,7 +19,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # macos-26 is Apple silicon; macos-15 was never free (2026-12-31)
+        # macos-26 is Apple silicon; macos-15 was never free
+        # (2026-12-31)
         os: [windows-2025, macos-26, macos-15-intel]
     defaults:
       run:
@@ -117,7 +118,15 @@ jobs:
         timeout-minutes: 15
         run: |
           cpack="$(dirname "$(command -v cmake)")/cpack"
-          (cd build && "$cpack" -G DragNDrop -B "$GITHUB_WORKSPACE/dist/packages")
+          # hdiutil now and then says "Resource busy" on these machines
+          # (2026-12-31); that, and nothing else, is tried again.
+          set -o pipefail
+          for try in 1 2 3; do
+            if (cd build && "$cpack" -G DragNDrop -B "$GITHUB_WORKSPACE/dist/packages") 2>&1 | tee cpack.log; then break; fi
+            if [ "$try" = 3 ] || ! grep -q 'Resource busy' cpack.log; then exit 1; fi
+            rm -rf dist/packages
+            sleep 20
+          done
           rm -rf dist/packages/_CPack_Packages
           ls -l dist/packages
 
