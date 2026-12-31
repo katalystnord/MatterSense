@@ -686,9 +686,9 @@ else()
 endif()
 
 # A paper names the version it used, so the citation must name this one.
-# Negative check (2026-12-31): with "version: 0.4.0" in the file it fails.
+# Negative check (2026-12-31): with version 0.4.0 in the file it fails.
 string(REPLACE "." "\\." _version_re "${PROJECT_VERSION}")
 add_test(NAME the_citation_names_this_version
     COMMAND ${CMAKE_COMMAND} -E cat ${PROJECT_SOURCE_DIR}/CITATION.cff)
 set_tests_properties(the_citation_names_this_version PROPERTIES
-    PASS_REGULAR_EXPRESSION "\nversion: ${_version_re}\n")
+    PASS_REGULAR_EXPRESSION "\nversion: \"${_version_re}\"\n")

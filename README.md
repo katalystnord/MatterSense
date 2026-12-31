@@ -144,10 +144,17 @@ and bending, with what is not yet validated).
 [Qt 6](https://www.qt.io/) (LGPL-3.0), [VTK](https://vtk.org/)
 (BSD-3-Clause), [Eigen](https://eigen.tuxfamily.org/) (MPL-2.0).
 
-## Citing
+## How to cite
 
-Used MatterSense in published work? Cite it with the version you used:
-[CITATION.cff](CITATION.cff), or **Cite this repository** on GitHub.
+If you use MatterSense in work you publish, please cite it with the version you
+used. GitHub's *Cite this repository* button gives the reference, from
+[CITATION.cff](CITATION.cff):
+
+> Sandquist, D. (2026). *MatterSense* (version 0.5.0) [Computer software].
+> Katalyst Nord AB. https://github.com/katalystnord/MatterSense
+
+Please cite the standard you followed as well, and the authors of any data you
+did not measure yourself.
 
 ## Data credits
 
