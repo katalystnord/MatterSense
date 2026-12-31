@@ -24,13 +24,11 @@ From the [download page](https://github.com/katalystnord/TenSense/releases/lates
 | | |
 |---|---|
 | Windows | `TenSense-0.3.1-Windows-x86_64.exe`, or the `.zip`, which needs no installing |
-| macOS 13 or newer | `TenSense-0.3.1-macOS-arm64.dmg` (M chips) or `-x86_64.dmg` (Intel) |
 | Ubuntu 26.04 or newer | `sudo apt install ./tensense_0.3.1-1_amd64.deb` |
 | Other Linux of about that age | `chmod +x TenSense-0.3.1-x86_64.AppImage`, then run it |
 
 The first time, Windows may say it "protected your PC": choose More info,
-then Run anyway. On a Mac, open it once, then press Open Anyway in System
-Settings, Privacy & Security.
+then Run anyway.
 
 It carries everything it needs. On Linux the AppImage takes the C library and
 the graphics driver from your system; on a system older than Ubuntu 26.04 it
