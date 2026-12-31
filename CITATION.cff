@@ -10,6 +10,7 @@ abstract: >-
   Open software for materials testing, from the testing machine's file to
   the results and the material card: tension, compression, bending and DMTA.
 version: "0.5.0"
+date-released: "2027-01-01"
 authors:
   - family-names: "Sandquist"
     given-names: "David"
