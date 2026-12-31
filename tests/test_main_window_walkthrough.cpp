@@ -35,6 +35,7 @@
 #include <QMenuBar>
 #include <QPlainTextEdit>
 #include <QPointer>
+#include <QScopeGuard>
 #include <QToolBar>
 #include <QTreeWidget>
 #include <QTreeWidgetItemIterator>
@@ -749,6 +750,21 @@ private slots:
         QTest::mouseClick(add, Qt::LeftButton);
         QVERIFY(bytesOf(dir + "/manifest.tsrec").contains("analyses/fit/fit.py"));
         QVERIFY(!button(&w, "Add them to the record's manifest"));
+    }
+
+    // macOS 26's own text is wider, and the panel cut it off (2026-12-31).
+    void the_input_panel_is_as_wide_as_its_text_needs()
+    {
+        const QFont usual = QApplication::font();
+        QFont wide = usual;
+        wide.setPointSizeF(usual.pointSizeF() * 1.3);
+        QApplication::setFont(wide);
+        const auto back = qScopeGuard([&] { QApplication::setFont(usual); });
+        ts::gui::MainWindow w;
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        followToAnalysis(w);  // looks at the panel's width on the way
+        QVERIFY2(panelOverflow(&w).isEmpty(), qPrintable(panelOverflow(&w)));
     }
 
     // Windows and macOS found it (2026-12-31): the field being typed in

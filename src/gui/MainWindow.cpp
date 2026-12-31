@@ -95,6 +95,30 @@ private:
     }
 };
 
+// Scrolls up and down only, so it is never narrower than what it holds: how
+// wide that is depends on the system's own text.
+class PanelScroll : public QScrollArea
+{
+public:
+    QSize minimumSizeHint() const override
+    {
+        QSize s = QScrollArea::minimumSizeHint();
+        if (widget())
+            s.setWidth(qMax(320, widget()->minimumSizeHint().width()
+                                     + verticalScrollBar()->sizeHint().width()));
+        return s;
+    }
+
+protected:
+    bool eventFilter(QObject *o, QEvent *e) override
+    {
+        const bool done = QScrollArea::eventFilter(o, e);
+        if (o == widget() && e->type() == QEvent::LayoutRequest)
+            updateGeometry();
+        return done;
+    }
+};
+
 bool s_nativeDialogs = true;
 
 const char *kProfileFile = "\x01profile-file";  // the "A profile file..." entry
@@ -555,13 +579,12 @@ void MainWindow::buildDocks()
     m_pages = new PageStack;
     for (QWidget *page : {procedurePage(), dataPage(), specimenPage(), resultPage()})
         m_pages->addWidget(page);
-    m_properties = new QScrollArea;
+    m_properties = new PanelScroll;
     m_properties->setObjectName(QStringLiteral("properties"));
     m_properties->setWidget(m_pages);
     m_properties->setWidgetResizable(true);
     m_properties->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_properties->setFrameShape(QFrame::NoFrame);
-    m_properties->setMinimumWidth(320);
 
     QDockWidget *test = dock(tr("Test"), "testDock", m_tree);
     QDockWidget *properties = dock(tr("Properties"), "propertiesDock", m_properties);

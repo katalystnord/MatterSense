@@ -19,8 +19,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # macos-15 is Apple silicon
-        os: [windows-2025, macos-15, macos-26, macos-15-intel]
+        # macos-26 is Apple silicon; macos-15 was never free (2026-12-31)
+        os: [windows-2025, macos-26, macos-15-intel]
     defaults:
       run:
         shell: bash -el {0}
