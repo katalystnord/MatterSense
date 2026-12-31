@@ -7,11 +7,12 @@ universal testing machine, and for the card your simulation needs.
   nothing is required, and each value can say where it came from. It opens in
   FreeCAD and GridForge, and as a CalculiX material in PrePoMax and Abaqus.
 - **Take the values from a test.** Tension, compression and bending, by named
-  ISO procedures: stiffness, yield, strength and the plastic curve go onto the
-  card with the test and the method beside them.
+  ISO procedures, and DMTA: stiffness, yield, strength, the plastic curve,
+  damping and stiffness by temperature go onto the card with the test and the
+  method beside them.
 
-**Status: release 0.4, material cards typed or from tests; tension, compression and
-bending from any machine's export, with exports for FreeCAD, CalculiX, spreadsheets (CSV),
+**Status: release 0.5, material cards typed or from tests; tension, compression,
+bending and DMTA from any machine's export, with exports for FreeCAD, CalculiX, spreadsheets (CSV),
 VTK tools and Platform MaterialDigital.** Choose the procedure, open a CSV, follow the
 next step at the bottom of the window, read the results with the curve, export a PDF or HTML
 report, save the test as an open record. Procedures: ISO 6892-1 (metals)
@@ -19,7 +20,8 @@ and ISO 527-1 (plastics) in tension, ISO 604 (plastics) and ISO 844 (rigid
 foams) in compression, ISO 178 (plastics, three-point) and ISO 14125
 (fibre composites, three- and four-point) in bending. Validated against
 NPL's TENSTAND dataset, BAM's S355 tests and, for bending, ZwickRoell
-testXpert III's own evaluation of TU Braunschweig's four-point tests (see
+testXpert III's own evaluation of TU Braunschweig's four-point tests; the
+glass transition against DTU's epoxy tests (see
 [Validation](#validation)). The manual: [docs/manual/](docs/manual/).
 What comes next: [ROADMAP.md](ROADMAP.md).
 
@@ -56,10 +58,10 @@ From the [download page](https://github.com/katalystnord/MatterSense/releases/la
 
 | | |
 |---|---|
-| Windows | `MatterSense-0.4.0-Windows-x86_64.exe`, or the `.zip`, which needs no installing |
-| macOS 13 or newer | `MatterSense-0.4.0-macOS-arm64.dmg` (M chips) or `-x86_64.dmg` (Intel) |
-| Ubuntu 26.04 or newer | `sudo apt install ./mattersense_0.4.0-1_amd64.deb` |
-| Other Linux of about that age | `chmod +x MatterSense-0.4.0-x86_64.AppImage`, then run it |
+| Windows | `MatterSense-0.5.0-Windows-x86_64.exe`, or the `.zip`, which needs no installing |
+| macOS 13 or newer | `MatterSense-0.5.0-macOS-arm64.dmg` (M chips) or `-x86_64.dmg` (Intel) |
+| Ubuntu 26.04 or newer | `sudo apt install ./mattersense_0.5.0-1_amd64.deb` |
+| Other Linux of about that age | `chmod +x MatterSense-0.5.0-x86_64.AppImage`, then run it |
 
 The first time, Windows may say it "protected your PC": choose More info,
 then Run anyway. On a Mac, open it once, then press Open Anyway in System

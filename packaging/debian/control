@@ -25,10 +25,11 @@ Depends: ${shlibs:Depends},
          qt6-svg-plugins
 Conflicts: tensense
 Replaces: tensense
-Description: materials testing software: tension, compression and bending
+Description: materials testing software: tension, compression, bending, DMTA
  MatterSense opens the file a universal testing machine exported, analyses it
  by a named standard procedure (ISO 6892-1, ISO 527, ISO 178, ISO 14125,
  ISO 844 and others), and shows the curve, the results and how each was made.
+ DMTA exports give stiffness, damping and the glass transition by temperature.
  .
  It makes material cards for FreeCAD, GridForge, CalculiX and PrePoMax: type
  what you know about a material, take the rest from your tests, and each value

@@ -255,7 +255,7 @@ that keeps a record of tests and materials.
   the test record, any tool can read them.
 - Exit: to be set with the specification; release number when placed.
 
-### The material card (release 0.4, David, 2026-12-31)
+### The material card (release 0.5, David, 2026-12-31)
 
 - Two equal roles: every property typed by hand, no test needed; values
   taken from tension, compression and bending tests, each with its source.
@@ -264,8 +264,10 @@ that keeps a record of tests and materials.
   offered; CalculiX 2.23 pulls bars of the written materials to the hand
   answers (elastic, plastic, by direction); GridForge solves a dogbone with
   the card of BAM's S355 strip.
-- Release 0.5: DMTA (stiffness by temperature, damping, glass transition);
-  real instrument files needed first. Then ultrasound and tapping for
+- DMTA, in the same release: stiffness by temperature, damping, glass
+  transition (docs/specs/dmta-v1.md; docs/validation/dmta.md). 0.4 was never
+  released on its own (David, 2026-12-31).
+- Later: master curves over frequency; ultrasound and tapping for
   stiffness and Poisson's ratio; DSC, dilatometry and laser flash for heat.
 
 ### Phase 5: Machine layer (L)

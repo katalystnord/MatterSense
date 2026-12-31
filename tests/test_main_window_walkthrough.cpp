@@ -1300,6 +1300,94 @@ private slots:
         QCOMPARE(labelled<QLineEdit>(&w, "Tensile strength")->text(), QStringLiteral("510"));
     }
 
+    // From an instrument's export to a card: opened with its own button, the
+    // transition found and drawn, taken onto the card, the card saved.
+    void a_dmta_test_becomes_a_material_card()
+    {
+        QTemporaryDir tmp;
+        ms::gui::MainWindow w;
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        QVERIFY(openItem(&w, "DMTA"));
+        QVERIFY(said(&w, "No DMTA test yet."));
+        answerFileDialog(fixture("dmta/dtu-epoxy-1Hz.txt"));
+        QTest::mouseClick(w.findChild<QPushButton *>("dmtaOpen"), Qt::LeftButton);
+        QCOMPARE(w.findChild<QComboBox *>("dmtaFrequency")->currentText(), QStringLiteral("1 Hz"));
+        QVERIFY(treeItem(&w, "Tg"));
+        const double tg = treeItem(&w, "Tg")->text(1).section(' ', 0, 0).toDouble();
+        QVERIFY2(tg > 63 && tg < 77, qPrintable(treeItem(&w, "Tg")->text(1)));  // below the readme's tan delta peak
+        QVERIFY(said(&w, "puts it, the stiffness by temperature"));
+        QCOMPARE(w.findChild<QTableWidget *>("dmtaResults")->rowCount(), 7);
+        QVERIFY(w.findChild<QTableWidget *>("dmtaResults")->isVisible());
+        QTest::qWait(100);
+        shot(&w, "dmta");
+
+        // Another temperature for the values.
+        auto *at = labelled<QLineEdit>(&w, "Values at (°C)");
+        type(at, "60");
+        QTest::keyClick(at, Qt::Key_Return);
+        QVERIFY2(said(&w, "60") || treeItem(&w, "E'")->text(1) != "2692 MPa", "E' is still that of 23");
+        type(at, "23");
+        QTest::keyClick(at, Qt::Key_Return);
+
+        answerFileDialog(tmp.path() + "/epoxy.pdf");
+        menuItem(&w, "File", "Export report...")->trigger();
+        QVERIFY(bytesOf(tmp.path() + "/epoxy.pdf").size() > 10000);
+        answerFileDialog(tmp.path() + "/epoxy.svg");
+        menuItem(&w, "File", "Export chart...")->trigger();
+        QVERIFY(bytesOf(tmp.path() + "/epoxy.svg").contains("<svg"));
+        answerFileDialog(tmp.path() + "/epoxy.csv");
+        menuItem(&w, "File", "Export curve as CSV...")->trigger();
+        QVERIFY(bytesOf(tmp.path() + "/epoxy.csv").contains("storage_modulus_Pa"));
+
+        QVERIFY(openItem(&w, "Material card"));
+        type(labelled<QLineEdit>(&w, "Name"), "Blade epoxy");
+        type(labelled<QLineEdit>(&w, "Poisson's ratio"), "0.35");
+        bool seen = false;
+        answerDialog("Take from this test", [&](QDialog *d) {
+            shot(d, "dmta-take");
+            auto *list = d->findChild<QTreeWidget *>();
+            return list && list->topLevelItemCount() == 4;  // stiffness, damping, transition, by temperature
+        }, &seen);
+        button(&w, "Take from this test...")->click();
+        QVERIFY(seen);
+        QVERIFY(!labelled<QLineEdit>(&w, "Glass transition")->text().isEmpty());
+        QCOMPARE(labelled<QPlainTextEdit>(&w, "Stiffness by temperature")->toPlainText().trimmed().split('\n').first().simplified().left(3), QStringLiteral("-10"));
+        shot(&w, "dmta-card");
+        answerFileDialog(tmp.path() + "/epoxy.FCMat");
+        button(&w, "Save card...")->click();
+        QVERIFY(bytesOf(tmp.path() + "/epoxy-material.inp").contains("*ELASTIC"));
+    }
+
+    // Opened with "Open data...", a DMTA file is known for what it is; the
+    // units it leaves out are asked for, one at a time.
+    void a_dmta_file_without_units_is_asked_about()
+    {
+        ms::gui::MainWindow w;
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        answerFileDialog(fixture("dmta/pla-no-units.txt"));
+        QTest::mouseClick(button(&w, "Open data..."), Qt::LeftButton);
+        QVERIFY2(banner(&w).contains("unit of the temperature"), qPrintable(banner(&w)));
+        chooseItem(labelled<QComboBox>(&w, "Temperature unit"), "°C");
+        QVERIFY2(banner(&w).contains("unit of the modulus"), qPrintable(banner(&w)));
+        QVERIFY(!menuItem(&w, "File", "Export report...")->isEnabled());
+        chooseItem(labelled<QComboBox>(&w, "Modulus unit"), "MPa");
+        QVERIFY(treeItem(&w, "Tg"));
+        QVERIFY2(treeItem(&w, "E'")->text(1).startsWith("22"), qPrintable(treeItem(&w, "E'")->text(1)));
+
+        // A damaged file: said, and the test shown stays.
+        QTemporaryDir tmp;
+        QFile bad(tmp.path() + "/bad.csv");
+        QVERIFY(bad.open(QIODevice::WriteOnly));
+        bad.write("a,b\n1,2\n");
+        bad.close();
+        answerFileDialog(bad.fileName());
+        menuItem(&w, "File", "Open DMTA test...")->trigger();
+        QVERIFY(said(&w, "The DMTA test could not be opened"));
+        QVERIFY(treeItem(&w, "Tg"));
+    }
+
     void density_from_weighing_goes_on_the_card()
     {
         ms::gui::MainWindow w;

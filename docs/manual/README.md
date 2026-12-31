@@ -1,7 +1,7 @@
 # MatterSense manual
 
-For MatterSense 0.3. This manual grows with each release; what is not here
-yet is listed under [What 0.3 does not do](#what-03-does-not-do).
+For MatterSense 0.5. This manual grows with each release; what is not here
+yet is listed under [What 0.5 does not do](#what-05-does-not-do).
 
 1. [Installing](#installing)
 2. [Analysing a tensile test](#analysing-a-tensile-test)
@@ -12,11 +12,12 @@ yet is listed under [What 0.3 does not do](#what-03-does-not-do).
 7. [The chart: regions, labels, notes, the modulus window](#the-chart-regions-labels-notes-the-modulus-window)
 8. [Figures and the report](#the-report)
 9. [Test records](#test-records)
-10. [The material card](#the-material-card)
-11. [Into other tools: spreadsheets, FreeCAD, CalculiX, VTK, PMD](#into-other-tools-spreadsheets-freecad-calculix-vtk-pmd)
-12. [Reference curves from PlotTracer](#reference-curves-from-plottracer)
-13. [Without a window: ms-analyze](#without-a-window-ms-analyze)
-14. [What 0.4 does not do](#what-04-does-not-do)
+10. [DMTA tests](#dmta-tests)
+11. [The material card](#the-material-card)
+12. [Into other tools: spreadsheets, FreeCAD, CalculiX, VTK, PMD](#into-other-tools-spreadsheets-freecad-calculix-vtk-pmd)
+13. [Reference curves from PlotTracer](#reference-curves-from-plottracer)
+14. [Without a window: ms-analyze](#without-a-window-ms-analyze)
+15. [What 0.5 does not do](#what-05-does-not-do)
 
 ## Installing
 
@@ -24,10 +25,10 @@ From the [download page](https://github.com/katalystnord/MatterSense/releases/la
 
 | | |
 |---|---|
-| Windows | `MatterSense-0.3.1-Windows-x86_64.exe`, or the `.zip`, which needs no installing |
-| macOS 13 or newer | `MatterSense-0.3.1-macOS-arm64.dmg` (M chips) or `-x86_64.dmg` (Intel) |
-| Ubuntu 26.04 or newer | `sudo apt install ./mattersense_0.3.1-1_amd64.deb` |
-| Other Linux of about that age | `chmod +x MatterSense-0.3.1-x86_64.AppImage`, then run it |
+| Windows | `MatterSense-0.5.0-Windows-x86_64.exe`, or the `.zip`, which needs no installing |
+| macOS 13 or newer | `MatterSense-0.5.0-macOS-arm64.dmg` (M chips) or `-x86_64.dmg` (Intel) |
+| Ubuntu 26.04 or newer | `sudo apt install ./mattersense_0.5.0-1_amd64.deb` |
+| Other Linux of about that age | `chmod +x MatterSense-0.5.0-x86_64.AppImage`, then run it |
 
 The first time, Windows may say it "protected your PC": choose More info,
 then Run anyway. On a Mac, open it once, then press Open Anyway in System
@@ -328,6 +329,43 @@ analyses it again and tells you, above the fields:
   adopts them silently: **Add them to the record's manifest** records
   them with their hashes, and changes nothing else.
 
+## DMTA tests
+
+A DMTA (or DMA) test shakes a sample gently while it is heated, and shows how
+stiff it is and how much it damps at each temperature.
+
+1. Choose **File > Open DMTA test...**, or **DMTA** in the tree. Open the text
+   or CSV export of your instrument. If it wrote one file for each temperature
+   or frequency, choose them all at once.
+2. If the file leaves out a unit, choose it in Properties. MatterSense does
+   not guess.
+3. Read the curves and the results.
+
+![A DMTA test of an epoxy](images/dmta.png)
+
+Above: the storage modulus E' (stiffness) and the loss modulus E''. Below: tan
+delta, the damping. No procedure and no specimen are needed, because the
+instrument has already worked out the moduli.
+
+**The glass transition** is where the material goes from stiff to rubbery. It
+is read four ways, because people use all four: where the stiffness falls
+fastest (Tg), where that fall begins (Tonset), and the peaks of the loss
+modulus and of tan delta. Say which one you quote, and at which frequency:
+they can be more than ten degrees apart.
+
+In **Properties**:
+
+- **Frequency**: 1 Hz, or the nearest to it, unless you choose another.
+- **Values at**: the temperature of the stiffness and damping reported, 23 °C
+  unless you change it.
+- **Transition from, to**: where to look, when a sample has several
+  transitions or melts.
+
+**Take from this test...** gives the card the stiffness, the damping, the glass
+transition and the stiffness by temperature, so a simulation can follow the
+material as it warms. The report, the chart and the CSV are in the File menu,
+as for every test. The full rules: [docs/specs/dmta-v1.md](../specs/dmta-v1.md).
+
 ## The material card
 
 A material card holds what a simulation needs to know about a material. In
@@ -368,6 +406,8 @@ compression test.
   card first: the shear part of the bending is then taken out of the stiffness
   (ISO 178). For a fiber composite the stiffness belongs to that layup and
   direction, and the card says so.
+- **DMTA** gives stiffness, damping, the glass transition and the stiffness by
+  temperature.
 
 **Density by weighing...** works out the density from two weighings, dry and
 hanging in water.
@@ -466,16 +506,25 @@ test adds the ones it does not have.
 results.csv from `--csv`, in the European style. ms-analyze does not read the window's options, so a
 script writes the same file on every machine; `--record <folder>` saves the test as a record.
 
+A DMTA test needs no profile:
+
+```bash
+ms-analyze --dmta epoxy.txt --freecad epoxy
+ms-analyze --dmta sweep-*.txt --frequency 10 --temperature 40
+```
+
 When something is missing, ms-analyze says what, in the window's words,
 with the option that supplies it.
 
 `ms-analyze --help` lists every option.
 
-## What 0.4 does not do
+## What 0.5 does not do
 
 - **Files only.** MatterSense analyzes what another program recorded; it does
   not run a machine yet.
 - **Rubber and foam laws** are not on the card yet.
+- **DMTA**: no master curves over frequency, no Excel files (save as CSV), and
+  no saving as a record yet; the report and the CSV keep the results.
 - **One test at a time.** Statistics over a series (mean, standard
   deviation, confidence interval, Weibull) are computed by the engine but
   not yet offered in the window.

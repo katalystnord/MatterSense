@@ -9,6 +9,7 @@
 #include "core/Exports.h"
 #include "gui/AnnotatedChart.h"
 #include "gui/ChartExport.h"
+#include "gui/DmtaView.h"
 
 #include <QAction>
 #include <QApplication>
@@ -219,9 +220,9 @@ MainWindow::MainWindow(QWidget *parent)
     m_next = new HintLabel(this);
     m_next->setObjectName(QStringLiteral("nextStep"));
     statusBar()->addWidget(m_next, 1);
-    auto *units = new QLabel(tr("strain in %, stress in MPa"));
-    units->setObjectName(QStringLiteral("units"));
-    statusBar()->addPermanentWidget(units);
+    m_units = new QLabel(tr("strain in %, stress in MPa"));
+    m_units->setObjectName(QStringLiteral("units"));
+    statusBar()->addPermanentWidget(m_units);
 
     setCentralWidget(buildCenter());
     buildDocks();
@@ -247,6 +248,8 @@ void MainWindow::buildActions()
     openDataAct->setShortcut(QKeySequence::Open);
     openDataAct->setIconText(tr("Open data..."));
     openDataAct->setToolTip(tr("Open a testing machine's export (Ctrl+O)"));
+    QAction *openDmtaAct = file->addAction(icon("msDmta"), tr("Open D&MTA test..."), this, &MainWindow::openDmta);
+    openDmtaAct->setToolTip(tr("Open a DMTA (DMA) test: storage and loss modulus against temperature"));
     QAction *openRecordAct = file->addAction(icon("pqRecentFile"), tr("Open &record..."), this,
                                              &MainWindow::openRecord);
     openRecordAct->setToolTip(tr("Open a test saved as a MatterSense record"));
@@ -316,7 +319,7 @@ void MainWindow::buildActions()
     });
 
     const std::pair<const char *, std::vector<QAction *>> bars[] = {
-        {"Test", {openDataAct, openRecordAct, m_saveRecord}},
+        {"Test", {openDataAct, openDmtaAct, openRecordAct, m_saveRecord}},
         {"Export", {m_exportReport, m_exportChart}},
         {"Card", {showCardAct}},
         {"Chart", {m_wholeCurve, m_zoomToWindow, m_addReference}}};
@@ -605,6 +608,7 @@ void MainWindow::buildDocks()
     m_referencesRow = row(tr("Reference curves"));
     m_notesRow = row(tr("Notes on the curve"));
     m_resultsRow = row(tr("Results"));
+    m_dmtaRow = row(tr("DMTA"));
     m_cardRow = row(tr("Material card"));
     m_cardRow->setExpanded(false);
     // A click opens the row's properties even when it is the current row
@@ -616,7 +620,7 @@ void MainWindow::buildDocks()
     });
 
     m_pages = new PageStack;
-    for (QWidget *page : {procedurePage(), dataPage(), specimenPage(), resultPage()})
+    for (QWidget *page : {procedurePage(), dataPage(), specimenPage(), resultPage(), m_dmta->inputs()})
         m_pages->addWidget(page);
     auto *panel = new PanelScroll;
     m_properties = panel;
@@ -775,6 +779,15 @@ QWidget *MainWindow::buildCenter()
 
     m_cardView = new CardView;
     m_center->addWidget(m_cardView);
+    m_dmta = new DmtaView;
+    m_center->addWidget(m_dmta);
+    connect(m_dmta, &DmtaView::openWanted, this, &MainWindow::openDmta);
+    connect(m_dmta, &DmtaView::changed, this, [this] {
+        showDmtaRow();
+        showCardRow();
+        enableExports();
+        showNext();
+    });
     connect(m_cardView, &CardView::edited, this, &MainWindow::cardEdited);
     connect(m_cardView, &CardView::newWanted, this, &MainWindow::newCard);
     connect(m_cardView, &CardView::openWanted, this, &MainWindow::openCard);
@@ -821,7 +834,10 @@ QWidget *MainWindow::buildResults()
     split->setStretchFactor(0, 3);
     split->setStretchFactor(1, 2);
     split->setSizes({620, 420});
-    return split;
+    m_resultPages = new QStackedWidget;
+    m_resultPages->addWidget(split);
+    m_resultPages->addWidget(m_dmta->results());
+    return m_resultPages;
 }
 
 QWidget *MainWindow::buildNotes()
@@ -866,7 +882,7 @@ QWidget *MainWindow::buildNotes()
 
 namespace {
 
-enum Page { ProcedurePage, DataPage, SpecimenPage, ResultPage };
+enum Page { ProcedurePage, DataPage, SpecimenPage, ResultPage, DmtaPage };
 
 // The rows under `parent`, made to be these and no others. Rows are kept
 // where they can be, so the chosen one stays chosen.
@@ -1031,6 +1047,7 @@ void MainWindow::showTree()
         openRow(next);
     }
     m_followed = next;
+    showDmtaRow();
     showCardRow();
     showResult();
 }
@@ -1044,15 +1061,32 @@ void MainWindow::openRow(QTreeWidgetItem *row)
         m_pages->setCurrentIndex(DataPage);
     else if (top == m_specimenRow)
         m_pages->setCurrentIndex(SpecimenPage);
+    else if (top == m_dmtaRow)
+        m_pages->setCurrentIndex(DmtaPage);
     else
         m_pages->setCurrentIndex(ResultPage);
     m_properties->verticalScrollBar()->setValue(0);
     if (top == m_cardRow) {
         m_center->setCurrentWidget(m_cardView);
         m_cardView->showGroup(row == top ? QString() : row->text(0));
+    } else if (top == m_dmtaRow) {
+        m_center->setCurrentWidget(m_dmta);
+        m_resultPages->setCurrentIndex(1);
+        m_dmtaLast = true;
+        if (m_dmta->ready()) {
+            m_resultsDock->show();
+            m_resultsDock->raise();
+            if (const int i = row->data(0, Qt::UserRole).toInt(); row != top && i >= 0)
+                m_dmta->results()->selectRow(i);
+        }
     } else {
         m_center->setCurrentIndex(0);
+        m_resultPages->setCurrentIndex(0);
+        m_dmtaLast = false;
     }
+    m_units->setText(m_dmtaLast ? tr("temperature in °C, modulus in MPa") : tr("strain in %, stress in MPa"));
+    enableExports();
+    showCardRow();
     showNext();
     if (top == m_notesRow) {
         m_notesDock->show();
@@ -1147,6 +1181,19 @@ QString MainWindow::chooseFile(bool save, const QString &caption, const QString 
     const QString path = dlg.selectedFiles().front();
     lastDir = QFileInfo(path).absolutePath();
     return path;
+}
+
+QStringList MainWindow::chooseFiles(const QString &caption, const QString &filter)
+{
+    static QString lastDir;
+    QFileDialog dlg(this, caption, lastDir, filter);
+    dlg.setFileMode(QFileDialog::ExistingFiles);
+    if (!s_nativeDialogs)
+        dlg.setOption(QFileDialog::DontUseNativeDialog);
+    if (dlg.exec() != QDialog::Accepted || dlg.selectedFiles().isEmpty())
+        return {};
+    lastDir = QFileInfo(dlg.selectedFiles().front()).absolutePath();
+    return dlg.selectedFiles();
 }
 
 // --- Session to widgets and back ------------------------------------------------
@@ -1352,19 +1399,13 @@ void MainWindow::refresh()
     const auto area = ms::core::crossSection(m_session.specimen);
     m_s0->setText(area.area ? QString::number(*area.area * 1e6, 'g', 8) + " mm2" : tr("-"));
 
-    m_saveRecord->setEnabled(m_session.analysis().has_value());
-    m_exportReport->setEnabled(m_session.analysis().has_value());
-    m_exportChart->setEnabled(m_session.analysis().has_value());
-    m_exportVtp->setEnabled(m_session.analysis().has_value());
-    m_exportCurveCsv->setEnabled(m_session.analysis().has_value());
-    m_exportPmd->setEnabled(m_session.analysis().has_value());
+    enableExports();
     m_clearReferences->setEnabled(!m_session.references.empty());
     m_windowRow->setVisible(m_session.analysis().has_value());
     m_noteButtons->setEnabled(m_session.analysis().has_value());
-    m_wholeCurve->setEnabled(m_session.analysis().has_value());
     showResults();
     showChart();
-    m_zoomToWindow->setEnabled(m_chartXY->modulusWindow().has_value());
+    enableExports();
     // The first results of a test come to the front; after that the user
     // decides which panel is there.
     if (m_session.analysis() && !m_hadAnalysis)
@@ -1798,6 +1839,11 @@ void MainWindow::openData()
                                     tr("Machine exports (*.csv *.txt *.tsv *.dat *.raw);;All files (*)"), {});
     if (path.isEmpty())
         return;
+    // An instrument's DMTA export is known by its columns.
+    if (QFile f(path); f.open(QIODevice::ReadOnly) && ms::core::looksLikeDmta(f.readAll())) {
+        openDmtaFiles({path});
+        return;
+    }
     const QString err = m_session.openData(path);
     if (!err.isEmpty()) {
         say(tr("%1 could not be opened: %2").arg(QFileInfo(path).fileName(), err), Tone::Problem);
@@ -1807,6 +1853,9 @@ void MainWindow::openData()
     m_hadAnalysis = false;  // another test: its results come to the front
     m_followed = nullptr;   // and Properties go where its next step is
     m_center->setCurrentIndex(0);
+    m_resultPages->setCurrentIndex(0);
+    m_dmtaLast = false;
+    m_units->setText(tr("strain in %, stress in MPa"));
     m_problem.clear();
     say(tr("Opened %1").arg(QFileInfo(path).fileName()), Tone::Normal);  // not over the next step
     showSession();
@@ -1855,11 +1904,16 @@ void MainWindow::saveRecord()
 void MainWindow::exportReport()
 {
     const auto &a = m_session.analysis();
-    if (!a)
+    if (onDmta() ? !m_dmta->ready() : !a)
         return;
-    const QString suggested = (m_session.specimen.id.isEmpty() ? QStringLiteral("report")
-                                                               : m_session.specimen.id)
+    const QString suggested = (onDmta() ? m_dmta->baseName()
+                               : m_session.specimen.id.isEmpty() ? QStringLiteral("report")
+                                                                 : m_session.specimen.id)
                               + ".pdf";
+    const auto html = [&](const QString &chart) {
+        return onDmta() ? m_dmta->reportHtml(chart)
+                        : ms::core::reportHtml(a->doc, m_session.specimen, chart, m_session.fixture);
+    };
     QString path = chooseFile(true, tr("Export the report"), tr("PDF (*.pdf);;HTML (*.html)"),
                               suggested);
     if (path.isEmpty())
@@ -1872,15 +1926,13 @@ void MainWindow::exportReport()
     if (path.endsWith(".pdf", Qt::CaseInsensitive)) {
         // The chart is drawn from its SVG, so it stays vector in the PDF.
         QTextDocument doc;
-        const QByteArray svg = chartSvg();
+        const QByteArray svg = onDmta() ? m_dmta->chartSvg(nullptr) : chartSvg();
         if (!svg.isEmpty())
             ms::gui::drawImageAsSvg(&doc, QStringLiteral("chart.svg"), svg);
-        doc.setHtml(ms::core::reportHtml(a->doc, m_session.specimen,
-                                         svg.isEmpty() ? QString() : QStringLiteral("chart.svg"),
-                                         m_session.fixture));
+        doc.setHtml(html(svg.isEmpty() ? QString() : QStringLiteral("chart.svg")));
         QPdfWriter pdf(path);
         pdf.setPageSize(QPageSize(QPageSize::A4));
-        pdf.setTitle(tr("%1 test %2")
+        pdf.setTitle(onDmta() ? tr("DMTA test %1").arg(m_dmta->baseName()) : tr("%1 test %2")
                          .arg(a->profile.mode == "flexure"       ? tr("Flexural")
                               : a->profile.mode == "compression" ? tr("Compression")
                                                                  : tr("Tensile"),
@@ -1893,12 +1945,11 @@ void MainWindow::exportReport()
         QFile f(path);
         if (f.open(QIODevice::WriteOnly | QIODevice::Truncate))
         {
-            const QByteArray svg = chartSvg();
+            const QByteArray svg = onDmta() ? m_dmta->chartSvg(nullptr) : chartSvg();
             const QString src = svg.isEmpty() ? QString()
                                               : "data:image/svg+xml;base64,"
                                                     + QString::fromLatin1(svg.toBase64());
-            f.write(ms::core::reportHtml(a->doc, m_session.specimen, src, m_session.fixture)
-                        .toUtf8());
+            f.write(html(src).toUtf8());
         }
         else
             error = f.errorString();
@@ -1912,10 +1963,11 @@ void MainWindow::exportReport()
 
 void MainWindow::exportChart()
 {
-    if (!m_session.analysis())
+    if (onDmta() ? !m_dmta->ready() : !m_session.analysis())
         return;
-    const QString base = m_session.specimen.id.isEmpty() ? QStringLiteral("chart")
-                                                         : m_session.specimen.id;
+    const QString base = onDmta() ? m_dmta->baseName()
+                         : m_session.specimen.id.isEmpty() ? QStringLiteral("chart")
+                                                           : m_session.specimen.id;
     QString path = chooseFile(true, tr("Export the chart"),
                               tr("SVG, vector (*.svg);;PDF, vector (*.pdf);;PNG (*.png)"),
                               base + ".svg");
@@ -1925,7 +1977,7 @@ void MainWindow::exportChart()
     if (suffix != "svg" && suffix != "pdf" && suffix != "png")
         path += ".svg";
     QString error;
-    const QByteArray svg = chartSvg(&error);
+    const QByteArray svg = onDmta() ? m_dmta->chartSvg(&error) : chartSvg(&error);
     if (error.isEmpty())
         error = ms::gui::writeChart(svg, path);
     if (!error.isEmpty()) {
@@ -1933,6 +1985,69 @@ void MainWindow::exportChart()
         return;
     }
     say(tr("Chart written to %1").arg(path), Tone::Done);
+}
+
+// --- DMTA -------------------------------------------------------------------------------
+
+void MainWindow::openDmta()
+{
+    const QStringList paths = chooseFiles(tr("Open a DMTA test: one file, or one for each temperature"),
+                                          tr("DMTA exports (*.csv *.txt *.tsv *.dat);;All files (*)"));
+    if (!paths.isEmpty())
+        openDmtaFiles(paths);
+}
+
+void MainWindow::openDmtaFiles(const QStringList &paths)
+{
+    if (const QString why = m_dmta->open(paths); !why.isEmpty()) {
+        say(tr("The DMTA test could not be opened: %1").arg(why), Tone::Problem);
+        return;
+    }
+    m_problem.clear();
+    m_messagesDock->raise();
+    say(tr("Opened %1").arg(m_dmta->fileName()), Tone::Normal);
+    for (const QString &n : m_dmta->notes())
+        appendLine(m_messages, n, Tone::Detail);
+    showDmta();
+}
+
+void MainWindow::showDmta()
+{
+    m_tree->setCurrentItem(m_dmtaRow);
+    openRow(m_dmtaRow);
+}
+
+void MainWindow::showDmtaRow()
+{
+    static const QIcon base = icon("msDmta"), value = icon("pqPointData");
+    static const QIcon none(value.pixmap(QSize(20, 20), 1.0, QIcon::Disabled));
+    const QString file = m_dmta->fileName();
+    m_dmtaRow->setIcon(0, m_dmta->ready() ? marked(base, toneColor(Tone::Done))
+                          : file.isEmpty() ? base : marked(base, toneColor(Tone::Warning)));
+    m_dmtaRow->setText(1, file);
+    m_dmtaRow->setToolTip(0, file.isEmpty() ? tr("Stiffness, damping and glass transition against temperature")
+                                            : m_dmta->ready() ? tr("Done: %1").arg(file) : tr("Missing: %1").arg(m_dmta->next()));
+    std::vector<Row> rows;
+    int i = 0;
+    for (const ms::core::DmtaLine &l : m_dmta->lines()) {
+        const bool found = !l.value.isEmpty();
+        rows.push_back({l.id, found ? (l.value + " " + l.unit).trimmed() : tr("not determined"), l.name + ": " + l.how,
+                        found ? value : none, i++});
+    }
+    setRows(m_dmtaRow, rows);
+}
+
+bool MainWindow::onDmta() const { return m_dmtaLast; }
+
+void MainWindow::enableExports()
+{
+    const bool tested = m_session.analysis().has_value();
+    const bool any = onDmta() ? m_dmta->ready() : tested;
+    for (QAction *a : {m_exportReport, m_exportChart, m_exportCurveCsv})
+        a->setEnabled(any);
+    for (QAction *a : {m_saveRecord, m_exportVtp, m_exportPmd, m_wholeCurve})
+        a->setEnabled(tested && !onDmta());
+    m_zoomToWindow->setEnabled(!onDmta() && m_chartXY->modulusWindow().has_value());
 }
 
 // --- The material card --------------------------------------------------------------
@@ -1950,6 +2065,8 @@ void MainWindow::showNext()
         m_next->say(m_cardView->isEmpty()
                         ? tr("Type what you know about the material, or take it from a test. Nothing is required.")
                         : ms::core::cardReadiness(m_cardView->card()));
+    else if (m_center->currentWidget() == m_dmta)
+        m_next->say(m_dmta->next());
     else
         m_next->say(step.ready ? step.text : tr("Next: %1").arg(step.text));
 }
@@ -1972,7 +2089,8 @@ void MainWindow::showCardRow()
 {
     static const QIcon card = icon("msCard"), value = icon("pqPointData");
     static const QIcon none(value.pixmap(QSize(20, 20), 1.0, QIcon::Disabled));
-    const bool empty = m_cardView->isEmpty(), tested = m_session.analysis().has_value();
+    const bool empty = m_cardView->isEmpty();
+    const bool tested = m_session.analysis().has_value() || m_dmta->ready();
     const QString name = m_cardView->card().name();
     m_cardRow->setIcon(0, empty ? card : marked(card, toneColor(m_cardUnsaved ? Tone::Warning : Tone::Done)));
     m_cardRow->setText(1, empty ? QString() : name.isEmpty() ? tr("no name yet") : name);
@@ -1984,7 +2102,7 @@ void MainWindow::showCardRow()
         rows.push_back({group, n == 0 ? QString() : n == 1 ? tr("1 value") : tr("%1 values").arg(n), {}, n ? value : none});
     setRows(m_cardRow, rows);
     m_cardView->setCanTake(tested, tested ? tr("Fill in what this test measured")
-                                          : tr("Open a test first: %1").arg(m_session.next().text));
+                                          : tr("Open a test first: tension, compression, bending or DMTA"));
     m_takeFromTest->setEnabled(tested);
     m_saveCard->setEnabled(!empty || tested);
 }
@@ -2084,12 +2202,15 @@ bool MainWindow::saveCard()
 
 void MainWindow::takeFromTest()
 {
+    // The test looked at last, or the only one there is.
     const auto &a = m_session.analysis();
-    if (!a)
+    const bool dmta = m_dmta->ready() && (m_dmtaLast || !a);
+    if (!a && !dmta)
         return;
     ms::core::MaterialCard card = m_cardView->card();
     const ms::core::TakenFromTest taken =
-        ms::core::takeFromTest(*a, m_session.specimen, m_session.fixture, card.si("PoissonRatio"));
+        dmta ? m_dmta->taken(card.si("PoissonRatio"))
+             : ms::core::takeFromTest(*a, m_session.specimen, m_session.fixture, card.si("PoissonRatio"));
     const QStringList replaced = ms::core::wouldReplace(card, taken);
     const QString curve = QStringLiteral("PlasticCurve");
 
@@ -2121,6 +2242,10 @@ void MainWindow::takeFromTest()
         add(curve, tr("Plastic curve"), tr("%1 points").arg(taken.plastic.points.size()),
             card.plastic.points.empty() ? QString() : tr("%1 points").arg(card.plastic.points.size()),
             taken.plasticSource.text);
+    if (!taken.elastic.empty())
+        add(QStringLiteral("ElasticProperties"), tr("Stiffness by temperature"),
+            tr("%1 to %2 °C, %3 values").arg(taken.elastic.front().kelvin - 273.15).arg(taken.elastic.back().kelvin - 273.15).arg(taken.elastic.size()),
+            card.elastic.empty() ? QString() : tr("%1 values").arg(card.elastic.size()), taken.elasticSource.text);
     for (int c = 0; c < 3; ++c)
         list->resizeColumnToContents(c);
     auto *box = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
@@ -2237,10 +2362,11 @@ void MainWindow::exportVtp()
 void MainWindow::exportCurveCsv()
 {
     const auto &a = m_session.analysis();
-    if (!a)
+    if (onDmta() ? !m_dmta->ready() : !a)
         return;
-    const QString base = m_session.specimen.id.isEmpty() ? QStringLiteral("curve")
-                                                         : m_session.specimen.id;
+    const QString base = onDmta() ? m_dmta->baseName()
+                         : m_session.specimen.id.isEmpty() ? QStringLiteral("curve")
+                                                           : m_session.specimen.id;
     QString path = chooseFile(true, tr("Export the curve as CSV"), tr("CSV (*.csv)"),
                               base + "-curve.csv");
     if (path.isEmpty())
@@ -2248,7 +2374,7 @@ void MainWindow::exportCurveCsv()
     if (!path.endsWith(".csv", Qt::CaseInsensitive))
         path += ".csv";
     QFile f(path);
-    const QByteArray bytes = ms::core::curveCsv(*a, m_prefs.csv).toUtf8();
+    const QByteArray bytes = (onDmta() ? m_dmta->csv(m_prefs.csv) : ms::core::curveCsv(*a, m_prefs.csv)).toUtf8();
     if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate) || f.write(bytes) != bytes.size()) {
         say(tr("The curve was not exported: cannot write %1").arg(path), Tone::Problem);
         return;

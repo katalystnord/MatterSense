@@ -332,6 +332,17 @@ target_compile_definitions(test_material_card PRIVATE
     MS_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
 add_test(NAME a_material_card_is_typed_taken_from_tests_and_read_back COMMAND test_material_card)
 
+# --- DMTA: real instrument exports, the glass transition, the card ----------
+# Negative checks (2026-12-31), each caught by the case named for it: rad/s
+# taken as Hz, kelvin kept, the melted end's noise kept, damping not halved,
+# the shear relation's sign, the inflection read off the loss modulus (not
+# caught at first: the made curve had both at one temperature).
+add_executable(test_dmta test_dmta.cpp)
+target_link_libraries(test_dmta PRIVATE ms_core)
+target_compile_definitions(test_dmta PRIVATE
+    MS_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+add_test(NAME dmta_exports_are_read_and_the_glass_transition_found COMMAND test_dmta)
+
 # --- Preferences: how exports are written, kept between sessions ------------
 add_executable(test_preferences test_preferences.cpp)
 target_link_libraries(test_preferences PRIVATE ms_core)

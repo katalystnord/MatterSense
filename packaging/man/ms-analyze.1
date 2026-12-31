@@ -1,4 +1,4 @@
-.TH TS\-ANALYSE 1 "" "MatterSense 0.4.0" "User Commands"
+.TH TS\-ANALYSE 1 "" "MatterSense 0.5.0" "User Commands"
 .SH NAME
 ms\-analyze \- MatterSense, the materials testing software, without a window
 .SH SYNOPSIS
@@ -18,6 +18,24 @@ Displays help, including generic Qt options.
 .TP
 .B \-v, \-\-version
 Displays version information.
+.TP
+.B \-\-dmta
+The files are a DMTA (DMA) test: storage and loss modulus at temperatures. Several files are one test, such as one file for each temperature. No profile is needed.
+.TP
+.B \-\-frequency <Hz>
+DMTA: the frequency to analyse, in Hz. Without it, the one nearest 1 Hz.
+.TP
+.B \-\-temperature <C>
+DMTA: the temperature, in C, of the stiffness and damping reported. Without it, 23.
+.TP
+.B \-\-between <from,to>
+DMTA: look for the glass transition between these temperatures, in C, e.g. "40,120".
+.TP
+.B \-\-units <list>
+DMTA: the units the file does not give, e.g. "C,MPa,Hz".
+.TP
+.B \-\-report <path>
+DMTA: write the report as HTML here.
 .TP
 .B \-\-specimen <title>
 Which specimen to analyse, by its title in the file, when the file holds several side by side (Shimadzu Trapezium).

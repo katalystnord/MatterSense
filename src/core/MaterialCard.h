@@ -111,6 +111,8 @@ struct TakenFromTest {
     std::map<QString, CardValue> values;
     Hardening plastic;
     CardSource plasticSource;
+    std::vector<CardAtTemperature> elastic;
+    CardSource elasticSource;
 };
 // What this test gives a card. poisson: the card's, for the shear part of a
 // bending test's deflection.
@@ -119,7 +121,7 @@ TakenFromTest takeFromTest(const Analysis &a, const Specimen &s, const Fixture &
 // Writes all of it into the card; keys in `keep` are left as they are.
 void putOnCard(MaterialCard &card, const TakenFromTest &taken, const QStringList &keep = {});
 // The keys that have a value on the card and another one in the test
-// ("PlasticCurve" for the curve).
+// ("PlasticCurve" and "ElasticProperties" for the curves).
 QStringList wouldReplace(const MaterialCard &card, const TakenFromTest &taken);
 
 // The card's files beside each other: <base>.FCMat, and those there is

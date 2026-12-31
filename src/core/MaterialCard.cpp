@@ -980,6 +980,12 @@ QStringList wouldReplace(const MaterialCard &card, const TakenFromTest &taken)
     if (!taken.plastic.points.empty() && !card.plastic.points.empty()
         && yieldPoints(taken.plastic) != yieldPoints(card.plastic))
         out << kPlasticKey;
+    const auto same = [](const CardAtTemperature &a, const CardAtTemperature &b) {
+        return a.kelvin == b.kelvin && a.youngsModulus == b.youngsModulus;
+    };
+    if (!taken.elastic.empty() && !card.elastic.empty()
+        && !std::equal(taken.elastic.begin(), taken.elastic.end(), card.elastic.begin(), card.elastic.end(), same))
+        out << kElasticKey;
     return out;
 }
 
@@ -991,6 +997,10 @@ void putOnCard(MaterialCard &card, const TakenFromTest &taken, const QStringList
     if (!taken.plastic.points.empty() && !keep.contains(kPlasticKey)) {
         card.plastic = taken.plastic;
         card.plasticSource = taken.plasticSource;
+    }
+    if (!taken.elastic.empty() && !keep.contains(kElasticKey)) {
+        card.elastic = taken.elastic;
+        card.elasticSource = taken.elasticSource;
     }
 }
 

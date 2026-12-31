@@ -31,6 +31,7 @@ class vtkContextView;
 namespace ms::gui {
 
 class CardView;
+class DmtaView;
 
 // The analysis window: choose a procedure, open a machine export, say which
 // columns are force and displacement, enter the specimen and fixture, read
@@ -66,6 +67,7 @@ public:
 
 public slots:
     void openData();
+    void openDmta();
     void openRecord();
     void saveRecord();
     void exportReport();
@@ -119,12 +121,18 @@ private:
     void chooseCompliance();
     QString chooseFile(bool save, const QString &caption, const QString &filter,
                        const QString &suggested);
+    QStringList chooseFiles(const QString &caption, const QString &filter);
     void showNotes();        // session's notes -> the notes table
     void readNotes();        // the notes table -> session, then redraw
     void addNote(bool span);
     void showWindowFields();
     void readWindowFields();
     QByteArray chartSvg(QString *error = nullptr) const;
+    void openDmtaFiles(const QStringList &paths);
+    void showDmta();         // its row, its choices and its curves
+    void showDmtaRow();
+    bool onDmta() const;     // the DMTA test is the one looked at
+    void enableExports();    // for the test looked at
     void showCardRow();      // the card's row in the tree
     void cardEdited();
     bool mayLeaveCard();     // asks when the card has edits not saved
@@ -180,6 +188,11 @@ private:
     QTreeWidgetItem *m_cardRow = nullptr;
     QStackedWidget *m_center = nullptr;   // the chart, or the card
     CardView *m_cardView = nullptr;
+    DmtaView *m_dmta = nullptr;
+    QTreeWidgetItem *m_dmtaRow = nullptr;
+    bool m_dmtaLast = false;              // of the two kinds of test, the one looked at last
+    QStackedWidget *m_resultPages = nullptr;
+    QLabel *m_units = nullptr;
     QString m_cardPath;                   // the file it was opened from or saved to
     bool m_cardUnsaved = false;
     QString m_cardProblem;                // why it was not saved, while that is so

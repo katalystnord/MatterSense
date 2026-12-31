@@ -4,6 +4,7 @@
 # binding stands on, and it must be usable without a GUI toolkit.
 add_library(ms_analysis STATIC
     analysis/Curve.cpp
+    analysis/Dynamic.cpp
     analysis/Models.cpp
     analysis/Primitives.cpp
     analysis/Statistics.cpp
@@ -29,6 +30,7 @@ endforeach()
 # --- ms_core: record, profiles, calibration, sequencer ----------------------
 add_library(ms_core STATIC
     core/Annotations.cpp
+    core/Dmta.cpp
     core/Exports.cpp
     core/Preferences.cpp
     core/ApplicationInfo.cpp
@@ -74,6 +76,7 @@ add_library(ms_gui STATIC
     gui/AnnotatedChart.cpp
     gui/CardView.cpp
     gui/ChartExport.cpp
+    gui/DmtaView.cpp
     gui/Look.cpp
     gui/MainWindow.cpp
 )

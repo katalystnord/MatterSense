@@ -47,7 +47,8 @@ the rest of the file disagrees with a tenet, the tenet wins.
 - **The material card (David, 2026-12-31), two equal roles:** any property
   typed by hand, with no test needed; and values taken from tests, always
   offered and never required (docs/specs/material-card-v1.md).
-- **Scope of the tests:** tension, compression, bending (three- and four-point). Later:
+- **Scope of the tests:** tension, compression, bending (three- and four-point),
+  DMTA (its own reader and page, `core/Dmta`, `gui/DmtaView`). Later:
   fracture toughness, small punch. Concrete is out of scope.
 - **Independent kits.** SurView, OpenCorr and MatterSense never link, import
   or build against each other's code. Each installs, runs and is useful

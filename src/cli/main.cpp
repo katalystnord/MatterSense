@@ -1,4 +1,5 @@
 #include "core/ApplicationInfo.h"
+#include "core/Dmta.h"
 #include "core/Import.h"
 #include "core/Profile.h"
 #include "core/Exports.h"
@@ -71,6 +72,105 @@ bool writeFile(const QString &path, const QByteArray &bytes)
     return f.write(bytes) == bytes.size();
 }
 
+struct DmtaAsked {
+    QStringList files;
+    QString units, frequency, between, at, sample, csv, report, card, freecad;
+    ms::core::CsvFormat format;
+};
+
+int analyseDmtaFiles(const DmtaAsked &a)
+{
+    using namespace ms::core;
+    DmtaUnits units;
+    for (const QString &u : a.units.split(',', Qt::SkipEmptyParts)) {
+        const QString t = u.trimmed();
+        if (t == "C" || t == "K" || t == "F")
+            units.temperature = t;
+        else if (t == "Hz" || t == "rad/s")
+            units.frequency = t;
+        else if (t == "Pa" || t == "kPa" || t == "MPa" || t == "GPa")
+            units.modulus = t;
+        else
+            return refuse("--units takes C, K or F; Pa, kPa, MPa or GPa; Hz or rad/s, not \"" + t + "\"");
+    }
+    const DmtaOrError read = readDmta(a.files, units);
+    if (!read.dmta)
+        return refuse(read.error + (read.unitsNeeded.isEmpty() ? QString() : "; give --units, e.g. \"C,MPa,Hz\""));
+    const Dmta &d = *read.dmta;
+    const DmtaSample *s = nullptr;
+    QStringList names;
+    for (const DmtaSample &x : d.samples) {
+        names << x.name;
+        if (d.samples.size() == 1 || x.name == a.sample)
+            s = &x;
+    }
+    if (!s)
+        return refuse("say which sample, --specimen <name>: " + names.join(", "));
+    bool ok = true;
+    const double at = a.at.isEmpty() ? 23.0 : a.at.toDouble(&ok);
+    if (!ok)
+        return refuse("--temperature is a number, in C");
+    std::optional<double> hz = dmtaUsualFrequency(*s);
+    if (!a.frequency.isEmpty()) {
+        const double want = a.frequency.toDouble(&ok);
+        QStringList have;
+        std::optional<double> found;
+        for (double f : dmtaFrequencies(*s)) {
+            have << QString::number(f, 'g', 3);
+            if (ok && std::abs(f - want) <= 0.01 * want)
+                found = f;
+        }
+        if (!found)
+            return refuse("--frequency: the file has " + (have.isEmpty() ? QString("none") : have.join(", ") + " Hz"));
+        hz = found;
+    }
+    ms::analysis::TemperatureRange between;
+    if (!a.between.isEmpty()) {
+        const QStringList p = a.between.split(',');
+        bool first = false, second = false;
+        const double lo = p.value(0).toDouble(&first), hi = p.value(1).toDouble(&second);
+        if (p.size() != 2 || !first || !second || hi <= lo)
+            return refuse("--between is two temperatures in C, the lower first, e.g. \"40,120\"");
+        between = std::pair{lo, hi};
+    }
+    const DmtaResult r = analyseDmta(*s, hz, between);
+    if (!a.csv.isEmpty() && !writeFile(a.csv, dmtaCsv(d, *s, r, at, a.format).toUtf8()))
+        return refuse("cannot write " + a.csv);
+    if (!a.report.isEmpty() && !writeFile(a.report, dmtaReportHtml(d, *s, r, at, {}).toUtf8()))
+        return refuse("cannot write " + a.report);
+    if (!a.freecad.isEmpty()) {
+        MaterialCard card;
+        if (!a.card.isEmpty()) {
+            const CardOrError given = readCard(a.card);
+            if (!given.card)
+                return refuse(given.error);
+            card = *given.card;
+            card.uuid.clear();
+        }
+        const TakenFromTest taken = takeFromDmta(d, *s, r, at, card.si("PoissonRatio"));
+        putOnCard(card, taken, wouldReplace(card, taken));
+        if (const CardFiles f = saveCard(card, a.freecad); !f.error.isEmpty())
+            return refuse(f.error);
+    }
+    if (a.csv == "-" || a.report == "-")
+        return 0;
+    QTextStream &o = out();
+    o << applicationName() << " " << applicationVersion() << " - DMTA\n";
+    for (const DmtaFile &f : d.files)
+        o << "File:     " << f.path << "\n          sha256 " << f.sha256 << "\n";
+    if (!s->name.isEmpty())
+        o << "Sample:   " << s->name << "\n";
+    for (const QString &n : d.notes + r.notes)
+        o << "          " << n << "\n";
+    o << "\nResults\n";
+    for (const DmtaLine &l : dmtaLines(*s, r, at))
+        o << "  " << l.id.leftJustified(12)
+          << (l.value.isEmpty() ? QString("not determined") : (l.value + " " + l.unit).trimmed()).leftJustified(16)
+          << l.name << "; " << l.how << "\n";
+    o.flush();
+    return 0;
+}
+
 } // namespace
 
 int main(int argc, char *argv[])
@@ -114,6 +214,13 @@ int main(int argc, char *argv[])
     const QCommandLineOption curveCsvOpt("curve-csv", "Write the analysed curve as CSV, one row per sample, for spreadsheets (\"-\" for standard output).", "path");
     const QCommandLineOption csvSepOpt("csv-separator", "For --csv and --curve-csv: comma (the default), semicolon or tab between columns. The window's File > Options are not read here, so a script writes the same file on every machine.", "separator");
     const QCommandLineOption csvDecOpt("csv-decimal", "For --csv and --curve-csv: point (the default) or comma for decimals. A comma needs --csv-separator semicolon or tab.", "mark");
+    const QCommandLineOption dmtaOpt("dmta", "The files are a DMTA (DMA) test: storage and loss modulus at temperatures. Several files are one test, such as one file for each temperature. No profile is needed.");
+    const QCommandLineOption hzOpt("frequency", "DMTA: the frequency to analyse, in Hz. Without it, the one nearest 1 Hz.", "Hz");
+    const QCommandLineOption atOpt("temperature", "DMTA: the temperature, in C, of the stiffness and damping reported. Without it, 23.", "C");
+    const QCommandLineOption betweenOpt("between", "DMTA: look for the glass transition between these temperatures, in C, e.g. \"40,120\".", "from,to");
+    const QCommandLineOption unitsOpt("units", "DMTA: the units the file does not give, e.g. \"C,MPa,Hz\".", "list");
+    const QCommandLineOption reportOpt("report", "DMTA: write the report as HTML here.", "path");
+    parser.addOptions({dmtaOpt, hzOpt, atOpt, betweenOpt, unitsOpt, reportOpt});
     parser.addOptions({specimenOpt, profileOpt, listOpt, forceOpt, extOpt, forceUnitOpt, extUnitOpt, timeOpt, timeUnitOpt, areaOpt,
                        gaugeOpt, widthOpt, thicknessOpt, spanOpt, loadingSpanOpt, deflectionAtOpt,
                        complianceOpt, jsonOpt, csvOpt, freecadOpt, cardOpt, vtpOpt, curveCsvOpt, csvSepOpt, csvDecOpt,
@@ -147,6 +254,15 @@ int main(int argc, char *argv[])
     }
 
     const QStringList files = parser.positionalArguments();
+    if (parser.isSet(dmtaOpt)) {
+        if (files.isEmpty())
+            return refuse("give the DMTA test's file or files; see --help");
+        if (parser.isSet(cardOpt) && !parser.isSet(freecadOpt))
+            return refuse("give --freecad with --card: the name of the card to write");
+        return analyseDmtaFiles({files, parser.value(unitsOpt), parser.value(hzOpt), parser.value(betweenOpt),
+                                 parser.value(atOpt), parser.value(specimenOpt), parser.value(csvOpt),
+                                 parser.value(reportOpt), parser.value(cardOpt), parser.value(freecadOpt), csvFormat});
+    }
     if (files.size() != 1)
         return refuse("give exactly one file to analyse; see --help");
     if (!parser.isSet(profileOpt))
