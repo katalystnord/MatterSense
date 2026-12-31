@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use MatterSense in published work, please cite it, with the version you used."
+type: software
+title: MatterSense
+abstract: >-
+  Open software for materials testing, from the testing machine's file to
+  the results and the material card: tension, compression, bending and DMTA.
+version: 0.5.0
+authors:
+  - name: Katalyst Nord
+    website: "https://katalystnord.com"
+license: LGPL-2.1-or-later
+repository-code: "https://github.com/katalystnord/MatterSense"
+url: "https://katalystnord.github.io/MatterSense/"
+keywords:
+  - materials testing
+  - tensile test
+  - compression test
+  - bending test
+  - dynamic mechanical analysis
+  - material card

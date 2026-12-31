@@ -144,6 +144,11 @@ and bending, with what is not yet validated).
 [Qt 6](https://www.qt.io/) (LGPL-3.0), [VTK](https://vtk.org/)
 (BSD-3-Clause), [Eigen](https://eigen.tuxfamily.org/) (MPL-2.0).
 
+## Citing
+
+Used MatterSense in published work? Cite it with the version you used:
+[CITATION.cff](CITATION.cff), or **Cite this repository** on GitHub.
+
 ## Data credits
 
 - BAM S355 tensile tests: Schilling, M., Glaubitz, S., Matzak, K.,

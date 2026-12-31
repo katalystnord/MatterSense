@@ -32,7 +32,7 @@ def page(said, version):
             options.append((re.split(r" {2,}", line.strip(), maxsplit=1) + [""])[:2])
         elif inside and line.strip():
             options[-1][1] = (options[-1][1] + " " + line.strip()).strip()
-    out = ['.TH TS\\-ANALYSE 1 "" "MatterSense %s" "User Commands"' % version, ".SH NAME",
+    out = ['.TH MS\\-ANALYZE 1 "" "MatterSense %s" "User Commands"' % version, ".SH NAME",
            "ms\\-analyze \\- MatterSense, the materials testing software, without a window", ".SH SYNOPSIS",
            ".B ms\\-analyze", ".RI [ options ]", ".I file", ".SH DESCRIPTION",
            "Reads the file a testing machine exported, analyses it by a named", "procedure, and prints the results.",

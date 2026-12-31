@@ -238,7 +238,30 @@ criteria met and verified by driving the real thing.
   the logo is of the same family (CLAUDE.md, settled decisions). The
   analysis and the file formats did not change.
 
-### Planned, place in the order to be decided: series and materials
+### A second opinion (release 0.6, David, 2026-12-31)
+
+MatterSense must stay a good second opinion on processed data: here is a
+dataset and the numbers it came with; does an independent calculation, by a
+named procedure, give the same? The main case is publications: the author
+before submitting, the reviewer or reader with the published data, and anyone
+who builds on data from several papers. It needs no material card, and every
+new kind of test must be useful this way on its own.
+
+- **The reported values beside ours.** Typed in, or read from the export where
+  the machine's own results are in it; the difference shown for each.
+- **Why they differ.** The usual causes tried and named: the part of the curve
+  used for the stiffness, the zero point, the cross-section, upper or lower
+  yield.
+- **A whole dataset at once.** A folder of files or records as one series: a
+  table per specimen, ours and theirs, with the statistics below.
+- **For the paper.** A methods text to paste, a results table, and a package
+  for the data archive (raw files, settings, results) that anyone can rerun.
+- **Citing.** `CITATION.cff` is in the repository from 0.5.0. A DOI for each
+  release through Zenodo needs David's account.
+- Exit: a published dataset with its authors' values goes through as one
+  series, and every difference outside the limits is explained or reported.
+
+### Part of 0.6: series statistics. Later: the materials record
 
 Asked for by David, 2026-11-13, for MatterSense as an offline post-processor
 that keeps a record of tests and materials.
@@ -295,7 +318,8 @@ that keeps a record of tests and materials.
   calibration, compliance measurement, uncertainty budget, sampling-rate
   checks, certificate handling in the record and reports.
 - Exit: synthetic calibration runs give known classes and limits; results
-  flagged correctly when outside verified ranges; release 0.6.
+  flagged correctly when outside verified ranges; release number when
+  placed (0.6 is the second opinion).
 
 ### Phase 8: Breadth, to 1.0 (L)
 
