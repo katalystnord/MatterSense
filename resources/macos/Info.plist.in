@@ -5,17 +5,17 @@
   <key>CFBundleDevelopmentRegion</key>
   <string>en</string>
   <key>CFBundleExecutable</key>
-  <string>TenSense</string>
+  <string>MatterSense</string>
   <key>CFBundleIconFile</key>
-  <string>TenSense.icns</string>
+  <string>MatterSense.icns</string>
   <key>CFBundleIdentifier</key>
-  <string>com.katalystnord.TenSense</string>
+  <string>com.katalystnord.MatterSense</string>
   <key>CFBundleInfoDictionaryVersion</key>
   <string>6.0</string>
   <key>CFBundleName</key>
-  <string>TenSense</string>
+  <string>MatterSense</string>
   <key>CFBundleDisplayName</key>
-  <string>TenSense</string>
+  <string>MatterSense</string>
   <key>CFBundlePackageType</key>
   <string>APPL</string>
   <key>CFBundleShortVersionString</key>
@@ -23,7 +23,7 @@
   <key>CFBundleVersion</key>
   <string>@PROJECT_VERSION@</string>
   <key>LSMinimumSystemVersion</key>
-  <string>@TS_MACOS_MINIMUM@</string>
+  <string>@MS_MACOS_MINIMUM@</string>
   <key>NSHighResolutionCapable</key>
   <true/>
   <key>NSPrincipalClass</key>

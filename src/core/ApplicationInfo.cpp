@@ -1,10 +1,10 @@
 #include "core/ApplicationInfo.h"
 
-namespace ts::core {
+namespace ms::core {
 
 QString applicationName()
 {
-    return QStringLiteral("TenSense");
+    return QStringLiteral("MatterSense");
 }
 
 QString applicationSubtitle()
@@ -14,12 +14,12 @@ QString applicationSubtitle()
 
 QString applicationVersion()
 {
-    return QStringLiteral(TS_VERSION);
+    return QStringLiteral(MS_VERSION);
 }
 
 QString applicationBuild()
 {
-    return QStringLiteral(TS_BUILD);
+    return QStringLiteral(MS_BUILD);
 }
 
-} // namespace ts::core
+} // namespace ms::core

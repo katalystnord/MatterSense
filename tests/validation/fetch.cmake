@@ -26,7 +26,7 @@ if(EXISTS "${archive}")
 endif()
 
 if(NOT EXISTS "${archive}")
-    ts_download("${URL}" "${archive}" ${SHA256})
+    ms_download("${URL}" "${archive}" ${SHA256})
 endif()
 
 file(ARCHIVE_EXTRACT INPUT "${archive}" DESTINATION "${DEST}/data")

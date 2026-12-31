@@ -1,9 +1,9 @@
-# TenSense results, version 1
+# MatterSense results, version 1
 
 **Status: APPROVED by David, 2026-11-12.** A contract from here: changes
 are additive within version 1; anything else is version 2.
 
-What TenSense computed from a record with a profile, how, and how far it
+What MatterSense computed from a record with a profile, how, and how far it
 can be trusted. Written into the record's `results/` folder; one
 `results.json` per analysis of one test.
 
@@ -17,7 +17,7 @@ can be trusted. Written into the record's `results/` folder; one
 3. **Conformity is stated, not implied** (tenet 9). Each analysis is
    either `to-standard` or `aligned`, and an aligned analysis lists every
    reason.
-4. **Recomputable.** Given the record and the profile, the same TenSense
+4. **Recomputable.** Given the record and the profile, the same MatterSense
    version produces the same results; the file records what is needed to
    check that.
 
@@ -28,7 +28,7 @@ can be trusted. Written into the record's `results/` folder; one
   "format": "tensense-results",
   "version": "1.0",
   "computed": "2026-11-11T15:20:00Z",
-  "application": { "name": "TenSense", "version": "0.1.0", "build": "<git sha>" },
+  "application": { "name": "MatterSense", "version": "0.1.0", "build": "<git sha>" },
   "record": { "manifest_sha256": "..." },
   "profile": { "id": "iso-527-1-2019", "profile_version": "1.0.0", "sha256": "..." },
   "conformity": {
@@ -49,7 +49,7 @@ carry the manifest's hash. There `manifest_sha256` is `null` and
 `record.inputs` lists the record files the analysis read, each with its
 path and SHA-256 (`test.json` and the channel files). `source.path` is
 then relative to the record (`source/<file>`). For results written
-outside a record (ts-analyse), `record` is `null`.
+outside a record (ms-analyze), `record` is `null`.
 
 ### 2.1 Conformity
 
@@ -114,7 +114,7 @@ stay in `results.json`. Empty cells, never zero, for anything not
 determined.
 
 A comma between columns and a point for decimals, as above, in every
-record. `ts-analyse --csv` can write another style with
+record. `ms-analyze --csv` can write another style with
 `--csv-separator semicolon|tab` and `--csv-decimal comma` (exports-v1,
 section 3a): the separator joins the cells, the SI and reported values
 take the decimal mark, and a cell is quoted only when it holds the
@@ -159,7 +159,7 @@ SHA-256. Specified with Phase 2, when the GUI first handles series.
   section's title line), when it has any. One
   object per value, `{"table", "row", "name", "unit", "value"}`, every
   field a string exactly as written ("285.30", "-----"), the unit with its
-  brackets removed. They are the file's, not TenSense's: never converted,
+  brackets removed. They are the file's, not MatterSense's: never converted,
   never checked, never used by the analysis, and never among `results`.
   The report and the window show them in their own section, saying so.
 - The area the file's software used, from such a table (`Area`), is taken

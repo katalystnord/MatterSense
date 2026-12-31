@@ -1,10 +1,10 @@
 [Desktop Entry]
 Type=Application
-Name=TenSense
+Name=MatterSense
 GenericName=Mechanical testing analysis
 Comment=Open universal testing software: analyse tensile tests from any testing machine
-Exec=TenSense
-Icon=tensense
+Exec=MatterSense
+Icon=mattersense
 Terminal=false
 Categories=Science;Engineering;
 Keywords=tensile;tension;testing;materials;ISO 6892;ISO 527;

@@ -1,10 +1,10 @@
 #include "analysis/Version.h"
 
-namespace ts::analysis {
+namespace ms::analysis {
 
 const char *version()
 {
-    return TS_VERSION;
+    return MS_VERSION;
 }
 
-} // namespace ts::analysis
+} // namespace ms::analysis

@@ -1,6 +1,6 @@
 name: mac
 
-# TenSense's disk images, for Apple silicon and Intel, built, tested and
+# MatterSense's disk images, for Apple silicon and Intel, built, tested and
 # run as ports.yml does it. Apart from release.yml: GitHub's Macs are often
 # all taken. The images are the run's artifacts; a person puts them on the
 # release.

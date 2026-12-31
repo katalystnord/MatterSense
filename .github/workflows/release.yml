@@ -1,6 +1,6 @@
 name: release
 
-# Every package TenSense is given out as, built from a fresh clone and
+# Every package MatterSense is given out as, built from a fresh clone and
 # checked as a user gets it: the AppImage and the .deb here, Windows's
 # installer and .zip and macOS's two disk images by ports.yml. On a version
 # tag (v0.3.1, ...) they are gathered into one DRAFT release: what goes out
@@ -44,7 +44,7 @@ jobs:
         uses: ./.github/actions/apt-deps
         timeout-minutes: 60
         with:
-          cache-key: apt-tensense-appimage-26.04
+          cache-key: apt-mattersense-appimage-26.04
           need-vtk-qt: 'true'
           packages: >-
             ninja-build cmake g++
@@ -56,7 +56,7 @@ jobs:
       - name: The tag is the version
         if: github.ref_type == 'tag'
         run: |
-          version=$(sed -n 's/^project(TenSense VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
+          version=$(sed -n 's/^project(MatterSense VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
           test "$GITHUB_REF_NAME" = "v$version" || { echo "the tag $GITHUB_REF_NAME is not v$version" >&2; exit 1; }
 
       - name: Build the AppImage
@@ -68,8 +68,8 @@ jobs:
       # beside it on the release page.
       - name: The carried libraries' source
         run: |
-          version=$(sed -n 's/^project(TenSense VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
-          tools/library-sources.sh build-appimage/AppDir "dist/TenSense-$version-linux-library-sources.tar"
+          version=$(sed -n 's/^project(MatterSense VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
+          tools/library-sources.sh build-appimage/AppDir "dist/MatterSense-$version-linux-library-sources.tar"
 
       - name: Build the .deb
         run: tools/make-deb.sh dist/deb
@@ -81,12 +81,12 @@ jobs:
       - name: Check that it runs
         run: |
           set -euo pipefail
-          image=$(ls "$PWD"/dist/TenSense-*-x86_64.AppImage)
+          image=$(ls "$PWD"/dist/MatterSense-*-x86_64.AppImage)
           echo "Built: $image ($(du -h "$image" | cut -f1))"
           env -i HOME="$HOME" PATH=/usr/bin:/bin APPIMAGE_EXTRACT_AND_RUN=1 \
             "$image" --version | tee version.txt
           if [ "$GITHUB_REF_TYPE" = tag ]; then
-            grep -q "^TenSense ${GITHUB_REF_NAME#v} " version.txt \
+            grep -q "^MatterSense ${GITHUB_REF_NAME#v} " version.txt \
               || { echo "the tag and the program's version differ"; exit 1; }
           fi
           set +e
@@ -106,24 +106,24 @@ jobs:
       - name: The .deb installs, analyses and goes
         run: |
           set -euo pipefail
-          sudo apt-get install -y ./dist/deb/tensense_*_amd64.deb
-          /usr/bin/TenSense --version
-          /usr/bin/ts-analyse --profile iso-6892-1-2019 --area "78.54 mm2" --gauge-length "50 mm" \
+          sudo apt-get install -y ./dist/deb/mattersense_*_amd64.deb
+          /usr/bin/MatterSense --version
+          /usr/bin/ms-analyze --profile iso-6892-1-2019 --area "78.54 mm2" --gauge-length "50 mm" \
             tests/fixtures/synthetic/ro-continuous.csv | tee analysed.txt
           grep -Eq 'Rp0\.2 +300 MPa' analysed.txt
           set +e
           timeout 20 xvfb-run -a -s "-screen 0 1280x800x24" \
-            env LIBGL_ALWAYS_SOFTWARE=1 QT_QPA_PLATFORM=xcb /usr/bin/TenSense
+            env LIBGL_ALWAYS_SOFTWARE=1 QT_QPA_PLATFORM=xcb /usr/bin/MatterSense
           [ $? -eq 124 ] || { echo "the installed window exited early"; exit 1; }
           set -e
-          sudo apt-get remove -y tensense
+          sudo apt-get remove -y mattersense
 
       - uses: actions/upload-artifact@v4
         with:
           name: packages-linux
           path: |
-            dist/TenSense-*
-            dist/deb/tensense_*
+            dist/MatterSense-*
+            dist/deb/mattersense_*
           if-no-files-found: error
 
   ports:
@@ -149,6 +149,6 @@ jobs:
           find packages -type f -exec mv -t all {} +
           (cd all && sha256sum -- * > SHA256SUMS && cat SHA256SUMS)
           tag="$GITHUB_REF_NAME"
-          gh release create "$tag" all/* --draft --title "TenSense ${tag#v}" \
+          gh release create "$tag" all/* --draft --title "MatterSense ${tag#v}" \
             --notes-file "docs/release-notes/$tag.md" \
             || gh release upload "$tag" all/* --clobber

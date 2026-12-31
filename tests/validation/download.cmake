@@ -1,11 +1,11 @@
-# ts_download(<url> <file> <sha256>): fetch a file and keep it only if it is
+# ms_download(<url> <file> <sha256>): fetch a file and keep it only if it is
 # the one expected. A server that does not answer is asked again, twice; a
 # file that is not the expected one is refused at once.
-function(ts_download url file sha256)
-    if(NOT DEFINED TS_DOWNLOAD_WAITS)
-        set(TS_DOWNLOAD_WAITS 10 40)  # seconds before the second and third try
+function(ms_download url file sha256)
+    if(NOT DEFINED MS_DOWNLOAD_WAITS)
+        set(MS_DOWNLOAD_WAITS 10 40)  # seconds before the second and third try
     endif()
-    foreach(wait IN LISTS TS_DOWNLOAD_WAITS ITEMS last)
+    foreach(wait IN LISTS MS_DOWNLOAD_WAITS ITEMS last)
         file(DOWNLOAD "${url}" "${file}" STATUS status TIMEOUT 120)
         list(GET status 0 code)
         if(code EQUAL 0)

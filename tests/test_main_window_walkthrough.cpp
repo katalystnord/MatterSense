@@ -61,13 +61,13 @@
 #endif
 #include <vector>
 
-#ifndef TS_FIXTURES
-#error "TS_FIXTURES must point at tests/fixtures"
+#ifndef MS_FIXTURES
+#error "MS_FIXTURES must point at tests/fixtures"
 #endif
 
 namespace {
 
-QString fixture(const char *rel) { return QString(TS_FIXTURES) + "/" + rel; }
+QString fixture(const char *rel) { return QString(MS_FIXTURES) + "/" + rel; }
 
 QString banner(QWidget *w)
 {
@@ -213,12 +213,12 @@ bool itemEnabled(QComboBox *c, const QString &text)
     return m && i >= 0 && m->item(i)->isEnabled();
 }
 
-// With TS_WALKTHROUGH_SHOTS=<dir>, the window as the user sees it at each
+// With MS_WALKTHROUGH_SHOTS=<dir>, the window as the user sees it at each
 // step is saved there (for a person to look at, and for the manual). It is
 // never compared: a screenshot proves nothing a test can name.
 void shot(QWidget *w, const char *name)
 {
-    const QString dir = qEnvironmentVariable("TS_WALKTHROUGH_SHOTS");
+    const QString dir = qEnvironmentVariable("MS_WALKTHROUGH_SHOTS");
     if (dir.isEmpty())
         return;
     QDir().mkpath(dir);
@@ -293,7 +293,7 @@ void chooseProcedure(QWidget *w, const QStringList &words)
 // Follows the banner through ISO 6892-1 on the synthetic Ramberg-Osgood
 // curve: a rectangular 15.708 mm x 5 mm specimen (S0 78.54 mm2, the
 // fixture's), Le 50 mm.
-void followToAnalysis(ts::gui::MainWindow &w)
+void followToAnalysis(ms::gui::MainWindow &w)
 {
     shot(&w, "1-start");
     chooseProcedure(&w, {"ISO 6892-1"});
@@ -342,8 +342,8 @@ class MainWindowWalkthrough : public QObject
 private slots:
     void initTestCase()
     {
-        ts::gui::MainWindow::setNativeDialogs(false);
-        ts::core::setPreferencesPathForTesting(prefs());
+        ms::gui::MainWindow::setNativeDialogs(false);
+        ms::core::setPreferencesPathForTesting(prefs());
     }
     void init() { QFile::remove(prefs()); }
 
@@ -354,7 +354,7 @@ private slots:
     void choose_the_csv_style_in_options_and_it_is_kept()
     {
         QTemporaryDir tmp;
-        ts::gui::MainWindow w;
+        ms::gui::MainWindow w;
         w.show();
         QVERIFY(QTest::qWaitForWindowExposed(&w));
         followToAnalysis(w);
@@ -398,7 +398,7 @@ private slots:
                  qPrintable(status));
 
         // The next window: the same choice, read back from its own dialog.
-        ts::gui::MainWindow next;
+        ms::gui::MainWindow next;
         bool seen2 = false;
         QString decimal2, columns2;
         answerDialog("Options", [&](QDialog *d) {
@@ -413,11 +413,11 @@ private slots:
         QCOMPARE(columns2, QStringLiteral("Semicolon"));
     }
 
-    // Cancel changes nothing: the curve keeps TenSense's own style.
+    // Cancel changes nothing: the curve keeps MatterSense's own style.
     void cancelling_options_changes_nothing()
     {
         QTemporaryDir tmp;
-        ts::gui::MainWindow w;
+        ms::gui::MainWindow w;
         w.show();
         QVERIFY(QTest::qWaitForWindowExposed(&w));
         followToAnalysis(w);
@@ -438,7 +438,7 @@ private slots:
         QVERIFY(bytesOf(tmp.path() + "/c.csv").contains("\nstrain,stress_Pa,"));
     }
 
-    // A preferences file TenSense cannot use is said on screen, never used
+    // A preferences file MatterSense cannot use is said on screen, never used
     // in silence.
     void a_damaged_preferences_file_is_said_on_screen()
     {
@@ -446,7 +446,7 @@ private slots:
         QVERIFY(f.open(QIODevice::WriteOnly));
         f.write("{ not json");
         f.close();
-        ts::gui::MainWindow w;
+        ms::gui::MainWindow w;
         w.show();
         QVERIFY(QTest::qWaitForWindowExposed(&w));
         bool said = false;
@@ -458,10 +458,10 @@ private slots:
 
     void the_window_names_the_application_and_what_it_is()
     {
-        ts::gui::MainWindow window;
+        ms::gui::MainWindow window;
         window.show();
         QVERIFY(QTest::qWaitForWindowExposed(&window));
-        QVERIFY2(window.windowTitle().contains(QStringLiteral("TenSense")),
+        QVERIFY2(window.windowTitle().contains(QStringLiteral("MatterSense")),
                  qPrintable(window.windowTitle()));
         QVERIFY2(window.windowTitle().contains(
                      QStringLiteral("open universal testing software")),
@@ -470,7 +470,7 @@ private slots:
 
     void the_first_screen_asks_for_the_procedure_and_says_where_results_will_appear()
     {
-        ts::gui::MainWindow window;
+        ms::gui::MainWindow window;
         window.show();
         QVERIFY(QTest::qWaitForWindowExposed(&window));
         QVERIFY2(banner(&window).contains("Choose the procedure"), qPrintable(banner(&window)));
@@ -488,7 +488,7 @@ private slots:
     // and messages below, every toolbar button with a picture and a tip.
     void the_window_is_laid_out_as_its_family_is()
     {
-        ts::gui::MainWindow w;
+        ms::gui::MainWindow w;
         w.show();
         QVERIFY(QTest::qWaitForWindowExposed(&w));
         for (const char *row : {"Procedure", "Data", "Specimen", "Notes on the curve", "Results"})
@@ -530,7 +530,7 @@ private slots:
     // says what was given.
     void the_tree_says_what_is_done_and_what_is_missing()
     {
-        ts::gui::MainWindow w;
+        ms::gui::MainWindow w;
         w.show();
         QVERIFY(QTest::qWaitForWindowExposed(&w));
         QVERIFY(treeItem(&w, "Procedure")->toolTip(0).startsWith("Missing: Choose the procedure"));
@@ -562,7 +562,7 @@ private slots:
     // chose to work on while the step stays the same.
     void properties_follow_the_next_step_and_leave_a_chosen_page_alone()
     {
-        ts::gui::MainWindow w;
+        ms::gui::MainWindow w;
         w.show();
         QVERIFY(QTest::qWaitForWindowExposed(&w));
         chooseProcedure(&w, {"ISO 6892-1"});
@@ -585,7 +585,7 @@ private slots:
     // Zoomed with the wheel, the whole curve comes back with one button.
     void the_whole_curve_comes_back_after_a_zoom()
     {
-        ts::gui::MainWindow w;
+        ms::gui::MainWindow w;
         w.show();
         QVERIFY(QTest::qWaitForWindowExposed(&w));
         followToAnalysis(w);
@@ -614,7 +614,7 @@ private slots:
     void a_written_file_is_named_in_messages()
     {
         QTemporaryDir tmp;
-        ts::gui::MainWindow w;
+        ms::gui::MainWindow w;
         w.show();
         QVERIFY(QTest::qWaitForWindowExposed(&w));
         followToAnalysis(w);
@@ -631,7 +631,7 @@ private slots:
 
     void the_chart_area_renders_vtk_inside_qt()
     {
-        ts::gui::MainWindow window;
+        ms::gui::MainWindow window;
         window.show();
         QVERIFY(QTest::qWaitForWindowExposed(&window));
         QVTKOpenGLNativeWidget *chart = window.chartWidget();
@@ -651,7 +651,7 @@ private slots:
     void open_a_csv_and_export_a_report_following_the_screen()
     {
         QTemporaryDir tmp;
-        ts::gui::MainWindow w;
+        ms::gui::MainWindow w;
         w.show();
         QVERIFY(QTest::qWaitForWindowExposed(&w));
         followToAnalysis(w);
@@ -675,8 +675,8 @@ private slots:
         answerFileDialog(pdf);
         report->trigger();
         QVERIFY2(bytesOf(pdf).startsWith("%PDF"), "no PDF written");
-        if (!qEnvironmentVariable("TS_WALKTHROUGH_SHOTS").isEmpty())
-            QFile::copy(pdf, qEnvironmentVariable("TS_WALKTHROUGH_SHOTS") + "/report.pdf");
+        if (!qEnvironmentVariable("MS_WALKTHROUGH_SHOTS").isEmpty())
+            QFile::copy(pdf, qEnvironmentVariable("MS_WALKTHROUGH_SHOTS") + "/report.pdf");
 
         const QString html = tmp.path() + "/RO-1.html";
         answerFileDialog(html);
@@ -692,7 +692,7 @@ private slots:
         QTemporaryDir tmp;
         const QString dir = tmp.path() + "/RO-1";
         {
-            ts::gui::MainWindow w;
+            ms::gui::MainWindow w;
             w.show();
             QVERIFY(QTest::qWaitForWindowExposed(&w));
             followToAnalysis(w);
@@ -702,12 +702,12 @@ private slots:
             QVERIFY(save && save->isEnabled());
             answerFileDialog(dir);
             save->trigger();
-            QVERIFY(QFile::exists(dir + "/manifest.tsrec"));
+            QVERIFY(QFile::exists(dir + "/manifest.msrec"));
         }
-        ts::gui::MainWindow w;
+        ms::gui::MainWindow w;
         w.show();
         QVERIFY(QTest::qWaitForWindowExposed(&w));
-        answerFileDialog(dir + "/manifest.tsrec");
+        answerFileDialog(dir + "/manifest.msrec");
         menuItem(&w, "File", "Open record...")->trigger();
         QVERIFY2(banner(&w).startsWith("Analysed"), qPrintable(banner(&w)));
         QCOMPARE(cell(resultsTable(&w), "Rp0.2", 1), QStringLiteral("300"));
@@ -721,7 +721,7 @@ private slots:
         QTemporaryDir tmp;
         const QString dir = tmp.path() + "/RO-1";
         {
-            ts::gui::MainWindow w;
+            ms::gui::MainWindow w;
             w.show();
             QVERIFY(QTest::qWaitForWindowExposed(&w));
             followToAnalysis(w);
@@ -736,10 +736,10 @@ private slots:
         f.write("print(1)\n");
         f.close();
 
-        ts::gui::MainWindow w;
+        ms::gui::MainWindow w;
         w.show();
         QVERIFY(QTest::qWaitForWindowExposed(&w));
-        answerFileDialog(dir + "/manifest.tsrec");
+        answerFileDialog(dir + "/manifest.msrec");
         menuItem(&w, "File", "Open record...")->trigger();
         bool said = false;
         for (QLabel *l : w.findChildren<QLabel *>())
@@ -748,7 +748,7 @@ private slots:
         QAbstractButton *add = button(&w, "Add them to the record's manifest");
         QVERIFY(add);
         QTest::mouseClick(add, Qt::LeftButton);
-        QVERIFY(bytesOf(dir + "/manifest.tsrec").contains("analyses/fit/fit.py"));
+        QVERIFY(bytesOf(dir + "/manifest.msrec").contains("analyses/fit/fit.py"));
         QVERIFY(!button(&w, "Add them to the record's manifest"));
     }
 
@@ -760,7 +760,7 @@ private slots:
         wide.setPointSizeF(usual.pointSizeF() * 1.3);
         QApplication::setFont(wide);
         const auto back = qScopeGuard([&] { QApplication::setFont(usual); });
-        ts::gui::MainWindow w;
+        ms::gui::MainWindow w;
         w.show();
         QVERIFY(QTest::qWaitForWindowExposed(&w));
         followToAnalysis(w);  // looks at the panel's width on the way
@@ -778,7 +778,7 @@ private slots:
             QFont font = usual;
             font.setPointSizeF(usual.pointSizeF() * larger);
             QApplication::setFont(font);
-            ts::gui::MainWindow w;
+            ms::gui::MainWindow w;
             w.show();
             QVERIFY(QTest::qWaitForWindowExposed(&w));
             auto *panel = w.findChild<QScrollArea *>("properties");
@@ -809,7 +809,7 @@ private slots:
         QPointer<QLineEdit> typed;
         int reported = 0;
         {
-            ts::gui::MainWindow w;
+            ms::gui::MainWindow w;
             w.show();
             QVERIFY(QTest::qWaitForWindowExposed(&w));
             followToAnalysis(w);
@@ -831,7 +831,7 @@ private slots:
 
     void a_file_that_is_not_a_table_is_refused_on_screen_without_a_dialog()
     {
-        ts::gui::MainWindow w;
+        ms::gui::MainWindow w;
         w.show();
         QVERIFY(QTest::qWaitForWindowExposed(&w));
         answerFileDialog(fixture("profiles/user-polymer.json"));
@@ -851,7 +851,7 @@ private slots:
     void bend_a_real_beam_and_export_a_report_following_the_screen()
     {
         QTemporaryDir tmp;
-        ts::gui::MainWindow w;
+        ms::gui::MainWindow w;
         w.show();
         QVERIFY(QTest::qWaitForWindowExposed(&w));
         chooseProcedure(&w, {"ISO 14125", "four-point"});
@@ -920,7 +920,7 @@ private slots:
         {
             // BAM's S355, specimen Zx2, S0 as BAM measured it; BAM's own
             // evaluation: ReH 379 MPa, Rm 504 MPa.
-            ts::gui::MainWindow w;
+            ms::gui::MainWindow w;
             w.resize(1400, 950);
             w.show();
             QVERIFY(QTest::qWaitForWindowExposed(&w));
@@ -949,7 +949,7 @@ private slots:
         {
             // A foam cube (Pires da Silva 2023), its sizes from the
             // archive's list; there is no published result to compare with.
-            ts::gui::MainWindow w;
+            ms::gui::MainWindow w;
             w.resize(1400, 950);
             w.show();
             QVERIFY(QTest::qWaitForWindowExposed(&w));
@@ -988,7 +988,7 @@ private slots:
     void annotate_the_curve_move_the_modulus_window_and_export_the_figure()
     {
         QTemporaryDir tmp;
-        ts::gui::MainWindow w;
+        ms::gui::MainWindow w;
         w.show();
         QVERIFY(QTest::qWaitForWindowExposed(&w));
         followToAnalysis(w);
@@ -1090,8 +1090,8 @@ private slots:
         QVERIFY2(!page.contains("#Circle\""), "markers are still <use> of a symbol");
         QVERIFY2(!page.contains("text-anchor=\"right\""), "text-anchor right is not SVG");
         QVERIFY2(!page.contains("alignment-baseline"), "alignment-baseline left in");
-        if (!qEnvironmentVariable("TS_WALKTHROUGH_SHOTS").isEmpty())
-            QFile::copy(svg, qEnvironmentVariable("TS_WALKTHROUGH_SHOTS") + "/figure.svg");
+        if (!qEnvironmentVariable("MS_WALKTHROUGH_SHOTS").isEmpty())
+            QFile::copy(svg, qEnvironmentVariable("MS_WALKTHROUGH_SHOTS") + "/figure.svg");
 
         const QString pdf = tmp.path() + "/fig.pdf";
         answerFileDialog(pdf);
@@ -1112,8 +1112,8 @@ private slots:
         menuItem(&w, "File", "Export report...")->trigger();
         QVERIFY2(bytesOf(report).startsWith("%PDF"), "no report written");
         QVERIFY2(!bytesOf(report).contains("/Subtype /Image"), "the report's chart is a picture");
-        if (!qEnvironmentVariable("TS_WALKTHROUGH_SHOTS").isEmpty())
-            QFile::copy(report, qEnvironmentVariable("TS_WALKTHROUGH_SHOTS") + "/report-annotated.pdf");
+        if (!qEnvironmentVariable("MS_WALKTHROUGH_SHOTS").isEmpty())
+            QFile::copy(report, qEnvironmentVariable("MS_WALKTHROUGH_SHOTS") + "/report-annotated.pdf");
     }
 
     // Phase 4: the material card, yield points and CalculiX block, the
@@ -1122,7 +1122,7 @@ private slots:
     void export_for_freecad_calculix_vtk_and_csv_from_the_menu()
     {
         QTemporaryDir tmp;
-        ts::gui::MainWindow w;
+        ms::gui::MainWindow w;
         w.show();
         QVERIFY(QTest::qWaitForWindowExposed(&w));
         followToAnalysis(w);
@@ -1150,7 +1150,7 @@ private slots:
         answerFileDialog(tmp.path() + "/ro-curve");
         csv->trigger();
         const QString table = QString::fromUtf8(bytesOf(tmp.path() + "/ro-curve.csv"));
-        QVERIFY2(table.startsWith("# TenSense "), qPrintable(table.left(200)));
+        QVERIFY2(table.startsWith("# MatterSense "), qPrintable(table.left(200)));
         QVERIFY2(table.contains("\nstrain,stress_Pa,force_N,strain_percent,stress_MPa"),
                  qPrintable(table.left(800)));
 
@@ -1166,10 +1166,10 @@ private slots:
     // An Instron Bluehill Universal export (tests/fixtures/instron): the
     // area comes from Bluehill's own results table, the window says the
     // header's dimensions disagree, and Bluehill's results are shown below
-    // TenSense's, set apart, as Bluehill wrote them.
+    // MatterSense's, set apart, as Bluehill wrote them.
     void open_an_instron_export_and_see_its_own_results_set_apart()
     {
-        ts::gui::MainWindow w;
+        ms::gui::MainWindow w;
         w.show();
         QVERIFY(QTest::qWaitForWindowExposed(&w));
         chooseProcedure(&w, {"ISO 527-1"});
@@ -1196,12 +1196,12 @@ private slots:
             if (t->item(r, 0) && t->item(r, 0)->text() == "sigma_m" && first < 0)
                 first = r;
         }
-        QVERIFY2(heading > first && first >= 0, "the file's results are not set apart below TenSense's");
+        QVERIFY2(heading > first && first >= 0, "the file's results are not set apart below MatterSense's");
     }
 
     void open_a_file_of_specimens_side_by_side_and_choose_one()
     {
-        ts::gui::MainWindow w;
+        ms::gui::MainWindow w;
         w.show();
         QVERIFY(QTest::qWaitForWindowExposed(&w));
         chooseProcedure(&w, {"ISO 527-1"});
@@ -1253,7 +1253,7 @@ private slots:
 
     void choose_the_machines_time_column_or_none_on_screen()
     {
-        ts::gui::MainWindow w;
+        ms::gui::MainWindow w;
         w.show();
         QVERIFY(QTest::qWaitForWindowExposed(&w));
         chooseProcedure(&w, {"ISO 6892-1"});
@@ -1291,7 +1291,7 @@ private slots:
         QTemporaryDir tmp;
         const QString rec = tmp.path() + "/RO-ref";
         {
-            ts::gui::MainWindow w;
+            ms::gui::MainWindow w;
             w.show();
             QVERIFY(QTest::qWaitForWindowExposed(&w));
             followToAnalysis(w);
@@ -1328,10 +1328,10 @@ private slots:
             answerFileDialog(rec);
             menuItem(&w, "File", "Save record...")->trigger();
         }
-        ts::gui::MainWindow w;
+        ms::gui::MainWindow w;
         w.show();
         QVERIFY(QTest::qWaitForWindowExposed(&w));
-        answerFileDialog(rec + "/manifest.tsrec");
+        answerFileDialog(rec + "/manifest.msrec");
         menuItem(&w, "File", "Open record...")->trigger();
         QStringList plots;
         for (vtkIdType i = 0; i < w.chart()->GetNumberOfPlots(); ++i)
@@ -1347,14 +1347,14 @@ private slots:
 // user's screen (it did, 2026-11-13, during this file's own negative
 // checks). So unless it is already on its private X server, the test
 // restarts itself under xvfb-run with Wayland cleared and software GL.
-// TS_WALKTHROUGH_ON_DESKTOP=1 is the one way to watch it on purpose.
+// MS_WALKTHROUGH_ON_DESKTOP=1 is the one way to watch it on purpose.
 #ifdef Q_OS_LINUX
 static void ensureHeadless(char *argv[])
 {
-    if (qEnvironmentVariableIsSet("TS_WALKTHROUGH_XVFB")
-        || qEnvironmentVariable("TS_WALKTHROUGH_ON_DESKTOP") == "1")
+    if (qEnvironmentVariableIsSet("MS_WALKTHROUGH_XVFB")
+        || qEnvironmentVariable("MS_WALKTHROUGH_ON_DESKTOP") == "1")
         return;
-    qputenv("TS_WALKTHROUGH_XVFB", "1");
+    qputenv("MS_WALKTHROUGH_XVFB", "1");
     qputenv("QT_QPA_PLATFORM", "xcb");
     qputenv("LIBGL_ALWAYS_SOFTWARE", "1");
     qunsetenv("WAYLAND_DISPLAY");
@@ -1368,7 +1368,7 @@ static void ensureHeadless(char *argv[])
     // Only reached when xvfb-run cannot be started: refuse rather than
     // fall back to the desktop.
     std::perror("walkthrough: cannot start xvfb-run (install xvfb, or set "
-                "TS_WALKTHROUGH_ON_DESKTOP=1 to run on your screen)");
+                "MS_WALKTHROUGH_ON_DESKTOP=1 to run on your screen)");
     std::exit(2);
 }
 #endif
@@ -1382,7 +1382,7 @@ int main(int argc, char *argv[])
     // before the QApplication exists.
     QSurfaceFormat::setDefaultFormat(QVTKOpenGLNativeWidget::defaultFormat());
     QApplication app(argc, argv);
-    ts::gui::applyLook(app);
+    ms::gui::applyLook(app);
     MainWindowWalkthrough test;
     return QTest::qExec(&test, argc, argv);
 }

@@ -19,7 +19,7 @@
 #include <optional>
 #include <vector>
 
-namespace ts::core {
+namespace ms::core {
 
 struct ParameterUse {
     QString path;      // e.g. "results.E.method.window.from"
@@ -67,8 +67,8 @@ struct Profile {
     QString path;          // where it was read from (":/profiles/..." when shipped)
     bool shipped = false;
     QByteArray sha256;     // of the file's bytes, hex
-    ts::analysis::TensionMethod method;   // mode "tension"
-    ts::analysis::CurveMethod curve;      // modes "compression" and "flexure"
+    ms::analysis::TensionMethod method;   // mode "tension"
+    ms::analysis::CurveMethod curve;      // modes "compression" and "flexure"
     std::vector<ValidityCheck> validity;
     std::vector<ProfileResult> results;
     std::vector<ParameterUse> parameters;
@@ -79,10 +79,10 @@ struct ProfileOrError {
     QString error;
 };
 
-// A path to a profile file, or the id of a profile shipped with TenSense.
+// A path to a profile file, or the id of a profile shipped with MatterSense.
 ProfileOrError loadProfile(const QString &pathOrId);
 
-// Ids of the profiles shipped with TenSense.
+// Ids of the profiles shipped with MatterSense.
 QStringList shippedProfiles();
 
-} // namespace ts::core
+} // namespace ms::core

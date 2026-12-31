@@ -5,7 +5,7 @@
 #include <cstdio>
 #include <optional>
 
-namespace ts::analysis {
+namespace ms::analysis {
 
 namespace {
 
@@ -310,4 +310,4 @@ AnalysisResult analyseCurve(const CurveInput &in, const CurveMethod &m)
     return out;
 }
 
-} // namespace ts::analysis
+} // namespace ms::analysis

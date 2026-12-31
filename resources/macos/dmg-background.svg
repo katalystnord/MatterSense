@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="500" height="365" viewBox="0 0 500 365">
-  <!-- The disk image's window: TenSense's mark and name on a band of the
+  <!-- The disk image's window: MatterSense's mark and name on a band of the
        logo's graphite, then an arrow from the app (at 133, 200) to
        Applications (at 378, 200) on a light ground, because Finder writes the
        icons' names in black. resources/macos/dmg-setup.scpt places the two;
@@ -17,6 +17,6 @@
     <path d="M48 204 L80 100 C92 66 130 56 160 58 C182 60 196 72 204 96"/>
     <path d="M192 84 L216 108 M216 84 L192 108"/>
   </g>
-  <text x="70" y="44" font-family="Noto Sans" font-size="26" fill="#e6e6e6">TenSense</text>
+  <text x="70" y="44" font-family="Noto Sans" font-size="26" fill="#e6e6e6">MatterSense</text>
   <path d="M215 192 L255 192 L255 178 L287 200 L255 222 L255 208 L215 208 Z" fill="#e25c1d" opacity="0.85"/>
 </svg>

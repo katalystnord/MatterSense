@@ -11,7 +11,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace ts::gui {
+namespace ms::gui {
 
 vtkStandardNewMacro(AnnotatedChart);
 
@@ -182,4 +182,4 @@ bool AnnotatedChart::MouseButtonReleaseEvent(const vtkContextMouseEvent &mouse)
     return true;
 }
 
-} // namespace ts::gui
+} // namespace ms::gui

@@ -1,7 +1,7 @@
-# TenSense roadmap
+# MatterSense roadmap
 
 Approved by David on 2026-11-11. Copied from the planning document of
-record (`katalystnord/tensense-plan.md`, outside this repository); update
+record (`katalystnord/mattersense-plan.md`, outside this repository); update
 both together.
 
 ## Architecture
@@ -10,13 +10,13 @@ Headless core, thin GUI (engineering principle 5).
 
 | Target | Depends on | Holds |
 |---|---|---|
-| `ts_analysis` | Eigen | Standards engine, pure functions over arrays, no Qt. |
-| `ts_core` | QtCore, VTK data model, `ts_analysis` | Test record, profiles, calibration, sequencer, safety, driver API, importers and exporters. |
-| `ts_drivers/*` | `ts_core` | Simulator, Klipper, open protocol, MMTK, Open-Pull, GRBL, LabJack, Phidgets. |
-| `ts_gui` | Qt Widgets, VTK rendering | The application. |
-| `ts-analyse` | `ts_core` | Headless CLI: analyse a CSV or record with a profile, print or write results. For scripting and for tests. |
+| `ms_analysis` | Eigen | Standards engine, pure functions over arrays, no Qt. |
+| `ms_core` | QtCore, VTK data model, `ms_analysis` | Test record, profiles, calibration, sequencer, safety, driver API, importers and exporters. |
+| `ms_drivers/*` | `ms_core` | Simulator, Klipper, open protocol, MMTK, Open-Pull, GRBL, LabJack, Phidgets. |
+| `ms_gui` | Qt Widgets, VTK rendering | The application. |
+| `ms-analyze` | `ms_core` | Headless CLI: analyse a CSV or record with a profile, print or write results. For scripting and for tests. |
 
-### 3.1 Analysis engine (`ts_analysis`)
+### 3.1 Analysis engine (`ms_analysis`)
 
 Primitives, shared across modes; every standard is a declarative profile
 on top.
@@ -94,8 +94,8 @@ load and strain-rate control through it is scoped in Phase 5.
 
 | With | Contract |
 |---|---|
-| SurView | TenSense writes frames + `frames.csv`; SurView measures; TenSense imports its series CSV, joined by frame identity. |
-| OpenCorr directly | TenSense imports per-image `saveTable2D` CSVs, reads a two-point extensometer; TenSense's frames are usable from OpenCorr scripts. |
+| SurView | MatterSense writes frames + `frames.csv`; SurView measures; MatterSense imports its series CSV, joined by frame identity. |
+| OpenCorr directly | MatterSense imports per-image `saveTable2D` CSVs, reads a two-point extensometer; MatterSense's frames are usable from OpenCorr scripts. |
 | Spreadsheets, scripts | The analysed curve as CSV, with its provenance in `#` lines (exports-v1, section 3a). |
 | VTK tools (GridForge, PyVista) | The analysed curve as `.vtp`, in every record and as an export. No ParaView reader plugin: removed 2026-12-16 (David), since nobody opens testing-machine data in ParaView. |
 | FreeCAD | `.FCMat` YAML card into the user library (path resolved at runtime); `YieldPoints` and `*PLASTIC` hardening data; DIC fields with FreeCAD array names. |
@@ -122,7 +122,7 @@ criteria met and verified by driving the real thing.
 
 ### Phase 0: Foundations (S)
 
-- Repository `katalystnord/TenSense` (created when David says), CMake
+- Repository `katalystnord/MatterSense` (created when David says), CMake
   targets, CLAUDE.md with settled tenets, process tooling, CI.
 - Trademark check for "TenSense" (EUIPO, Swedish PRV) before anything
   goes public. Renamed from TenForge on 2026-11-15 (David): SurView is
@@ -132,16 +132,21 @@ criteria met and verified by driving the real thing.
   trademark search; PyPI and npm free; tensense.io, .se and .eu had no
   DNS; tensense.com is for sale at Afternic; tensense.org, .app, .dev and
   .net are registered.
+  **Renamed MatterSense on 2026-12-31** (David): the material card is the
+  goal, and most ways to one have nothing to do with tension. Checked that
+  day: PyPI and npm free, no materials software of the name found;
+  mattersense.com and .io registered. The trademark registers (EUIPO, PRV)
+  refuse automated searches: to be looked up by hand.
 - Written specs, reviewed by David before code: test record v1, profile
   schema v1, results schema v1.
 - Exit: CI green on the skeleton; specs approved.
 
 ### Phase 1: Tension analysis core, headless (M)
 
-- `ts_analysis` primitives 1, 3 to 6, 8; tension models.
+- `ms_analysis` primitives 1, 3 to 6, 8; tension models.
 - Profiles: ISO 6892-1 (Rp0.2, ReH, ReL, Rm, Ag, Agt, A, At, E), ISO 527-1/2
   (Et, sigma_m, epsilon_b).
-- `ts-analyse` CLI.
+- `ms-analyze` CLI.
 - Fixtures: synthetic with exact answers (committed), BAM S355 (CC BY,
   committed), TENSTAND fetched at test time.
 - Exit: all TENSTAND files within EN 10002-1 A.5 tolerances; BAM results
@@ -191,7 +196,7 @@ criteria met and verified by driving the real thing.
   a reference evaluation for compression (no open dataset with one found;
   the D1621 foam set has raw curves only), ISO 14125 Annex B, ISO 844's
   250 Pa fallback zero, specimen classes.
-- **Added in 0.2, 2026-11-13** (David: TenSense is first an offline
+- **Added in 0.2, 2026-11-13** (David: MatterSense is first an offline
   post-processor, so analysis, figures and reports must be good): shaded
   regions and result labels on the chart, notes on the curve, a modulus
   window moved by dragging or typing (kept in the record), and the chart
@@ -214,7 +219,7 @@ criteria met and verified by driving the real thing.
   automatic test where FreeCAD's flatpak is installed); PyVista 0.49 (VTK
   9.7) reads the curve and its results; the JSON-LD names only terms of
   the released ontologies; ParaView 6.1.0 reads the curve (line chart)
-  and opens whole records with TenSense's reader plugin, refusing a
+  and opens whole records with MatterSense's reader plugin, refusing a
   changed one (automatic test where ParaView's flatpak is installed).
   The record as `.pvd`/`.vtu` moves to Phase 6, when there are DIC
   fields to hold. Version 0.3.0; the release attaches the ParaView reader
@@ -224,8 +229,8 @@ criteria met and verified by driving the real thing.
   the analysed curve is exported as CSV for spreadsheets
   (exports-v1, section 3a). Releases attach only the AppImage. Its style
   (decimal mark, column separator) is a preference in File > Options, the
-  first one TenSense has, so a Swedish or German spreadsheet opens it as
-  a table. `ts-analyse --csv` writes results.csv in the same style
+  first one MatterSense has, so a Swedish or German spreadsheet opens it as
+  a table. `ms-analyze --csv` writes results.csv in the same style
   (`--csv-separator`, `--csv-decimal`); a record's results.csv keeps the
   default.
 
@@ -235,13 +240,13 @@ criteria met and verified by driving the real thing.
 
 ### Planned, place in the order to be decided: series and materials
 
-Asked for by David, 2026-11-13, for TenSense as an offline post-processor
+Asked for by David, 2026-11-13, for MatterSense as an offline post-processor
 that keeps a record of tests and materials.
 
 - **Series statistics.** A series file (results-v1 section 4, still to be
   specified and approved) naming the test records of one series; the
   window shows per-result mean, standard deviation, ISO 2602 confidence
-  interval and Weibull parameters (all already in `ts_analysis`), the
+  interval and Weibull parameters (all already in `ms_analysis`), the
   curves overlaid, a table per specimen, outliers flagged rather than
   dropped; a series report and figure.
 - **Materials record.** A library of materials (name, grade, supplier,

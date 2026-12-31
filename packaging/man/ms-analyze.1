@@ -1,8 +1,8 @@
-.TH TS\-ANALYSE 1 "" "TenSense 0.3.1" "User Commands"
+.TH TS\-ANALYSE 1 "" "MatterSense 0.4.0" "User Commands"
 .SH NAME
-ts\-analyse \- TenSense, the materials testing software, without a window
+ms\-analyze \- MatterSense, the materials testing software, without a window
 .SH SYNOPSIS
-.B ts\-analyse
+.B ms\-analyze
 .RI [ options ]
 .I file
 .SH DESCRIPTION
@@ -26,7 +26,7 @@ Which specimen to analyse, by its title in the file, when the file holds several
 Profile id (see \-\-list\-profiles) or a profile file.
 .TP
 .B \-\-list\-profiles
-List the profiles shipped with TenSense.
+List the profiles shipped with MatterSense.
 .TP
 .B \-\-force <column>
 Name of the force column (found by name if not given).
@@ -99,4 +99,4 @@ Save the test as a record in this new or empty folder.
 .SH EXIT STATUS
 0 when the analysis ran, 2 when an input is missing or not understood.
 .SH SEE ALSO
-.BR TenSense (1)
+.BR MatterSense (1)

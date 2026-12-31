@@ -17,7 +17,7 @@
 #include <QString>
 #include <QStringList>
 
-namespace ts::core {
+namespace ms::core {
 
 struct SourceInfo {
     QString path;
@@ -36,7 +36,7 @@ QString reportedText(double siValue, const ProfileResult &r);
 // each {"id", "status": "met" | "not-met" | "not-checked", "detail"}. A
 // check not met, or not checked, is a reason the results are not to the
 // standard.
-QJsonObject resultsJson(const Profile &profile, const ts::analysis::AnalysisResult &result,
+QJsonObject resultsJson(const Profile &profile, const ms::analysis::AnalysisResult &result,
                         const SourceInfo &source, const QDateTime &computedUtc,
                         const QJsonArray &validity = {});
 
@@ -45,4 +45,4 @@ QJsonObject resultsJson(const Profile &profile, const ts::analysis::AnalysisResu
 // default, as results-v1 section 3 gives it. Empty for a refused style.
 QString resultsCsv(const QJsonObject &results, const CsvFormat &format = {});
 
-} // namespace ts::core
+} // namespace ms::core

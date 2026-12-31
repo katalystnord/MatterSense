@@ -21,7 +21,7 @@
 
 #include <vector>
 
-namespace ts::core {
+namespace ms::core {
 
 struct HardeningPoint {
     double trueStress = 0;     // Pa
@@ -72,4 +72,4 @@ QString curveCsv(const Analysis &a, const CsvFormat &format = {});
 // compression or bending results); empty with why otherwise.
 QString pmdJsonLd(const Analysis &a, const Specimen &s, QString *error);
 
-} // namespace ts::core
+} // namespace ms::core

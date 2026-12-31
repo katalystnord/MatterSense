@@ -1,6 +1,6 @@
-# What TenSense builds against on Windows and macOS: conda-forge has Qt 6
+# What MatterSense builds against on Windows and macOS: conda-forge has Qt 6
 # and VTK built against it for both, as Ubuntu's packages are on Linux.
-name: tensense
+name: mattersense
 channels:
   - conda-forge
 dependencies:

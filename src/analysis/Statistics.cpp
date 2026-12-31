@@ -5,7 +5,7 @@
 #include <limits>
 #include <vector>
 
-namespace ts::analysis {
+namespace ms::analysis {
 
 namespace {
 
@@ -171,4 +171,4 @@ double energy(Samples x, Samples y, std::size_t first, std::size_t last)
     return area;
 }
 
-} // namespace ts::analysis
+} // namespace ms::analysis

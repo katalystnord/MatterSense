@@ -7,7 +7,7 @@
 #include <cmath>
 #include <map>
 
-namespace ts::core {
+namespace ms::core {
 
 namespace {
 
@@ -55,11 +55,12 @@ QString reportedText(double siValue, const ProfileResult &r)
     return QString::number(rounded, 'f', decimalsOf(r.rounding));
 }
 
-QJsonObject resultsJson(const Profile &profile, const ts::analysis::AnalysisResult &result,
+QJsonObject resultsJson(const Profile &profile, const ms::analysis::AnalysisResult &result,
                         const SourceInfo &source, const QDateTime &computedUtc,
                         const QJsonArray &validity)
 {
     QJsonObject root;
+    // The mark from when this was TenSense, kept: GridForge 1.0 looks for it.
     root["format"] = "tensense-results";
     root["version"] = "1.0";
     root["computed"] = computedUtc.toUTC().toString(Qt::ISODate);
@@ -120,7 +121,7 @@ QJsonObject resultsJson(const Profile &profile, const ts::analysis::AnalysisResu
     }
     if (!profile.shipped)
         reasons.append(QJsonObject{{"code", "user-profile"},
-                                   {"detail", "The profile is not one shipped with TenSense: " + profile.path}});
+                                   {"detail", "The profile is not one shipped with MatterSense: " + profile.path}});
     root["conformity"] = QJsonObject{{"status", "aligned"}, {"reasons", reasons}};
 
     // --- Results ------------------------------------------------------------------
@@ -133,7 +134,7 @@ QJsonObject resultsJson(const Profile &profile, const ts::analysis::AnalysisResu
         o["unit"] = pr.unit;
         const auto it = result.results.find(pr.key.toStdString());
         const bool have = it != result.results.end();
-        const ts::analysis::Determination *d = have ? &it->second : nullptr;
+        const ms::analysis::Determination *d = have ? &it->second : nullptr;
         if (d && d->determined) {
             o["status"] = "determined";
             o["value"] = numberOrNull(d->value);
@@ -227,4 +228,4 @@ QString resultsCsv(const QJsonObject &root, const CsvFormat &format)
     return out;
 }
 
-} // namespace ts::core
+} // namespace ms::core

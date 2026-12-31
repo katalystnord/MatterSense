@@ -1,18 +1,18 @@
-# Runs inside FreeCAD (FreeCADCmd): TenSense's FreeCAD exports, used as a
+# Runs inside FreeCAD (FreeCADCmd): MatterSense's FreeCAD exports, used as a
 # FreeCAD user would use them (ROADMAP Phase 4 exit criterion).
 #
-#   TS_CARD=<name>.FCMat  TS_YIELD=<name>-yieldpoints.txt  TS_OUT=<result.json>
+#   MS_CARD=<name>.FCMat  MS_YIELD=<name>-yieldpoints.txt  MS_OUT=<result.json>
 #   FREECAD_USER_HOME=<an empty folder>  FreeCADCmd check_exports.py
 #
 # FREECAD_USER_HOME keeps FreeCAD's settings and user material library in a
 # throwaway folder: a test never touches the user's own FreeCAD.
 #
 # 1. The material card loads in FreeCAD's material manager, with the values
-#    TenSense wrote.
+#    MatterSense wrote.
 # 2. FreeCAD's own nonlinear example (femexamples.material_nl_platewithhole)
-#    is set up, given TenSense's modulus and yield points, written for
+#    is set up, given MatterSense's modulus and yield points, written for
 #    CalculiX and solved by ccx through FEM's own tools. The solve must end,
-#    the input FreeCAD wrote must carry TenSense's *PLASTIC lines, and the
+#    the input FreeCAD wrote must carry MatterSense's *PLASTIC lines, and the
 #    plate must yield (some von Mises stress above initial yield).
 #
 # Poisson's ratio is not measured by a tensile test; the example's 0.30 is
@@ -31,13 +31,13 @@ try:
     import re
     import shutil
 
-    card = os.environ["TS_CARD"]
-    yields = [l.strip() for l in open(os.environ["TS_YIELD"]) if l.strip()]
+    card = os.environ["MS_CARD"]
+    yields = [l.strip() for l in open(os.environ["MS_YIELD"]) if l.strip()]
     # Installed as a user installs a card: copied into the user library.
     home = os.environ["FREECAD_USER_HOME"]
     if not os.path.realpath(FreeCAD.getUserAppDataDir()).startswith(os.path.realpath(home)):
         raise RuntimeError("refusing to run outside the throwaway FREECAD_USER_HOME")
-    lib = os.path.join(home, "Material", "TenSense")
+    lib = os.path.join(home, "Material", "MatterSense")
     os.makedirs(lib, exist_ok=True)
     shutil.copy(card, lib)
     uuid = re.search(r'UUID: "([0-9a-f-]{36})"', open(card).read()).group(1)
@@ -64,7 +64,7 @@ try:
 
     analysis = doc.getObject("Analysis")
     solver = doc.getObject("CalculiXCcxTools")
-    work = os.path.join(os.path.dirname(os.environ["TS_OUT"]), "ccx")
+    work = os.path.join(os.path.dirname(os.environ["MS_OUT"]), "ccx")
     os.makedirs(work, exist_ok=True)
     solver.WorkingDir = work
     fea = ccxtools.FemToolsCcx(analysis, solver)
@@ -93,6 +93,6 @@ try:
 except Exception:
     out["error"] = traceback.format_exc()
 
-with open(os.environ["TS_OUT"], "w") as f:
+with open(os.environ["MS_OUT"], "w") as f:
     json.dump(out, f, indent=2)
 print(json.dumps(out, indent=2))

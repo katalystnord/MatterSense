@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(TenSense VERSION 0.3.1 LANGUAGES C CXX)
+project(MatterSense VERSION 0.4.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -19,8 +19,8 @@ endif()
 # assertion can reach (an access one past the end changes nothing a test can
 # see). Off by default and built in its own directory by tools/sanitize.sh,
 # because the instrumentation changes the object code.
-option(TS_SANITIZE "Build with address and undefined-behaviour sanitizers" OFF)
-if(TS_SANITIZE)
+option(MS_SANITIZE "Build with address and undefined-behaviour sanitizers" OFF)
+if(MS_SANITIZE)
     add_compile_options(-fsanitize=address,undefined -fno-sanitize-recover=all
                         -fno-omit-frame-pointer -g)
     add_link_options(-fsanitize=address,undefined)
@@ -46,7 +46,7 @@ find_package(VTK REQUIRED COMPONENTS
     InteractionStyle
     GUISupportQt              # QVTKOpenGLNativeWidget: VTK inside a Qt widget
     # Charts are VTK's own, never Qt Charts: Qt Charts is GPL-3.0-only and
-    # would force TenSense's licence to GPL.
+    # would force MatterSense's licence to GPL.
     ChartsCore                # vtkChartXY
     ViewsContext2D            # vtkContextView
     RenderingContextOpenGL2   # the 2D context's OpenGL backend
@@ -55,8 +55,8 @@ find_package(VTK REQUIRED COMPONENTS
 )
 
 # Packages that run on their own on Windows and macOS (cmake/Packaging.cmake)
-option(TS_INSTALL_RUNTIME "Windows and macOS: install every library and Qt plugin the programs need" OFF)
-set(TS_RUNTIME_DIRS "" CACHE STRING "Windows: folders the programs' DLLs are found in, for TS_INSTALL_RUNTIME")
+option(MS_INSTALL_RUNTIME "Windows and macOS: install every library and Qt plugin the programs need" OFF)
+set(MS_RUNTIME_DIRS "" CACHE STRING "Windows: folders the programs' DLLs are found in, for MS_INSTALL_RUNTIME")
 
 enable_testing()
 

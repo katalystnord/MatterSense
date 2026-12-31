@@ -4,7 +4,7 @@
 
 #include <cmath>
 
-namespace ts::core {
+namespace ms::core {
 
 namespace {
 
@@ -13,7 +13,7 @@ namespace {
 // clutter.
 constexpr double kSmallestToe = 1e-4;
 
-const ts::analysis::Determination *found(const Analysis &a, const QString &key)
+const ms::analysis::Determination *found(const Analysis &a, const QString &key)
 {
     const auto it = a.result.results.find(key.toStdString());
     return it != a.result.results.end() && it->second.determined ? &it->second : nullptr;
@@ -152,4 +152,4 @@ std::optional<std::vector<CurveNote>> curveNotesFromJson(const QJsonArray &a, QS
     return out;
 }
 
-} // namespace ts::core
+} // namespace ms::core

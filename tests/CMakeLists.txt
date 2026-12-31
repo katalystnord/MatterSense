@@ -5,10 +5,10 @@
 # NEGATIVE CHECKS, 2026-11-11 (each property broken on purpose, test seen red,
 # then restored):
 #   - a Qt include added to analysis/Version.h: red, but caught FIRST by
-#     ts_analysis's own compile (its sources include the header and it has no
+#     ms_analysis's own compile (its sources include the header and it has no
 #     Qt path), so this test is the second guard for that header, and the
-#     first only for a future header no ts_analysis source includes;
-#   - Qt6::Core added to ts_analysis's link line: configure refuses
+#     first only for a future header no ms_analysis source includes;
+#   - Qt6::Core added to ms_analysis's link line: configure refuses
 #     (src/CMakeLists.txt guard);
 #   - empty engine version, wrong CLI version: each turned its own test red;
 #   - window title without the subtitle, empty state without "release 0.1",
@@ -156,7 +156,7 @@
 #     a_profile_naming_the_wrong_primitive went red, since
 #     tests/fixtures/profiles/ keep the old name on purpose).
 #   - a_manifest_of_another_format_is_still_refused and
-#     the_shipped_profiles_say_tensense: guards, green before the fix.
+#     the_shipped_profiles_say_mattersense: guards, green before the fix.
 #   Then the prefix (tf to ts, manifest.tfrec to manifest.tsrec):
 #   - a_record_saved_before_the_rename_with_manifest_tfrec_still_opens:
 #     written first, red (no manifest found; files could not be added).
@@ -166,10 +166,18 @@
 #   (The ParaView record reader and its test were removed on 2026-12-16;
 #   see the block below.)
 
+# NEGATIVE CHECKS, 2026-12-31, the rename from TenSense to MatterSense:
+#   - a_record_saved_by_tensense_still_opens_and_keeps_its_own_manifest,
+#     a_profile_written_under_the_old_name_tensense_still_loads and
+#     preferences_chosen_in_tensense_are_kept_after_the_rename: written
+#     first, seen red with only the new and TenForge's names read.
+#   - results.json's "tensense-results" is checked where it was; no test
+#     here can see that GridForge 1.0 depends on it.
+
 # NEGATIVE CHECKS, 2026-12-16, the curve as CSV (exports-v1 section 3a):
 #   - test_exports' four curve CSV cases and cli_writes_the_curve_as_csv:
 #     written first, red against a stub that wrote nothing (4 of 4) and
-#     against a ts-analyse without --curve-csv.
+#     against a ms-analyze without --curve-csv.
 #   - main_window_walkthrough: red before the menu item existed.
 #   Then each part broken in turn, and put back:
 #   - not-a-number written as "0": red, a_sample_with_no_stress_or_strain_
@@ -179,7 +187,7 @@
 #   - the machine's time never written: red, the_curve_csv_holds_every_
 #     sample_in_si_and_for_plotting. Always written: red, the_curve_csv_has_
 #     no_time_column_when_the_machine_gave_none.
-#   - the "TenSense" provenance line removed: red, the_curve_csv_says_where_
+#   - the "MatterSense" provenance line removed: red, the_curve_csv_says_where_
 #     it_came_from_and_what_was_found.
 #   - the SI columns at 8 digits instead of round-trip: red, both the SI
 #     case (exact read-back) and the empty-cell case.
@@ -198,7 +206,7 @@
 #   - the decimal comma not written, a comma always between columns: each
 #     red, exports_for_freecad_calculix_and_vtk.
 # NEGATIVE CHECKS, 2026-12-16, results.csv in the chosen style
-# (results-v1 section 3, ts-analyse --csv):
+# (results-v1 section 3, ms-analyze --csv):
 #   - test_profiles_results' three style cases and
 #     cli_writes_results_csv_with_semicolons_and_decimal_commas: written
 #     first, red against a resultsCsv that took the style and ignored it.
@@ -211,7 +219,7 @@
 #   - quoted on a comma rather than on the separator, the reported value
 #     or the SI value left with its point, the header always joined by a
 #     comma: each red, profiles_and_results_documents and the CLI case.
-#   - ts-analyse not passing the style: red, the CLI case.
+#   - ms-analyze not passing the style: red, the CLI case.
 #   - a refused style (a comma for both) written anyway: red,
 #     results_csv_in_a_refused_style_is_not_written.
 # The ParaView record reader (tools/paraview/) and its flatpak test,
@@ -248,114 +256,114 @@
 #     (tools/sanitize.sh, and CI's sanitized job, are what guard it here).
 
 # --- The engine stands alone ------------------------------------------------
-# Every public header of ts_analysis, included into one translation unit and
-# compiled with ONLY ts_analysis's own include path and link line: Eigen, no
+# Every public header of ms_analysis, included into one translation unit and
+# compiled with ONLY ms_analysis's own include path and link line: Eigen, no
 # Qt, no VTK. A header that reaches for Qt fails to compile here, which the
 # configure-time guard in src/CMakeLists.txt cannot see.
-file(GLOB TS_ANALYSIS_HEADERS CONFIGURE_DEPENDS
+file(GLOB MS_ANALYSIS_HEADERS CONFIGURE_DEPENDS
      ${CMAKE_SOURCE_DIR}/src/analysis/*.h)
-set(ts_headers_tu "${CMAKE_CURRENT_BINARY_DIR}/analysis_headers_tu.cpp")
-set(ts_headers_body "// Generated: every ts_analysis header, nothing else.\n")
-foreach(h IN LISTS TS_ANALYSIS_HEADERS)
-    string(APPEND ts_headers_body "#include \"${h}\"\n")
+set(ms_headers_tu "${CMAKE_CURRENT_BINARY_DIR}/analysis_headers_tu.cpp")
+set(ms_headers_body "// Generated: every ms_analysis header, nothing else.\n")
+foreach(h IN LISTS MS_ANALYSIS_HEADERS)
+    string(APPEND ms_headers_body "#include \"${h}\"\n")
 endforeach()
-string(APPEND ts_headers_body
+string(APPEND ms_headers_body
     "#include <cstdio>\n"
-    "int main() { const char *v = ts::analysis::version();\n"
+    "int main() { const char *v = ms::analysis::version();\n"
     "  if (!v || !*v) { std::puts(\"empty engine version\"); return 1; }\n"
-    "  std::printf(\"ts_analysis %s, built with no Qt\\n\", v); return 0; }\n")
-file(GENERATE OUTPUT ${ts_headers_tu} CONTENT "${ts_headers_body}")
-add_executable(test_analysis_stands_alone ${ts_headers_tu})
-target_link_libraries(test_analysis_stands_alone PRIVATE ts_analysis)
+    "  std::printf(\"ms_analysis %s, built with no Qt\\n\", v); return 0; }\n")
+file(GENERATE OUTPUT ${ms_headers_tu} CONTENT "${ms_headers_body}")
+add_executable(test_analysis_stands_alone ${ms_headers_tu})
+target_link_libraries(test_analysis_stands_alone PRIVATE ms_analysis)
 add_test(NAME analysis_headers_compile_without_qt
          COMMAND test_analysis_stands_alone)
 
 # --- The engine's primitives and the tension model ---------------------------
-# Built with ts_analysis's own dependencies only (tests/check.h, no Qt), so
+# Built with ms_analysis's own dependencies only (tests/check.h, no Qt), so
 # the engine's tests prove it stands alone too.
 add_executable(test_primitives test_primitives.cpp)
-target_link_libraries(test_primitives PRIVATE ts_analysis)
+target_link_libraries(test_primitives PRIVATE ms_analysis)
 add_test(NAME engine_primitives COMMAND test_primitives)
 
 add_executable(test_statistics test_statistics.cpp)
-target_link_libraries(test_statistics PRIVATE ts_analysis)
+target_link_libraries(test_statistics PRIVATE ms_analysis)
 add_test(NAME engine_statistics_and_energy COMMAND test_statistics)
 
 add_executable(test_tension_synthetic test_tension_synthetic.cpp)
-target_link_libraries(test_tension_synthetic PRIVATE ts_analysis)
+target_link_libraries(test_tension_synthetic PRIVATE ms_analysis)
 target_compile_definitions(test_tension_synthetic PRIVATE
-    TS_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+    MS_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
 add_test(NAME tension_on_synthetic_curves COMMAND test_tension_synthetic)
 
 add_executable(test_curve test_curve.cpp)
-target_link_libraries(test_curve PRIVATE ts_analysis)
+target_link_libraries(test_curve PRIVATE ms_analysis)
 target_compile_definitions(test_curve PRIVATE
-    TS_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+    MS_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
 add_test(NAME compression_and_bending_models COMMAND test_curve)
 
-# --- Reading machine exports (ts_core) ---------------------------------------
+# --- Reading machine exports (ms_core) ---------------------------------------
 add_executable(test_import test_import.cpp)
-target_link_libraries(test_import PRIVATE ts_core)
+target_link_libraries(test_import PRIVATE ms_core)
 target_compile_definitions(test_import PRIVATE
-    TS_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+    MS_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
 add_test(NAME import_machine_exports COMMAND test_import)
 
-# --- Profiles in, results documents out (ts_core) ----------------------------
+# --- Profiles in, results documents out (ms_core) ----------------------------
 add_executable(test_profiles_results test_profiles_results.cpp)
-target_link_libraries(test_profiles_results PRIVATE ts_core)
+target_link_libraries(test_profiles_results PRIVATE ms_core)
 target_compile_definitions(test_profiles_results PRIVATE
-    TS_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+    MS_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
 add_test(NAME profiles_and_results_documents COMMAND test_profiles_results)
 
-# --- The specimen and the test record (ts_core) ------------------------------
+# --- The specimen and the test record (ms_core) ------------------------------
 add_executable(test_specimen test_specimen.cpp)
-target_link_libraries(test_specimen PRIVATE ts_core)
+target_link_libraries(test_specimen PRIVATE ms_core)
 add_test(NAME specimen_geometry_and_json COMMAND test_specimen)
 
 add_executable(test_record test_record.cpp)
-target_link_libraries(test_record PRIVATE ts_core)
+target_link_libraries(test_record PRIVATE ms_core)
 target_compile_definitions(test_record PRIVATE
-    TS_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+    MS_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
 add_test(NAME test_record_written_and_opened COMMAND test_record)
 
-# --- What the chart shows besides the curve (ts_core) -----------------------
+# --- What the chart shows besides the curve (ms_core) -----------------------
 add_executable(test_annotations test_annotations.cpp)
-target_link_libraries(test_annotations PRIVATE ts_core)
+target_link_libraries(test_annotations PRIVATE ms_core)
 target_compile_definitions(test_annotations PRIVATE
-    TS_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+    MS_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
 add_test(NAME chart_regions_labels_notes_and_modulus_window COMMAND test_annotations)
 
-# --- Exports for FreeCAD, CalculiX, VTK and CSV (ts_core) --------------------
+# --- Exports for FreeCAD, CalculiX, VTK and CSV (ms_core) --------------------
 # The .vtp is read back with VTK's XML reader, as GridForge and PyVista do.
 add_executable(test_exports test_exports.cpp)
-target_link_libraries(test_exports PRIVATE ts_core VTK::IOXML VTK::CommonDataModel)
+target_link_libraries(test_exports PRIVATE ms_core VTK::IOXML VTK::CommonDataModel)
 target_compile_definitions(test_exports PRIVATE
-    TS_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+    MS_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
 add_test(NAME exports_for_freecad_calculix_and_vtk COMMAND test_exports)
 
 # --- Preferences: how exports are written, kept between sessions ------------
 add_executable(test_preferences test_preferences.cpp)
-target_link_libraries(test_preferences PRIVATE ts_core)
+target_link_libraries(test_preferences PRIVATE ms_core)
 add_test(NAME preferences_kept_between_sessions COMMAND test_preferences)
 
-# --- Reference curves from PlotTracer (ts_core) -----------------------------
+# --- Reference curves from PlotTracer (ms_core) -----------------------------
 add_executable(test_references test_references.cpp)
-target_link_libraries(test_references PRIVATE ts_core)
+target_link_libraries(test_references PRIVATE ms_core)
 target_compile_definitions(test_references PRIVATE
-    TS_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+    MS_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
 add_test(NAME reference_curves_from_plottracer COMMAND test_references)
 
-# --- The analysis session behind the window (ts_core) -----------------------
+# --- The analysis session behind the window (ms_core) -----------------------
 add_executable(test_session test_session.cpp)
-target_link_libraries(test_session PRIVATE ts_core)
+target_link_libraries(test_session PRIVATE ms_core)
 target_compile_definitions(test_session PRIVATE
-    TS_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+    MS_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
 add_test(NAME analysis_session_guides_and_analyses COMMAND test_session)
 
 add_executable(test_report test_report.cpp)
-target_link_libraries(test_report PRIVATE ts_core)
+target_link_libraries(test_report PRIVATE ms_core)
 target_compile_definitions(test_report PRIVATE
-    TS_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+    MS_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
 add_test(NAME report_carries_results_conformity_and_provenance COMMAND test_report)
 
 # --- Validation: NPL TENSTAND (Phase 1 exit criterion) -----------------------
@@ -363,28 +371,28 @@ add_test(NAME report_carries_results_conformity_and_provenance COMMAND test_repo
 # committed: a setup test fetches them into the build tree (or the cache
 # directory below), pinned by SHA-256. The agreed values are facts from
 # NPL's public report and are committed (tests/validation/).
-option(TS_VALIDATION_DOWNLOADS "Fetch validation datasets that cannot be committed" ON)
-set(TS_VALIDATION_CACHE "${CMAKE_BINARY_DIR}/validation-data" CACHE PATH
+option(MS_VALIDATION_DOWNLOADS "Fetch validation datasets that cannot be committed" ON)
+set(MS_VALIDATION_CACHE "${CMAKE_BINARY_DIR}/validation-data" CACHE PATH
     "Where fetched validation datasets are kept between builds")
 add_executable(validate_tenstand validate_tenstand.cpp)
-target_link_libraries(validate_tenstand PRIVATE ts_core)
-if(TS_VALIDATION_DOWNLOADS)
-    file(READ ${CMAKE_CURRENT_SOURCE_DIR}/validation/tenstand-agreed.json ts_tenstand_json)
-    string(JSON ts_tenstand_url GET "${ts_tenstand_json}" data url)
-    string(JSON ts_tenstand_sha GET "${ts_tenstand_json}" data sha256)
+target_link_libraries(validate_tenstand PRIVATE ms_core)
+if(MS_VALIDATION_DOWNLOADS)
+    file(READ ${CMAKE_CURRENT_SOURCE_DIR}/validation/tenstand-agreed.json ms_tenstand_json)
+    string(JSON ms_tenstand_url GET "${ms_tenstand_json}" data url)
+    string(JSON ms_tenstand_sha GET "${ms_tenstand_json}" data sha256)
     add_test(NAME fetch_tenstand
-             COMMAND ${CMAKE_COMMAND} -DURL=${ts_tenstand_url} -DSHA256=${ts_tenstand_sha}
-                     -DDEST=${TS_VALIDATION_CACHE}/tenstand
+             COMMAND ${CMAKE_COMMAND} -DURL=${ms_tenstand_url} -DSHA256=${ms_tenstand_sha}
+                     -DDEST=${MS_VALIDATION_CACHE}/tenstand
                      -P ${CMAKE_CURRENT_SOURCE_DIR}/validation/fetch.cmake)
     set_tests_properties(fetch_tenstand PROPERTIES FIXTURES_SETUP tenstand)
     add_test(NAME tenstand_within_en10002_annex_a5
              COMMAND validate_tenstand
                      ${CMAKE_CURRENT_SOURCE_DIR}/validation/tenstand-agreed.json
-                     ${TS_VALIDATION_CACHE}/tenstand/data
+                     ${MS_VALIDATION_CACHE}/tenstand/data
                      ${CMAKE_BINARY_DIR}/tenstand-report.md)
     set_tests_properties(tenstand_within_en10002_annex_a5 PROPERTIES FIXTURES_REQUIRED tenstand)
 else()
-    message(STATUS "TS_VALIDATION_DOWNLOADS is OFF: the TENSTAND validation is not run")
+    message(STATUS "MS_VALIDATION_DOWNLOADS is OFF: the TENSTAND validation is not run")
 endif()
 
 # --- Validation: TU Braunschweig ISO 14125 (Phase 3 exit criterion) ---------
@@ -393,20 +401,20 @@ endif()
 # committed as the importer's fixture for testXpert's dialect. testXpert's
 # own results for each specimen are committed as transcribed facts.
 add_executable(validate_braunschweig_14125 validate_braunschweig_14125.cpp)
-target_link_libraries(validate_braunschweig_14125 PRIVATE ts_core)
-if(TS_VALIDATION_DOWNLOADS)
-    file(READ ${CMAKE_CURRENT_SOURCE_DIR}/validation/braunschweig-14125-agreed.json ts_bs_json)
-    string(JSON ts_bs_url GET "${ts_bs_json}" data url)
-    string(JSON ts_bs_sha GET "${ts_bs_json}" data sha256)
+target_link_libraries(validate_braunschweig_14125 PRIVATE ms_core)
+if(MS_VALIDATION_DOWNLOADS)
+    file(READ ${CMAKE_CURRENT_SOURCE_DIR}/validation/braunschweig-14125-agreed.json ms_bs_json)
+    string(JSON ms_bs_url GET "${ms_bs_json}" data url)
+    string(JSON ms_bs_sha GET "${ms_bs_json}" data sha256)
     add_test(NAME fetch_braunschweig_14125
-             COMMAND ${CMAKE_COMMAND} -DURL=${ts_bs_url} -DSHA256=${ts_bs_sha}
-                     -DDEST=${TS_VALIDATION_CACHE}/braunschweig-14125
+             COMMAND ${CMAKE_COMMAND} -DURL=${ms_bs_url} -DSHA256=${ms_bs_sha}
+                     -DDEST=${MS_VALIDATION_CACHE}/braunschweig-14125
                      -P ${CMAKE_CURRENT_SOURCE_DIR}/validation/fetch.cmake)
     set_tests_properties(fetch_braunschweig_14125 PROPERTIES FIXTURES_SETUP braunschweig)
     add_test(NAME braunschweig_14125_agrees_with_testxpert
              COMMAND validate_braunschweig_14125
                      ${CMAKE_CURRENT_SOURCE_DIR}/validation/braunschweig-14125-agreed.json
-                     ${TS_VALIDATION_CACHE}/braunschweig-14125/data
+                     ${MS_VALIDATION_CACHE}/braunschweig-14125/data
                      ${CMAKE_BINARY_DIR}/braunschweig-14125-report.md)
     set_tests_properties(braunschweig_14125_agrees_with_testxpert PROPERTIES
         FIXTURES_REQUIRED braunschweig)
@@ -416,58 +424,58 @@ endif()
 # PMDco 3.1.2 and TTO 3.0.0 (CC BY 4.0), fetched as released, pinned by
 # SHA-256; a generated export's every class and property must be in them.
 find_package(Python3 COMPONENTS Interpreter)
-if(TS_VALIDATION_DOWNLOADS AND Python3_Interpreter_FOUND)
-    set(ts_pmd ${TS_VALIDATION_CACHE}/pmd)
+if(MS_VALIDATION_DOWNLOADS AND Python3_Interpreter_FOUND)
+    set(ms_pmd ${MS_VALIDATION_CACHE}/pmd)
     add_test(NAME fetch_pmd_ontologies
              COMMAND ${CMAKE_COMMAND}
                      -DURL=https://raw.githubusercontent.com/materialdigital/core-ontology/v3.1.2/pmdco-full.ttl
                      -DSHA256=bd5093e354c553b0fcca264c78d7048660ccd443637e1933cd7b6cffe779a862
-                     -DDEST=${ts_pmd}/pmdco-3.1.2-full.ttl
+                     -DDEST=${ms_pmd}/pmdco-3.1.2-full.ttl
                      -P ${CMAKE_CURRENT_SOURCE_DIR}/validation/fetch_file.cmake)
     add_test(NAME fetch_tto_ontology
              COMMAND ${CMAKE_COMMAND}
                      -DURL=https://raw.githubusercontent.com/materialdigital/tensile-test-ontology/v3.0.0/tto-full.ttl
                      -DSHA256=27fb9a790fca56c472ce65da1053438101145e765e7c75076d549bb1852d28ae
-                     -DDEST=${ts_pmd}/tto-3.0.0-full.ttl
+                     -DDEST=${ms_pmd}/tto-3.0.0-full.ttl
                      -P ${CMAKE_CURRENT_SOURCE_DIR}/validation/fetch_file.cmake)
     set_tests_properties(fetch_pmd_ontologies fetch_tto_ontology PROPERTIES FIXTURES_SETUP pmd)
     add_test(NAME pmd_export_writes_pmd_jsonld
-             COMMAND ts-analyse --profile iso-6892-1-2019 --area "120.64 mm2"
+             COMMAND ms-analyze --profile iso-6892-1-2019 --area "120.64 mm2"
                      --gauge-length "50 mm" --pmd ${CMAKE_BINARY_DIR}/pmd-export.jsonld
                      ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/synthetic/discontinuous.csv)
     set_tests_properties(pmd_export_writes_pmd_jsonld PROPERTIES FIXTURES_SETUP pmd_export)
     add_test(NAME pmd_jsonld_uses_only_terms_of_the_released_ontologies
              COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_CURRENT_SOURCE_DIR}/validation/check_pmd_iris.py
                      ${CMAKE_BINARY_DIR}/pmd-export.jsonld
-                     ${ts_pmd}/pmdco-3.1.2-full.ttl ${ts_pmd}/tto-3.0.0-full.ttl)
+                     ${ms_pmd}/pmdco-3.1.2-full.ttl ${ms_pmd}/tto-3.0.0-full.ttl)
     set_tests_properties(pmd_jsonld_uses_only_terms_of_the_released_ontologies
                          PROPERTIES FIXTURES_REQUIRED "pmd;pmd_export")
 endif()
 
 # --- Validation: BAM S355 (committed, CC BY 4.0) -----------------------------
 add_executable(validate_bam_s355 validate_bam_s355.cpp)
-target_link_libraries(validate_bam_s355 PRIVATE ts_core)
+target_link_libraries(validate_bam_s355 PRIVATE ms_core)
 target_compile_definitions(validate_bam_s355 PRIVATE
-    TS_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+    MS_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
 add_test(NAME bam_s355_matches_reported_results COMMAND validate_bam_s355)
 
-# --- FreeCAD and CalculiX take TenSense's exports (Phase 4 exit) -------------
+# --- FreeCAD and CalculiX take MatterSense's exports (Phase 4 exit) -------------
 # Runs only where FreeCAD's flatpak is installed (not in CI): an external
 # program cannot be a dependency of the suite, but where it is present the
 # check is real, end to end.
-find_program(TS_FLATPAK flatpak)
-set(ts_have_freecad FALSE)
-if(TS_FLATPAK)
-    execute_process(COMMAND ${TS_FLATPAK} info org.freecad.FreeCAD
-                    RESULT_VARIABLE ts_fc_rc OUTPUT_QUIET ERROR_QUIET)
-    if(ts_fc_rc EQUAL 0)
-        set(ts_have_freecad TRUE)
+find_program(MS_FLATPAK flatpak)
+set(ms_have_freecad FALSE)
+if(MS_FLATPAK)
+    execute_process(COMMAND ${MS_FLATPAK} info org.freecad.FreeCAD
+                    RESULT_VARIABLE ms_fc_rc OUTPUT_QUIET ERROR_QUIET)
+    if(ms_fc_rc EQUAL 0)
+        set(ms_have_freecad TRUE)
     endif()
 endif()
-if(ts_have_freecad)
+if(ms_have_freecad)
     add_test(NAME freecad_loads_the_card_and_calculix_runs_the_yield_points
              COMMAND ${CMAKE_COMMAND}
-                     -DTS_ANALYSE=$<TARGET_FILE:ts-analyse>
+                     -DMS_ANALYSE=$<TARGET_FILE:ms-analyze>
                      -DFIXTURE=${CMAKE_CURRENT_SOURCE_DIR}/fixtures/synthetic/ro-continuous.csv
                      -DSCRIPT=${CMAKE_CURRENT_SOURCE_DIR}/freecad/check_exports.py
                      -DWORK=${CMAKE_BINARY_DIR}/freecad-check
@@ -481,89 +489,89 @@ endif()
 
 # --- The command line says what it is and what it cannot do yet -------------
 add_test(NAME cli_reports_its_version
-         COMMAND ts-analyse --version)
+         COMMAND ms-analyze --version)
 set_tests_properties(cli_reports_its_version PROPERTIES
-    PASS_REGULAR_EXPRESSION "^ts-analyse ${PROJECT_VERSION}")
+    PASS_REGULAR_EXPRESSION "^ms-analyze ${PROJECT_VERSION}")
 
 # The man pages are made from --help (tools/make-man.py), and of this version.
-# Negative check, 2026-12-31: red before ts-analyse.1 was written.
+# Negative check, 2026-12-31: red before ms-analyze.1 was written.
 if(UNIX AND NOT APPLE AND Python3_Interpreter_FOUND)
     add_test(NAME man_pages_say_what_the_program_says
              COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_SOURCE_DIR}/tools/make-man.py
-                     $<TARGET_FILE:ts-analyse> --check)
+                     $<TARGET_FILE:ms-analyze> --check)
 endif()
 
 # The window's program answers --version with no display (packaging needs it).
-add_test(NAME gui_reports_its_version_without_a_display COMMAND TenSense --version)
+add_test(NAME gui_reports_its_version_without_a_display COMMAND MatterSense --version)
 set_tests_properties(gui_reports_its_version_without_a_display PROPERTIES
-    PASS_REGULAR_EXPRESSION "^TenSense ${PROJECT_VERSION} \\(build "
+    PASS_REGULAR_EXPRESSION "^MatterSense ${PROJECT_VERSION} \\(build "
     ENVIRONMENT "DISPLAY=;WAYLAND_DISPLAY=;QT_QPA_PLATFORM=")
 
 # The analysis from the command line, on a committed synthetic curve with a
 # known answer (Rp0.2 = 300 MPa exactly, Rm = 500 MPa).
-set(TS_SYN ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/synthetic)
+set(MS_SYN ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/synthetic)
 add_test(NAME cli_analyses_a_file_with_a_shipped_profile
-         COMMAND ts-analyse --profile iso-6892-1-2019 --area "78.54 mm2"
-                 --gauge-length "50 mm" ${TS_SYN}/ro-continuous.csv)
+         COMMAND ms-analyze --profile iso-6892-1-2019 --area "78.54 mm2"
+                 --gauge-length "50 mm" ${MS_SYN}/ro-continuous.csv)
 set_tests_properties(cli_analyses_a_file_with_a_shipped_profile PROPERTIES
     PASS_REGULAR_EXPRESSION "Rp0\\.2 +300 MPa .*Rm +500 MPa")
 
 # Conformity is said on screen, not only in the file (tenet 9).
 add_test(NAME cli_says_the_results_are_aligned_not_to_standard
-         COMMAND ts-analyse --profile iso-6892-1-2019 --area "78.54 mm2"
-                 --gauge-length "50 mm" ${TS_SYN}/ro-continuous.csv)
+         COMMAND ms-analyze --profile iso-6892-1-2019 --area "78.54 mm2"
+                 --gauge-length "50 mm" ${MS_SYN}/ro-continuous.csv)
 set_tests_properties(cli_says_the_results_are_aligned_not_to_standard PROPERTIES
     PASS_REGULAR_EXPRESSION "Conformity: ALIGNED.*force calibration")
 
 add_test(NAME cli_writes_results_json_to_standard_output
-         COMMAND ts-analyse --profile iso-527-1-2019 --area "40 mm2"
-                 --gauge-length "75 mm" --json - ${TS_SYN}/polymer.csv)
+         COMMAND ms-analyze --profile iso-527-1-2019 --area "40 mm2"
+                 --gauge-length "75 mm" --json - ${MS_SYN}/polymer.csv)
 set_tests_properties(cli_writes_results_json_to_standard_output PROPERTIES
     PASS_REGULAR_EXPRESSION "\"format\": \"tensense-results\".*\"id\": \"Et\"")
 
 # The analysed curve as CSV (exports-v1 section 3a), on standard output: the
 # provenance lines, then the header with the machine's time, then samples.
 add_test(NAME cli_writes_the_curve_as_csv
-         COMMAND ts-analyse --profile iso-6892-1-2019 --area "78.54 mm2" --gauge-length "50 mm"
-                 --curve-csv - ${TS_SYN}/ro-continuous.csv)
+         COMMAND ms-analyze --profile iso-6892-1-2019 --area "78.54 mm2" --gauge-length "50 mm"
+                 --curve-csv - ${MS_SYN}/ro-continuous.csv)
 set_tests_properties(cli_writes_the_curve_as_csv PROPERTIES
-    PASS_REGULAR_EXPRESSION "^# TenSense [^\n]*ro-continuous\.csv.*\nstrain,stress_Pa,force_N,strain_percent,stress_MPa,t_source_s\n0,0,0,0,0,0\n"
+    PASS_REGULAR_EXPRESSION "^# MatterSense [^\n]*ro-continuous\.csv.*\nstrain,stress_Pa,force_N,strain_percent,stress_MPa,t_source_s\n0,0,0,0,0,0\n"
     FAIL_REGULAR_EXPRESSION "Profile:  ")
 
 # The CSV style from the command line (exports-v1 section 3a): the window's
 # preference is not read here, so a script writes the same file on every
 # machine. A comma for both is refused, and says why.
 add_test(NAME cli_writes_the_curve_csv_with_semicolons_and_decimal_commas
-         COMMAND ts-analyse --profile iso-6892-1-2019 --area "78.54 mm2" --gauge-length "50 mm"
+         COMMAND ms-analyze --profile iso-6892-1-2019 --area "78.54 mm2" --gauge-length "50 mm"
                  --csv-separator semicolon --csv-decimal comma
-                 --curve-csv - ${TS_SYN}/ro-continuous.csv)
+                 --curve-csv - ${MS_SYN}/ro-continuous.csv)
 set_tests_properties(cli_writes_the_curve_csv_with_semicolons_and_decimal_commas PROPERTIES
     PASS_REGULAR_EXPRESSION "\nstrain[;]stress_Pa[;]force_N[;]strain_percent[;]stress_MPa[;]t_source_s\n0[;]0[;]0[;]0[;]0[;]0\n2,4999999999999998e-06[;]499999,99999999994[;]39,269999999999996[;]0,00025[;]0,5[;]0,05\n")
 add_test(NAME cli_writes_results_csv_with_semicolons_and_decimal_commas
-         COMMAND ts-analyse --profile iso-6892-1-2019 --area "78.54 mm2" --gauge-length "50 mm"
+         COMMAND ms-analyze --profile iso-6892-1-2019 --area "78.54 mm2" --gauge-length "50 mm"
                  --csv-separator semicolon --csv-decimal comma
-                 --csv - ${TS_SYN}/ro-continuous.csv)
+                 --csv - ${MS_SYN}/ro-continuous.csv)
 set_tests_properties(cli_writes_results_csv_with_semicolons_and_decimal_commas PROPERTIES
     PASS_REGULAR_EXPRESSION "^id[;]symbol[;]status[;]value[;]unit[;]reported_value[;]reported_unit[;]u[;]k[;]conformity[;]reason\nE[;]E[;]determined[;]199946094849[;]Pa[;]199,9[;]GPa[;][;][;]aligned[;]\n.*\nAgt[;]A_gt[;]determined[;]0,33326350919[;]1[;]33,5[;]%[;][;][;]aligned[;]\n")
 add_test(NAME cli_refuses_a_comma_for_decimals_and_columns
-         COMMAND ts-analyse --profile iso-6892-1-2019 --area "78.54 mm2" --gauge-length "50 mm"
-                 --csv-decimal comma --curve-csv - ${TS_SYN}/ro-continuous.csv)
+         COMMAND ms-analyze --profile iso-6892-1-2019 --area "78.54 mm2" --gauge-length "50 mm"
+                 --csv-decimal comma --curve-csv - ${MS_SYN}/ro-continuous.csv)
 set_tests_properties(cli_refuses_a_comma_for_decimals_and_columns PROPERTIES
     PASS_REGULAR_EXPRESSION "semicolon or a tab between columns")
 add_test(NAME cli_refuses_a_comma_for_decimals_and_columns_exits_non_zero
-         COMMAND ts-analyse --profile iso-6892-1-2019 --area "78.54 mm2" --gauge-length "50 mm"
-                 --csv-decimal comma --curve-csv - ${TS_SYN}/ro-continuous.csv)
+         COMMAND ms-analyze --profile iso-6892-1-2019 --area "78.54 mm2" --gauge-length "50 mm"
+                 --csv-decimal comma --curve-csv - ${MS_SYN}/ro-continuous.csv)
 set_tests_properties(cli_refuses_a_comma_for_decimals_and_columns_exits_non_zero PROPERTIES WILL_FAIL TRUE)
 
-# ts-analyse --record writes a record a reader can open: its manifest lists
+# ms-analyze --record writes a record a reader can open: its manifest lists
 # the curve as .vtp.
 add_test(NAME cli_saves_a_record
          COMMAND ${CMAKE_COMMAND} -E rm -rf ${CMAKE_BINARY_DIR}/cli-record)
 add_test(NAME cli_saves_a_record_with_its_curve
-         COMMAND ts-analyse --profile iso-6892-1-2019 --area "78.54 mm2" --gauge-length "50 mm"
-                 --record ${CMAKE_BINARY_DIR}/cli-record ${TS_SYN}/ro-continuous.csv)
+         COMMAND ms-analyze --profile iso-6892-1-2019 --area "78.54 mm2" --gauge-length "50 mm"
+                 --record ${CMAKE_BINARY_DIR}/cli-record ${MS_SYN}/ro-continuous.csv)
 add_test(NAME cli_record_manifest_lists_the_curve
-         COMMAND ${CMAKE_COMMAND} -E cat ${CMAKE_BINARY_DIR}/cli-record/manifest.tsrec)
+         COMMAND ${CMAKE_COMMAND} -E cat ${CMAKE_BINARY_DIR}/cli-record/manifest.msrec)
 set_tests_properties(cli_saves_a_record PROPERTIES FIXTURES_SETUP cli_record_clean)
 set_tests_properties(cli_saves_a_record_with_its_curve PROPERTIES
     FIXTURES_REQUIRED cli_record_clean FIXTURES_SETUP cli_record)
@@ -579,9 +587,9 @@ set_tests_properties(cli_record_keeps_the_machines_time PROPERTIES
 add_test(NAME cli_record_without_time_clean
          COMMAND ${CMAKE_COMMAND} -E rm -rf ${CMAKE_BINARY_DIR}/cli-record-no-time)
 add_test(NAME cli_saves_a_record_with_no_time_column
-         COMMAND ts-analyse --profile iso-6892-1-2019 --area "78.54 mm2" --gauge-length "50 mm"
+         COMMAND ms-analyze --profile iso-6892-1-2019 --area "78.54 mm2" --gauge-length "50 mm"
                  --time none --record ${CMAKE_BINARY_DIR}/cli-record-no-time
-                 ${TS_SYN}/ro-continuous.csv)
+                 ${MS_SYN}/ro-continuous.csv)
 add_test(NAME cli_record_with_no_time_column_says_none
          COMMAND ${CMAKE_COMMAND} -E cat ${CMAKE_BINARY_DIR}/cli-record-no-time/test.json)
 set_tests_properties(cli_record_without_time_clean PROPERTIES FIXTURES_SETUP cli_no_time_clean)
@@ -591,44 +599,44 @@ set_tests_properties(cli_record_with_no_time_column_says_none PROPERTIES
     FIXTURES_REQUIRED cli_no_time PASS_REGULAR_EXPRESSION "\"timestamps\": \"none\""
     FAIL_REGULAR_EXPRESSION "time_column")
 add_test(NAME cli_names_a_time_column_that_is_not_in_the_file
-         COMMAND ts-analyse --profile iso-6892-1-2019 --area "78.54 mm2" --gauge-length "50 mm"
-                 --time Clock ${TS_SYN}/ro-continuous.csv)
+         COMMAND ms-analyze --profile iso-6892-1-2019 --area "78.54 mm2" --gauge-length "50 mm"
+                 --time Clock ${MS_SYN}/ro-continuous.csv)
 set_tests_properties(cli_names_a_time_column_that_is_not_in_the_file PROPERTIES
     PASS_REGULAR_EXPRESSION "time column \"Clock\" is not in the file")
 
 # PASS_REGULAR_EXPRESSION ignores the exit code, so each refusal is checked
 # twice: once for what it says, once (WILL_FAIL) that it exits non-zero.
 add_test(NAME cli_without_a_profile_says_which_exist
-         COMMAND ts-analyse ${TS_SYN}/polymer.csv)
+         COMMAND ms-analyze ${MS_SYN}/polymer.csv)
 set_tests_properties(cli_without_a_profile_says_which_exist PROPERTIES
     PASS_REGULAR_EXPRESSION "--profile.*iso-527-1-2019")
 add_test(NAME cli_without_a_profile_exits_non_zero
-         COMMAND ts-analyse ${TS_SYN}/polymer.csv)
+         COMMAND ms-analyze ${MS_SYN}/polymer.csv)
 set_tests_properties(cli_without_a_profile_exits_non_zero PROPERTIES WILL_FAIL TRUE)
 
 add_test(NAME cli_without_an_area_names_what_is_missing
-         COMMAND ts-analyse --profile iso-527-1-2019 ${TS_SYN}/polymer.csv)
+         COMMAND ms-analyze --profile iso-527-1-2019 ${MS_SYN}/polymer.csv)
 set_tests_properties(cli_without_an_area_names_what_is_missing PROPERTIES
     PASS_REGULAR_EXPRESSION "give --area, or --width and --thickness")
 add_test(NAME cli_without_an_area_exits_non_zero
-         COMMAND ts-analyse --profile iso-527-1-2019 ${TS_SYN}/polymer.csv)
+         COMMAND ms-analyze --profile iso-527-1-2019 ${MS_SYN}/polymer.csv)
 set_tests_properties(cli_without_an_area_exits_non_zero PROPERTIES WILL_FAIL TRUE)
-set(TS_SBS ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/shimadzu/trapezium-side-by-side.csv)
+set(MS_SBS ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/shimadzu/trapezium-side-by-side.csv)
 add_test(NAME cli_asks_which_specimen_of_several_in_a_file
-         COMMAND ts-analyse --profile iso-527-1-2019 --area "20.4 mm2" ${TS_SBS})
+         COMMAND ms-analyze --profile iso-527-1-2019 --area "20.4 mm2" ${MS_SBS})
 set_tests_properties(cli_asks_which_specimen_of_several_in_a_file PROPERTIES
     PASS_REGULAR_EXPRESSION "give --specimen: .*1- 1, 1- 2, 1- 3")
 add_test(NAME cli_analyses_the_named_specimen_of_several
-         COMMAND ts-analyse --profile iso-527-1-2019 --area "20.4 mm2" --specimen "1- 3"
-                 --extension Strain --json - ${TS_SBS})
+         COMMAND ms-analyze --profile iso-527-1-2019 --area "20.4 mm2" --specimen "1- 3"
+                 --extension Strain --json - ${MS_SBS})
 set_tests_properties(cli_analyses_the_named_specimen_of_several PROPERTIES
     PASS_REGULAR_EXPRESSION "\"specimen_in_file\": \"1- 3\"")
 
 # --- Walkthrough: the real window -------------------------------------------
 add_executable(test_main_window_walkthrough test_main_window_walkthrough.cpp)
-target_link_libraries(test_main_window_walkthrough PRIVATE ts_gui Qt6::Test)
+target_link_libraries(test_main_window_walkthrough PRIVATE ms_gui Qt6::Test)
 target_compile_definitions(test_main_window_walkthrough PRIVATE
-    TS_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+    MS_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
 vtk_module_autoinit(TARGETS test_main_window_walkthrough MODULES ${VTK_LIBRARIES})
 
 # HEADLESS BY CONSTRUCTION, not by how the suite is invoked (SurView's
@@ -637,15 +645,15 @@ vtk_module_autoinit(TARGETS test_main_window_walkthrough MODULES ${VTK_LIBRARIES
 # OpenGL widget. -a picks a free display; 24-bit because xvfb-run's default
 # depth is too shallow for the GL context.
 if(UNIX AND NOT APPLE)
-option(TS_TESTS_HEADLESS
+option(MS_TESTS_HEADLESS
        "Run the walkthrough tests on a private X server instead of your desktop" ON)
-find_program(TS_XVFB_RUN xvfb-run)
-if(TS_TESTS_HEADLESS AND TS_XVFB_RUN)
+find_program(MS_XVFB_RUN xvfb-run)
+if(MS_TESTS_HEADLESS AND MS_XVFB_RUN)
     add_test(NAME main_window_walkthrough
-             COMMAND ${TS_XVFB_RUN} -a -s "-screen 0 1600x1000x24"
+             COMMAND ${MS_XVFB_RUN} -a -s "-screen 0 1600x1000x24"
                      $<TARGET_FILE:test_main_window_walkthrough>)
 else()
-    if(TS_TESTS_HEADLESS)
+    if(MS_TESTS_HEADLESS)
         message(WARNING "xvfb-run not found: the walkthrough tests will open "
                         "windows on the current display. Install xvfb.")
     endif()
@@ -656,7 +664,7 @@ endif()
 # above rather than reaching past it to a compositor.
 # A file dialog nobody answers would wait for ever: the timeout ends it.
 set_tests_properties(main_window_walkthrough PROPERTIES TIMEOUT 120
-    ENVIRONMENT "LIBGL_ALWAYS_SOFTWARE=1;QT_QPA_PLATFORM=xcb;WAYLAND_DISPLAY=;TS_WALKTHROUGH_XVFB=1")
+    ENVIRONMENT "LIBGL_ALWAYS_SOFTWARE=1;QT_QPA_PLATFORM=xcb;WAYLAND_DISPLAY=;MS_WALKTHROUGH_XVFB=1")
 # The test binary also puts itself under xvfb-run when started any other
 # way (ensureHeadless() in the test), so a direct run never reaches the
 # desktop either.

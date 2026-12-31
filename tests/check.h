@@ -1,10 +1,10 @@
 #pragma once
 
 // A minimal check harness for the engine's tests: no Qt, no framework, so
-// the ts_analysis tests build with exactly what ts_analysis builds with.
+// the ms_analysis tests build with exactly what ms_analysis builds with.
 //
-//   TS_CASE(name_of_the_case) { TS_REQUIRE(p); TS_CHECK(x == 3); TS_NEAR(a, b, tol); }
-//   int main() { return ts::test::run(); }
+//   MS_CASE(name_of_the_case) { MS_REQUIRE(p); MS_CHECK(x == 3); MS_NEAR(a, b, tol); }
+//   int main() { return ms::test::run(); }
 
 #include <cmath>
 #include <cstdio>
@@ -12,7 +12,7 @@
 #include <string>
 #include <vector>
 
-namespace ts::test {
+namespace ms::test {
 
 struct Case {
     const char *name;
@@ -59,38 +59,38 @@ inline int run()
     return failedCases == 0 ? 0 : 1;
 }
 
-} // namespace ts::test
+} // namespace ms::test
 
-#define TS_CASE(name)                                                         \
+#define MS_CASE(name)                                                         \
     static void name();                                                       \
-    static ts::test::Register name##_reg(#name, name);                        \
+    static ms::test::Register name##_reg(#name, name);                        \
     static void name()
 
-#define TS_CHECK(cond)                                                        \
+#define MS_CHECK(cond)                                                        \
     do {                                                                      \
         if (!(cond))                                                          \
-            ts::test::fail(__FILE__, __LINE__, #cond);                        \
+            ms::test::fail(__FILE__, __LINE__, #cond);                        \
     } while (0)
 
-// Like TS_CHECK, but ends the case on failure: for a precondition the rest
+// Like MS_CHECK, but ends the case on failure: for a precondition the rest
 // of the case depends on (an Outcome about to be dereferenced).
-#define TS_REQUIRE(cond)                                                      \
+#define MS_REQUIRE(cond)                                                      \
     do {                                                                      \
         if (!(cond)) {                                                        \
-            ts::test::fail(__FILE__, __LINE__, #cond);                        \
+            ms::test::fail(__FILE__, __LINE__, #cond);                        \
             return;                                                           \
         }                                                                     \
     } while (0)
 
 // |actual - expected| <= tol, with both values printed on failure.
-#define TS_NEAR(actual, expected, tol)                                        \
+#define MS_NEAR(actual, expected, tol)                                        \
     do {                                                                      \
-        const double ts_a_ = (actual), ts_e_ = (expected), ts_t_ = (tol);     \
-        if (!(std::fabs(ts_a_ - ts_e_) <= ts_t_)) {                           \
-            char ts_buf_[256];                                                \
-            std::snprintf(ts_buf_, sizeof ts_buf_,                            \
+        const double ms_a_ = (actual), ms_e_ = (expected), ms_t_ = (tol);     \
+        if (!(std::fabs(ms_a_ - ms_e_) <= ms_t_)) {                           \
+            char ms_buf_[256];                                                \
+            std::snprintf(ms_buf_, sizeof ms_buf_,                            \
                           "%s = %.10g, expected %.10g within %.3g",           \
-                          #actual, ts_a_, ts_e_, ts_t_);                      \
-            ts::test::fail(__FILE__, __LINE__, ts_buf_);                      \
+                          #actual, ms_a_, ms_e_, ms_t_);                      \
+            ms::test::fail(__FILE__, __LINE__, ms_buf_);                      \
         }                                                                     \
     } while (0)

@@ -18,19 +18,19 @@
 #include <cmath>
 #include <map>
 
-namespace ts::core {
+namespace ms::core {
 
 namespace {
 
-const QString kManifest = QStringLiteral("manifest.tsrec");
-// The manifest's name before the rename to TenSense (2026-11-15).
-const QString kOldManifest = QStringLiteral("manifest.tfrec");
+const QString kManifest = QStringLiteral("manifest.msrec");
+// The manifest's names before: TenSense's (until 2026-12-31), TenForge's (until 2026-11-15).
+const QStringList kOldManifests{QStringLiteral("manifest.tsrec"), QStringLiteral("manifest.tfrec")};
 
-// The record's manifest: manifest.tsrec, or an older record's
-// manifest.tfrec; empty when there is neither.
+// The record's manifest: manifest.msrec, or an older record's by its own
+// name; empty when there is none.
 QString manifestIn(const QString &dir)
 {
-    for (const QString &name : {kManifest, kOldManifest})
+    for (const QString &name : QStringList{kManifest} + kOldManifests)
         if (QFile::exists(dir + "/" + name))
             return dir + "/" + name;
     return {};
@@ -153,7 +153,7 @@ QStringList filesUnder(const QString &dir)
     const QDir base(dir);
     while (it.hasNext()) {
         const QString rel = base.relativeFilePath(it.next());
-        if (rel != kManifest && rel != kOldManifest)
+        if (rel != kManifest && !kOldManifests.contains(rel))
             out << rel;
     }
     out.sort();
@@ -371,7 +371,7 @@ QString writeRecord(const QString &dir, const Table &source, const TensionImport
         w.write("results/curve.vtp", curveVtp.toUtf8(), {{"role", "results"}});
 
     const QJsonObject manifest{
-        {"format", "tensense-record"},
+        {"format", "mattersense-record"},
         {"version", "1.0"},
         {"created", QDateTime::currentDateTimeUtc().toString(Qt::ISODate)},
         {"start", QJsonObject{{"host_utc", QJsonValue()}}},
@@ -397,7 +397,7 @@ OpenedRecord openRecord(const QString &dirIn)
     r.dir = dir;
     const QString manifestPath = manifestIn(dir);
     if (manifestPath.isEmpty()) {
-        r.error = "no " + kManifest + " in " + dir + "; it is not a TenSense record";
+        r.error = "no " + kManifest + " in " + dir + "; it is not a MatterSense record";
         return r;
     }
     QString err;
@@ -406,16 +406,16 @@ OpenedRecord openRecord(const QString &dirIn)
         r.error = err;
         return r;
     }
-    // "tenforge-record": written before the rename to TenSense (2026-11-15).
+    // The other two: written when this was TenSense (until 2026-12-31) and TenForge.
     if (const QString fmt = manifest.value("format").toString();
-        fmt != "tensense-record" && fmt != "tenforge-record") {
-        r.error = manifestPath + " is not a TenSense record manifest";
+        fmt != "mattersense-record" && fmt != "tensense-record" && fmt != "tenforge-record") {
+        r.error = manifestPath + " is not a MatterSense record manifest";
         return r;
     }
     const QString version = manifest.value("version").toString();
     if (version.section('.', 0, 0) != "1") {
         r.error = "the record is version " + version
-                  + "; this TenSense reads version 1 records. A newer TenSense is needed.";
+                  + "; this MatterSense reads version 1 records. A newer MatterSense is needed.";
         return r;
     }
 
@@ -441,7 +441,7 @@ OpenedRecord openRecord(const QString &dirIn)
     r.mode = test.value("mode").toString();
     if (r.mode != "tension" && r.mode != "compression" && r.mode != "flexure") {
         r.error = "the record is a " + r.mode
-                  + " test; this TenSense analyses tension, compression and flexure tests";
+                  + " test; this MatterSense analyses tension, compression and flexure tests";
         return r;
     }
     r.fixture = fixtureFromJson(test.value("fixture").toObject());
@@ -570,4 +570,4 @@ QString addUnlistedFiles(const QString &dir)
     return {};
 }
 
-} // namespace ts::core
+} // namespace ms::core

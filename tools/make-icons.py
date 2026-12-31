@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""TenSense's icons for Windows and macOS, made from its one mark.
+"""MatterSense's icons for Windows and macOS, made from its one mark.
 
-packaging/tensense.svg is the mark (Linux installs the SVG itself). From
-it come resources/windows/tensense.ico (the program, the installer and
-its shortcuts) and resources/macos/TenSense.icns (TenSense.app); from
+packaging/mattersense.svg is the mark (Linux installs the SVG itself). From
+it come resources/windows/mattersense.ico (the program, the installer and
+its shortcuts) and resources/macos/MatterSense.icns (MatterSense.app); from
 resources/macos/dmg-background.svg comes the disk image's background, one
 TIFF with a 1x and a 2x page, as ParaView's. The results are committed,
 as FreeCAD and ParaView commit theirs, so a build needs none of the tools
@@ -21,9 +21,9 @@ import tempfile
 from PIL import Image
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-MARK = ROOT / "packaging" / "tensense.svg"
-ICO = ROOT / "resources" / "windows" / "tensense.ico"
-ICNS = ROOT / "resources" / "macos" / "TenSense.icns"
+MARK = ROOT / "packaging" / "mattersense.svg"
+ICO = ROOT / "resources" / "windows" / "mattersense.ico"
+ICNS = ROOT / "resources" / "macos" / "MatterSense.icns"
 BACKGROUND_SVG = ROOT / "resources" / "macos" / "dmg-background.svg"
 BACKGROUND = ROOT / "resources" / "macos" / "dmg-background.tiff"
 

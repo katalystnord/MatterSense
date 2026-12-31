@@ -1,7 +1,7 @@
 #pragma once
 
 // The test record on disk (docs/specs/test-record-v1.md): one test, one
-// folder, every file listed in manifest.tsrec with its SHA-256.
+// folder, every file listed in manifest.msrec with its SHA-256.
 //
 // writeRecord() keeps the imported file verbatim under source/, writes one
 // channel file per mapped column with the file's raw value beside the SI
@@ -20,7 +20,7 @@
 #include <QString>
 #include <QStringList>
 
-namespace ts::core {
+namespace ms::core {
 
 // Writes a new record into dir, which must not exist or be empty. The
 // results document is the one resultsJson() made from the same import;
@@ -47,7 +47,7 @@ struct OpenedRecord {
     std::vector<CurveNote> curveNotes;
     // Reference curves as the record names them; `file` relative to dir.
     std::vector<ReferenceCurve> references;
-    ts::analysis::TensionInput input;
+    ms::analysis::TensionInput input;
     QString profileId, profileVersion;
     QByteArray profileSha256;
     QString sourceFile;            // relative to dir
@@ -68,4 +68,4 @@ OpenedRecord openRecord(const QString &dir);
 // hashes, after the user agreed. Changes nothing else. Returns an error.
 QString addUnlistedFiles(const QString &dir);
 
-} // namespace ts::core
+} // namespace ms::core

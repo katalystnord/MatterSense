@@ -16,7 +16,7 @@ set -eu
 
 app=$(CDPATH= cd -- "$1" && pwd)
 case $2 in /*) out=$2 ;; *) out=$PWD/$2 ;; esac
-work=$(mktemp -d "${TMPDIR:-/var/tmp}/ts-sources.XXXXXX")
+work=$(mktemp -d "${TMPDIR:-/var/tmp}/ms-sources.XXXXXX")
 trap 'rm -rf "$work"' EXIT
 trap 'exit 1' HUP INT TERM
 
@@ -33,7 +33,7 @@ apt_own -qq update
 
 for doc in "$app"/usr/share/doc/*/; do
     package=$(basename "$doc")
-    case $package in tensense) continue ;; esac
+    case $package in mattersense) continue ;; esac
     if grep -qE 'GPL|General Public License' "$doc/copyright"; then
         dpkg-query -W -f '${source:Package} ${source:Version}\n' "$package"
     fi

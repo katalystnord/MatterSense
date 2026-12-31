@@ -1,7 +1,7 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
-Upstream-Name: TenSense
+Upstream-Name: MatterSense
 Upstream-Contact: Katalyst Nord
-Source: https://github.com/katalystnord/TenSense
+Source: https://github.com/katalystnord/MatterSense
 
 Files: *
 Copyright: 2026 Katalyst Nord

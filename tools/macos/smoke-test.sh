@@ -1,12 +1,12 @@
 #!/bin/bash
-# smoke-test.sh -- TenSense.app run as a user's Mac would run it: the
+# smoke-test.sh -- MatterSense.app run as a user's Mac would run it: the
 # build's conda-forge libraries moved out of reach first, so only what the
-# app carries can load. It says its version, ts-analyse finds a committed
+# app carries can load. It says its version, ms-analyze finds a committed
 # curve's known strength, the window opens and stays open, it carries its
 # licenses, Qt's plugins and its icon, its signature holds, and no file in
 # it asks for a newer macOS than the app says it runs on.
 #
-#   tools/macos/smoke-test.sh TenSense.app [HIDE_DIR]
+#   tools/macos/smoke-test.sh MatterSense.app [HIDE_DIR]
 #
 # HIDE_DIR, if given, is moved aside while the app runs and put back after
 # (the runner's conda-forge lib), so a load from it fails.
@@ -24,13 +24,13 @@ if [ -n "$hide" ]; then
 fi
 unset DYLD_LIBRARY_PATH DYLD_FALLBACK_LIBRARY_PATH QT_PLUGIN_PATH QT_QPA_PLATFORM_PLUGIN_PATH
 
-version="$("$contents/MacOS/TenSense" --version)"
-[[ "$version" =~ ^TenSense ]] || fail "--version said: $version"
+version="$("$contents/MacOS/MatterSense" --version)"
+[[ "$version" =~ ^MatterSense ]] || fail "--version said: $version"
 echo "ok: $version"
 
 for f in Info.plist Resources/qt.conf PlugIns/platforms/libqcocoa.dylib \
-         PlugIns/iconengines/libqsvgicon.dylib MacOS/ts-analyse \
-         share/doc/tensense/NOTICE share/doc/tensense/LICENSE share/doc/tensense/licenses/MIT.txt; do
+         PlugIns/iconengines/libqsvgicon.dylib MacOS/ms-analyze \
+         share/doc/mattersense/NOTICE share/doc/mattersense/LICENSE share/doc/mattersense/licenses/MIT.txt; do
     [ -e "$contents/$f" ] || fail "no $f"
 done
 codesign --verify --strict "$app" || fail "the signature does not hold"
@@ -47,13 +47,13 @@ echo "the app says macOS $says; its files need $needs"
 [ "$(printf '%s\n%s\n' "$says" "$needs" | sort -V | tail -1)" = "$says" ] || [ "$says.0" = "$needs" ] \
     || fail "Info.plist says macOS $says, but a file in the app needs $needs"
 
-said="$("$contents/MacOS/ts-analyse" --profile iso-6892-1-2019 --area "78.54 mm2" \
+said="$("$contents/MacOS/ms-analyze" --profile iso-6892-1-2019 --area "78.54 mm2" \
     --gauge-length "50 mm" "$here/tests/fixtures/synthetic/ro-continuous.csv")"
 grep -Eq 'Rp0\.2 +300 MPa' <<< "$said" && grep -Eq 'Rm +500 MPa' <<< "$said" \
-    || { echo "$said"; fail "ts-analyse did not find Rp0.2 300 MPa and Rm 500 MPa"; }
-echo "ok: ts-analyse finds Rp0.2 300 MPa and Rm 500 MPa"
+    || { echo "$said"; fail "ms-analyze did not find Rp0.2 300 MPa and Rm 500 MPa"; }
+echo "ok: ms-analyze finds Rp0.2 300 MPa and Rm 500 MPa"
 
-"$contents/MacOS/TenSense" &
+"$contents/MacOS/MatterSense" &
 window=$!
 sleep 15
 kill -0 "$window" 2>/dev/null || { wait "$window" || true; fail "the window ended by itself"; }

@@ -1,8 +1,8 @@
-# --- ts_analysis: the standards engine -------------------------------------
+# --- ms_analysis: the standards engine -------------------------------------
 # Pure functions over arrays, Eigen only, NO Qt and no VTK (CLAUDE.md,
 # settled decisions). It is the part every other target and every future
 # binding stands on, and it must be usable without a GUI toolkit.
-add_library(ts_analysis STATIC
+add_library(ms_analysis STATIC
     analysis/Curve.cpp
     analysis/Models.cpp
     analysis/Primitives.cpp
@@ -10,24 +10,24 @@ add_library(ts_analysis STATIC
     analysis/Tension.cpp
     analysis/Version.cpp
 )
-target_include_directories(ts_analysis PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(ts_analysis PUBLIC Eigen3::Eigen)
-target_compile_definitions(ts_analysis PRIVATE TS_VERSION="${PROJECT_VERSION}")
+target_include_directories(ms_analysis PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(ms_analysis PUBLIC Eigen3::Eigen)
+target_compile_definitions(ms_analysis PRIVATE MS_VERSION="${PROJECT_VERSION}")
 
 # Configure-time guard: refuse a Qt or VTK dependency on the engine outright.
 # The test `analysis_headers_compile_without_qt` covers the other route, a
 # header that includes Qt without the link line saying so.
-get_target_property(ts_analysis_links ts_analysis LINK_LIBRARIES)
-foreach(lib IN LISTS ts_analysis_links)
+get_target_property(ms_analysis_links ms_analysis LINK_LIBRARIES)
+foreach(lib IN LISTS ms_analysis_links)
     if(lib MATCHES "^(Qt|VTK)")
         message(FATAL_ERROR
-            "ts_analysis must not depend on Qt or VTK (found ${lib}). "
+            "ms_analysis must not depend on Qt or VTK (found ${lib}). "
             "See CLAUDE.md, settled decisions.")
     endif()
 endforeach()
 
-# --- ts_core: record, profiles, calibration, sequencer ----------------------
-add_library(ts_core STATIC
+# --- ms_core: record, profiles, calibration, sequencer ----------------------
+add_library(ms_core STATIC
     core/Annotations.cpp
     core/Exports.cpp
     core/Preferences.cpp
@@ -41,103 +41,103 @@ add_library(ts_core STATIC
     core/Session.cpp
     core/Specimen.cpp
 )
-target_include_directories(ts_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(ts_core PUBLIC ts_analysis Qt6::Core)
+target_include_directories(ms_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(ms_core PUBLIC ms_analysis Qt6::Core)
 
 # The build identity written into every results file. Taken at configure
 # time (tools/run-tests.sh and the hook configure on every run).
 execute_process(COMMAND git describe --always --dirty --abbrev=12
                 WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-                OUTPUT_VARIABLE TS_BUILD OUTPUT_STRIP_TRAILING_WHITESPACE
+                OUTPUT_VARIABLE MS_BUILD OUTPUT_STRIP_TRAILING_WHITESPACE
                 ERROR_QUIET)
 # A source package has no git: its build says which commit it is.
-set(TS_BUILD_ID "" CACHE STRING "The commit, where there is no git to ask")
-if(TS_BUILD_ID)
-    set(TS_BUILD "${TS_BUILD_ID}")
-elseif(NOT TS_BUILD)
-    set(TS_BUILD "unknown")
+set(MS_BUILD_ID "" CACHE STRING "The commit, where there is no git to ask")
+if(MS_BUILD_ID)
+    set(MS_BUILD "${MS_BUILD_ID}")
+elseif(NOT MS_BUILD)
+    set(MS_BUILD "unknown")
 endif()
-target_compile_definitions(ts_core PRIVATE TS_VERSION="${PROJECT_VERSION}"
-                                           TS_BUILD="${TS_BUILD}")
+target_compile_definitions(ms_core PRIVATE MS_VERSION="${PROJECT_VERSION}"
+                                           MS_BUILD="${MS_BUILD}")
 
-# The profiles shipped with TenSense, compiled in so the CLI and the GUI
+# The profiles shipped with MatterSense, compiled in so the CLI and the GUI
 # find them without an install step: loadProfile("iso-6892-1-2019").
-file(GLOB TS_SHIPPED_PROFILES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/profiles/*.json)
-qt_add_resources(ts_core "shipped_profiles"
+file(GLOB MS_SHIPPED_PROFILES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/profiles/*.json)
+qt_add_resources(ms_core "shipped_profiles"
     PREFIX "/profiles"
     BASE ${CMAKE_SOURCE_DIR}/profiles
-    FILES ${TS_SHIPPED_PROFILES})
+    FILES ${MS_SHIPPED_PROFILES})
 
-# --- ts_gui: the application window -----------------------------------------
-add_library(ts_gui STATIC
+# --- ms_gui: the application window -----------------------------------------
+add_library(ms_gui STATIC
     gui/AnnotatedChart.cpp
     gui/ChartExport.cpp
     gui/Look.cpp
     gui/MainWindow.cpp
 )
-target_include_directories(ts_gui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(ts_gui PUBLIC ts_core Qt6::Widgets Qt6::OpenGLWidgets Qt6::Svg
+target_include_directories(ms_gui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(ms_gui PUBLIC ms_core Qt6::Widgets Qt6::OpenGLWidgets Qt6::Svg
     ${VTK_LIBRARIES})
-vtk_module_autoinit(TARGETS ts_gui MODULES ${VTK_LIBRARIES})
+vtk_module_autoinit(TARGETS ms_gui MODULES ${VTK_LIBRARIES})
 # The icons (where each set comes from: the README in its folder) and the
 # logo, all as :/icons/<name>.svg.
-file(GLOB TS_ICONS CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/resources/icons/*/*.svg)
-list(APPEND TS_ICONS ${CMAKE_SOURCE_DIR}/packaging/tensense.svg)
-foreach(svg IN LISTS TS_ICONS)
+file(GLOB MS_ICONS CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/resources/icons/*/*.svg)
+list(APPEND MS_ICONS ${CMAKE_SOURCE_DIR}/packaging/mattersense.svg)
+foreach(svg IN LISTS MS_ICONS)
     get_filename_component(name ${svg} NAME)
     set_source_files_properties(${svg} PROPERTIES QT_RESOURCE_ALIAS ${name})
 endforeach()
-qt_add_resources(ts_gui "icons" PREFIX "/icons" FILES ${TS_ICONS})
+qt_add_resources(ms_gui "icons" PREFIX "/icons" FILES ${MS_ICONS})
 
-add_executable(TenSense gui/main.cpp)
-target_link_libraries(TenSense PRIVATE ts_gui)
-vtk_module_autoinit(TARGETS TenSense MODULES ${VTK_LIBRARIES})
+add_executable(MatterSense gui/main.cpp)
+target_link_libraries(MatterSense PRIVATE ms_gui)
+vtk_module_autoinit(TARGETS MatterSense MODULES ${VTK_LIBRARIES})
 
-# --- ts-analyse: the headless command line ----------------------------------
-add_executable(ts-analyse cli/main.cpp)
-target_link_libraries(ts-analyse PRIVATE ts_core)
+# --- ms-analyze: the headless command line ----------------------------------
+add_executable(ms-analyze cli/main.cpp)
+target_link_libraries(ms-analyze PRIVATE ms_core)
 
 # Windows: the window's program opens no console beside its window, each
 # program carries UTF-8 as its code page (a path or a message with any
-# letter in it passes as written), and TenSense.exe its icon.
+# letter in it passes as written), and MatterSense.exe its icon.
 if(WIN32)
-    set_target_properties(TenSense PROPERTIES WIN32_EXECUTABLE TRUE)
-    target_sources(TenSense PRIVATE ${PROJECT_SOURCE_DIR}/resources/windows/tensense.rc)
-    foreach(program TenSense ts-analyse)
+    set_target_properties(MatterSense PROPERTIES WIN32_EXECUTABLE TRUE)
+    target_sources(MatterSense PRIVATE ${PROJECT_SOURCE_DIR}/resources/windows/mattersense.rc)
+    foreach(program MatterSense ms-analyze)
         target_sources(${program} PRIVATE ${PROJECT_SOURCE_DIR}/resources/windows/utf8.manifest)
     endforeach()
 endif()
 
 # --- Installation: the application, the command line, the desktop entry ----
-# With TS_INSTALL_RUNTIME (Windows, macOS) the programs' libraries join one
+# With MS_INSTALL_RUNTIME (Windows, macOS) the programs' libraries join one
 # set, installed by cmake/Packaging.cmake. On macOS the prefix is
-# TenSense.app/Contents and the programs go in its MacOS folder.
+# MatterSense.app/Contents and the programs go in its MacOS folder.
 include(GNUInstallDirs)
-set(ts_runtime_set)
-set(ts_program_dir ${CMAKE_INSTALL_BINDIR})
-if((WIN32 OR APPLE) AND TS_INSTALL_RUNTIME)
-    set(ts_runtime_set RUNTIME_DEPENDENCY_SET ts_runtime)
+set(ms_runtime_set)
+set(ms_program_dir ${CMAKE_INSTALL_BINDIR})
+if((WIN32 OR APPLE) AND MS_INSTALL_RUNTIME)
+    set(ms_runtime_set RUNTIME_DEPENDENCY_SET ms_runtime)
 endif()
-if(APPLE AND TS_INSTALL_RUNTIME)
-    set(ts_program_dir MacOS)
+if(APPLE AND MS_INSTALL_RUNTIME)
+    set(ms_program_dir MacOS)
 endif()
-install(TARGETS TenSense ts-analyse ${ts_runtime_set} RUNTIME DESTINATION ${ts_program_dir})
+install(TARGETS MatterSense ms-analyze ${ms_runtime_set} RUNTIME DESTINATION ${ms_program_dir})
 if(UNIX AND NOT APPLE)
-    install(FILES ${CMAKE_SOURCE_DIR}/packaging/tensense.desktop
+    install(FILES ${CMAKE_SOURCE_DIR}/packaging/mattersense.desktop
             DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
-    install(FILES ${CMAKE_SOURCE_DIR}/packaging/tensense.svg
+    install(FILES ${CMAKE_SOURCE_DIR}/packaging/mattersense.svg
             DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
-    install(FILES ${CMAKE_SOURCE_DIR}/packaging/man/TenSense.1
-                  ${CMAKE_SOURCE_DIR}/packaging/man/ts-analyse.1
+    install(FILES ${CMAKE_SOURCE_DIR}/packaging/man/MatterSense.1
+                  ${CMAKE_SOURCE_DIR}/packaging/man/ms-analyze.1
             DESTINATION ${CMAKE_INSTALL_MANDIR}/man1)
 endif()
 # The same folder on every system. The third-party parts' license texts are
 # kept once each; NOTICE lists the parts and which text is theirs.
-set(ts_doc_dir share/doc/tensense)
-install(FILES ${CMAKE_SOURCE_DIR}/LICENSE ${CMAKE_SOURCE_DIR}/NOTICE DESTINATION ${ts_doc_dir})
-install(DIRECTORY ${CMAKE_SOURCE_DIR}/licenses/ DESTINATION ${ts_doc_dir}/licenses)
+set(ms_doc_dir share/doc/mattersense)
+install(FILES ${CMAKE_SOURCE_DIR}/LICENSE ${CMAKE_SOURCE_DIR}/NOTICE DESTINATION ${ms_doc_dir})
+install(DIRECTORY ${CMAKE_SOURCE_DIR}/licenses/ DESTINATION ${ms_doc_dir}/licenses)
 # The icons are compiled in, so their licenses go with the program.
 install(FILES ${CMAKE_SOURCE_DIR}/resources/icons/paraview/Copyright.txt
-        DESTINATION ${ts_doc_dir} RENAME ParaView-icons-BSD-3-Clause.txt)
+        DESTINATION ${ms_doc_dir} RENAME ParaView-icons-BSD-3-Clause.txt)
 install(FILES ${CMAKE_SOURCE_DIR}/resources/icons/freecad/LICENSE
-        DESTINATION ${ts_doc_dir} RENAME FreeCAD-icon-LGPL-2.1.txt)
+        DESTINATION ${ms_doc_dir} RENAME FreeCAD-icon-LGPL-2.1.txt)

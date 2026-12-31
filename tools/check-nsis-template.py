@@ -2,7 +2,7 @@
 """Does the CMake in use still carry the NSIS template ours follows?
 
 cmake/nsis/NSIS.template.in is CMake's template for CPack's NSIS
-installer with TenSense's changes (the all users or just me page), and
+installer with MatterSense's changes (the all users or just me page), and
 CPack takes it in place of its own. Its header names the sha256 of the
 CMake template it follows. When the CMake that runs carries a different
 one, CMake changed its template (18 times from 2019 to 2026, mostly

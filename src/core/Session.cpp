@@ -13,7 +13,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace ts::core {
+namespace ms::core {
 
 namespace {
 
@@ -89,7 +89,7 @@ QString Session::openData(const QString &path, const QString &fileSpecimen)
             m_notes << "\"" + timeColumn + "\" taken as the machine's time, in " + tu;
         } else {
             m_notes << "\"" + timeColumn + "\" looks like the machine's time, but its unit \"" + tu
-                           + "\" is not one TenSense reads; no time is kept unless you choose it";
+                           + "\" is not one MatterSense reads; no time is kept unless you choose it";
         }
     } else if (why.contains("could be time")) {
         m_notes << why + "; none is kept as the machine's time unless you choose one";
@@ -161,7 +161,7 @@ QString Session::openData(const QString &path, const QString &fileSpecimen)
 
 QString Session::openRecord(const QString &dirOrManifest)
 {
-    const OpenedRecord o = ts::core::openRecord(dirOrManifest);
+    const OpenedRecord o = ms::core::openRecord(dirOrManifest);
     if (!o.error.isEmpty())
         return o.error;
     if (o.sourceFile.isEmpty())
@@ -205,7 +205,7 @@ QString Session::openRecord(const QString &dirOrManifest)
         m_notices << p + ".";
     for (const QString &u : o.unlisted)
         m_notices << u + " is in the record's folder but not in its manifest, so something "
-                         "other than TenSense put it there.";
+                         "other than MatterSense put it there.";
 
     profile.clear();
     if (shippedProfiles().contains(o.profileId)) {
@@ -213,12 +213,12 @@ QString Session::openRecord(const QString &dirOrManifest)
         const auto p = loadProfile(o.profileId);
         if (p.profile && p.profile->sha256 != o.profileSha256)
             m_notices << "The record was analysed with " + o.profileId + " version "
-                             + o.profileVersion + "; the one shipped with this TenSense (version "
+                             + o.profileVersion + "; the one shipped with this MatterSense (version "
                              + p.profile->profileVersion
                              + ") differs, and the results shown are from it.";
     } else {
         m_notices << "The record was analysed with the profile \"" + o.profileId
-                         + "\", which is not shipped with this TenSense; choose a procedure.";
+                         + "\", which is not shipped with this MatterSense; choose a procedure.";
     }
 
     if (!analyse())
@@ -485,7 +485,7 @@ Session::Prepared Session::prepareCurve(const Profile &p) const
                         + " column is a strain";
             return out;
         }
-        const auto c = ts::analysis::complianceCorrected(force, disp, m_complianceForce,
+        const auto c = ms::analysis::complianceCorrected(force, disp, m_complianceForce,
                                                          m_complianceDisplacement);
         if (!c) {
             out.error = QString::fromStdString(c.reason);
@@ -498,16 +498,16 @@ Session::Prepared Session::prepareCurve(const Profile &p) const
 
     double ks = 0, ke = 0;
     if (p.mode == "flexure") {
-        ts::analysis::FlexureGeometry g;
+        ms::analysis::FlexureGeometry g;
         g.width = specimen.width.value_or(0);
         g.thickness = specimen.thickness.value_or(0);
         g.span = fixture.span.value_or(0);
         g.loadingSpan = p.fixture == "four-point" ? fixture.loadingSpan.value_or(0) : 0.0;
         g.deflectionAt = fixture.deflectionAt == Fixture::DeflectionAt::Midspan
-                             ? ts::analysis::FlexureGeometry::DeflectionAt::Midspan
-                             : ts::analysis::FlexureGeometry::DeflectionAt::LoadingPoints;
-        const auto a = ts::analysis::flexureStressFactor(g);
-        const auto b = ts::analysis::flexureStrainFactor(g);
+                             ? ms::analysis::FlexureGeometry::DeflectionAt::Midspan
+                             : ms::analysis::FlexureGeometry::DeflectionAt::LoadingPoints;
+        const auto a = ms::analysis::flexureStressFactor(g);
+        const auto b = ms::analysis::flexureStrainFactor(g);
         if (!a || !b) {
             out.error = QString::fromStdString(!a ? a.reason : b.reason);
             return out;
@@ -516,7 +516,7 @@ Session::Prepared Session::prepareCurve(const Profile &p) const
         ke = out.imported.extensionIsStrain ? 1.0 : *b;
         if (p.fixture == "four-point" && !out.imported.extensionIsStrain)
             out.notes << QString("deflection taken as measured at the ")
-                             + (g.deflectionAt == ts::analysis::FlexureGeometry::DeflectionAt::Midspan
+                             + (g.deflectionAt == ms::analysis::FlexureGeometry::DeflectionAt::Midspan
                                     ? "mid-span"
                                     : "loading points");
     } else {
@@ -593,10 +593,10 @@ bool Session::analyse()
     if (modulusWindow) {
         // The user's window replaces the procedure's, on the strain as
         // plotted.
-        a.profile.method.modulusAxis = ts::analysis::TensionMethod::Axis::Strain;
+        a.profile.method.modulusAxis = ms::analysis::TensionMethod::Axis::Strain;
         a.profile.method.modulusFrom = modulusWindow->first;
         a.profile.method.modulusTo = modulusWindow->second;
-        a.profile.curve.modulus = ts::analysis::CurveMethod::Modulus::StrainWindow;
+        a.profile.curve.modulus = ms::analysis::CurveMethod::Modulus::StrainWindow;
         a.profile.curve.modulusFrom = modulusWindow->first;
         a.profile.curve.modulusTo = modulusWindow->second;
         a.profile.curve.windowOnRecordedStrain = true;
@@ -605,7 +605,7 @@ bool Session::analyse()
         a.imported = toTension(*m_table, tensionMapping());
         if (!a.imported.error.isEmpty())
             return false;
-        a.result = ts::analysis::analyseTension(a.imported.input, a.profile.method);
+        a.result = ms::analysis::analyseTension(a.imported.input, a.profile.method);
         const auto &in = a.imported.input;
         for (std::size_t i = 0; i < in.force.size(); ++i) {
             a.stress.push_back(in.force[i] / in.area);
@@ -617,26 +617,26 @@ bool Session::analyse()
         if (!pr.error.isEmpty())
             return false;
         a.imported = std::move(pr.imported);
-        ts::analysis::CurveMethod m = a.profile.curve;
+        ms::analysis::CurveMethod m = a.profile.curve;
         // A stress at a deflection (ISO 178's 1.5 h) becomes a strain for
         // this specimen: the model's strain per deflection times the
         // deflection.
         for (const ProfileResult &r : a.profile.results) {
             if (r.deflectionPerThickness <= 0)
                 continue;
-            ts::analysis::FlexureGeometry g;
+            ms::analysis::FlexureGeometry g;
             g.width = specimen.width.value_or(0);
             g.thickness = specimen.thickness.value_or(0);
             g.span = fixture.span.value_or(0);
             g.loadingSpan = a.profile.fixture == "four-point" ? fixture.loadingSpan.value_or(0) : 0.0;
             if (fixture.deflectionAt == Fixture::DeflectionAt::Midspan)
-                g.deflectionAt = ts::analysis::FlexureGeometry::DeflectionAt::Midspan;
-            const auto k = ts::analysis::flexureStrainFactor(g);
+                g.deflectionAt = ms::analysis::FlexureGeometry::DeflectionAt::Midspan;
+            const auto k = ms::analysis::flexureStrainFactor(g);
             for (auto &q : m.requests)
                 if (q.id == r.id.toStdString() && k)
                     q.at = *k * r.deflectionPerThickness * g.thickness;
         }
-        a.result = ts::analysis::analyseCurve(pr.input, m);
+        a.result = ms::analysis::analyseCurve(pr.input, m);
         a.stress = pr.input.stress;
         a.strain = pr.input.strain;
         notes += a.imported.notes + pr.notes;
@@ -648,7 +648,7 @@ bool Session::analyse()
                         QDateTime::currentDateTimeUtc(), validity(a.profile));
     if (!m_table->results.empty()) {
         // The machine software's own results, as written: shown beside
-        // TenSense's, never used by the analysis, never converted.
+        // MatterSense's, never used by the analysis, never converted.
         QJsonArray own;
         for (const FileResult &r : m_table->results)
             own.append(QJsonObject{{"table", r.table}, {"row", r.row}, {"name", r.name},
@@ -699,4 +699,4 @@ QString Session::saveRecord(const QString &dir) const
                        references, curveVtp(*m_analysis));
 }
 
-} // namespace ts::core
+} // namespace ms::core

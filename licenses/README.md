@@ -1,6 +1,6 @@
 # License texts
 
-Each license a third-party part of TenSense's packages ships under, kept
+Each license a third-party part of MatterSense's packages ships under, kept
 once. NOTICE lists the parts: who holds each one's copyright, which of
 these texts is its license, and its files. With an MIT or BSD license, the
 copyright line in NOTICE goes with the text here.

@@ -1,6 +1,6 @@
 ﻿; CPack install script designed for a nmake build
 ;
-; TenSense's copy of CMake's NSIS template for CPack
+; MatterSense's copy of CMake's NSIS template for CPack
 ; (Modules/Internal/CPack/NSIS.template.in; Copyright 2000-2026 Kitware,
 ; Inc. and Contributors; BSD-3-Clause, licenses/BSD-3-Clause.txt).
 ; It follows CMake 4.5.2's, whose sha256 (UTF-8 without the BOM, LF line
@@ -8,8 +8,8 @@
 ;   upstream-sha256: 0545c23dd4b1c9f3ec6f99ac13cc0eaf5084bae59f53b91b0cd638e1c274d83c
 ; tools/check-nsis-template.py warns in CI when the CMake there carries
 ; another: bring its changes here, then this line up to date. CPack
-; takes it from CMAKE_MODULE_PATH in place of its own. TenSense's changes,
-; each marked "TenSense:", let the user install for all users or for
+; takes it from CMAKE_MODULE_PATH in place of its own. MatterSense's changes,
+; each marked "MatterSense:", let the user install for all users or for
 ; themselves alone, as FreeCAD's installer does, by NSIS's own MultiUser.nsh
 ; (package/WindowsInstaller/FreeCAD-installer.nsi): a page asks, and
 ; /AllUsers or /CurrentUser answers on the command line.
@@ -31,14 +31,14 @@
   Var ADD_TO_PATH_ALL_USERS
   Var ADD_TO_PATH_CURRENT_USER
   Var INSTALL_DESKTOP
-  ; TenSense: the folder given by /D, kept whichever mode is chosen
-  Var TS_GIVEN_INSTDIR
+  ; MatterSense: the folder given by /D, kept whichever mode is chosen
+  Var MS_GIVEN_INSTDIR
 ;--------------------------------
 ;Include Modern UI
 
   !include "MUI.nsh"
 
-  ; TenSense: no InstallDir; MultiUser.nsh sets the folder by mode,
+  ; MatterSense: no InstallDir; MultiUser.nsh sets the folder by mode,
   ; Program Files for all users, the user's own Programs folder
   ; (%LOCALAPPDATA%\Programs) for one.
 
@@ -52,7 +52,7 @@
   ;Set compression
   SetCompressor @CPACK_NSIS_COMPRESSOR@
 
-  ; TenSense: for all users when the user may, or for the user alone,
+  ; MatterSense: for all users when the user may, or for the user alone,
   ; as FreeCAD's installer (MULTIUSER_EXECUTIONLEVEL Highest). A previous
   ; install's mode is the default, found by its uninstall entry.
   !define MULTIUSER_EXECUTIONLEVEL Highest
@@ -448,7 +448,7 @@ FunctionEnd
 !insertmacro IsNT ""
 !insertmacro IsNT "un."
 
-; CPackStrStr (TenSense: CMake's StrStr renamed, as MultiUser.nsh
+; CPackStrStr (MatterSense: CMake's StrStr renamed, as MultiUser.nsh
 ; brings StrFunc.nsh's StrStr)
 ; input, top of stack = string to search for
 ;        top of stack-1 = string to search in
@@ -566,7 +566,7 @@ FunctionEnd
   !insertmacro MUI_PAGE_WELCOME
 
   @CPACK_NSIS_LICENSE_PAGE@
-  ; TenSense: all users, or the user alone
+  ; MatterSense: all users, or the user alone
   !insertmacro MULTIUSER_PAGE_INSTALLMODE
   Page custom InstallOptionsPage
   !insertmacro MUI_PAGE_DIRECTORY
@@ -787,16 +787,16 @@ FunctionEnd
 ;--------------------------------
 ; determine admin versus local install
 Function un.onInit
-  ; TenSense: the mode the install was made in, by where its uninstall
+  ; MatterSense: the mode the install was made in, by where its uninstall
   ; entry is (MultiUser.nsh)
   !insertmacro MULTIUSER_UNINIT
 FunctionEnd
 
-; TenSense: a folder given by /D stays the folder, whichever mode
+; MatterSense: a folder given by /D stays the folder, whichever mode
 ; MultiUser.nsh sets (it sets the folder for the mode)
 Function KeepGivenFolder
-  StrCmp $TS_GIVEN_INSTDIR "" +2
-    StrCpy $INSTDIR $TS_GIVEN_INSTDIR
+  StrCmp $MS_GIVEN_INSTDIR "" +2
+    StrCpy $INSTDIR $MS_GIVEN_INSTDIR
 FunctionEnd
 
 ;--- Add/Remove callback functions: ---
@@ -935,10 +935,10 @@ SectionEnd
 ; "Program Files" for AllUsers, "My Documents" for JustMe...
 
 Function .onInit
-  ; TenSense: the mode, all users or the user alone, before anything
+  ; MatterSense: the mode, all users or the user alone, before anything
   ; reads the registry (MultiUser.nsh, which also sets SetShellVarContext
   ; and the folder)
-  StrCpy $TS_GIVEN_INSTDIR $INSTDIR
+  StrCpy $MS_GIVEN_INSTDIR $INSTDIR
   !insertmacro MULTIUSER_INIT
 
   StrCmp "@CPACK_NSIS_ENABLE_UNINSTALL_BEFORE_INSTALL@" "ON" 0 inst
@@ -980,7 +980,7 @@ inst:
   ; Reads components status for registry
   !insertmacro SectionList "InitSection"
 
-  ; TenSense: the mode and the folder are MultiUser.nsh's (above), in
+  ; MatterSense: the mode and the folder are MultiUser.nsh's (above), in
   ; place of CMake's choice by the user's group
 
   StrCmp "@CPACK_NSIS_MODIFY_PATH@" "ON" 0 noOptionsPage

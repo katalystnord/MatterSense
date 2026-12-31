@@ -1,6 +1,6 @@
 #pragma once
 
-// The stress-strain chart with what TenSense draws over it: a label at
+// The stress-strain chart with what MatterSense draws over it: a label at
 // each stress result, the user's notes, and the modulus window, whose two
 // edges can be dragged with the mouse. Everything is painted through
 // VTK's 2D context, so the SVG export draws exactly what the screen shows.
@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace ts::gui {
+namespace ms::gui {
 
 class AnnotatedChart : public vtkChartXY
 {
@@ -83,4 +83,4 @@ private:
     int m_dragging = 0;  // 0 none, 1 the start edge, 2 the end edge
 };
 
-} // namespace ts::gui
+} // namespace ms::gui

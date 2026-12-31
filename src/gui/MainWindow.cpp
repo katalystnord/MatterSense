@@ -62,9 +62,9 @@
 #include <algorithm>
 #include <cmath>
 
-namespace ts::gui {
+namespace ms::gui {
 
-using ts::core::Specimen;
+using ms::core::Specimen;
 
 namespace {
 
@@ -167,13 +167,13 @@ void select(QComboBox *c, const QString &data)
     c->setCurrentIndex(i >= 0 ? i : 0);
 }
 
-// A unit in its list. A file may write one TenSense reads but does not
+// A unit in its list. A file may write one MatterSense reads but does not
 // list ("sec" for s): it is added, or the first edit would lose it.
 void selectUnit(QComboBox *c, const QString &unit, const QStringList &dimensions)
 {
     if (!unit.isEmpty() && c->findData(unit) < 0)
         for (const QString &d : dimensions)
-            if (ts::core::siFactor(unit, d)) {
+            if (ms::core::siFactor(unit, d)) {
                 c->addItem(unit, unit);
                 break;
             }
@@ -197,9 +197,9 @@ MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
 {
     setWindowTitle(QStringLiteral("%1 - %2")
-                       .arg(ts::core::applicationName(), ts::core::applicationSubtitle()));
+                       .arg(ms::core::applicationName(), ms::core::applicationSubtitle()));
     {
-        const ts::core::LoadedPreferences l = ts::core::loadPreferences();
+        const ms::core::LoadedPreferences l = ms::core::loadPreferences();
         m_prefs = l.preferences;
         m_prefsProblem = l.problem;
     }
@@ -244,13 +244,13 @@ void MainWindow::buildActions()
     openDataAct->setToolTip(tr("Open a testing machine's export (Ctrl+O)"));
     QAction *openRecordAct = file->addAction(icon("pqRecentFile"), tr("Open &record..."), this,
                                              &MainWindow::openRecord);
-    openRecordAct->setToolTip(tr("Open a test saved as a TenSense record"));
+    openRecordAct->setToolTip(tr("Open a test saved as a MatterSense record"));
     file->addSeparator();
     m_saveRecord = file->addAction(icon("pqSave"), tr("&Save record..."), this, &MainWindow::saveRecord);
     m_saveRecord->setShortcut(QKeySequence::Save);
     m_saveRecord->setToolTip(tr("Save the test as a record: the machine's file untouched, what was "
                                 "entered, and the results (Ctrl+S)"));
-    m_exportReport = file->addAction(icon("tsReport"), tr("&Export report..."), this,
+    m_exportReport = file->addAction(icon("msReport"), tr("&Export report..."), this,
                                      &MainWindow::exportReport);
     m_exportReport->setShortcut(QKeySequence(tr("Ctrl+E")));
     m_exportReport->setToolTip(tr("Write the report as PDF or HTML (Ctrl+E)"));
@@ -290,13 +290,13 @@ void MainWindow::buildActions()
         view->addAction(findChild<QDockWidget *>(QLatin1String(name))->toggleViewAction());
 
     QMenu *help = menuBar()->addMenu(tr("&Help"));
-    help->addAction(icon("pqHelp"), tr("&About TenSense"), this, [this] {
+    help->addAction(icon("pqHelp"), tr("&About MatterSense"), this, [this] {
         QMessageBox::about(
-            this, tr("About TenSense"),
+            this, tr("About MatterSense"),
             QStringLiteral("<h3>%1 %2</h3><p>%3</p><p>Build %4</p>"
                            "<p>Licensed under the GNU LGPL, version 2.1 or later.</p>")
-                .arg(ts::core::applicationName(), ts::core::applicationVersion(),
-                     ts::core::applicationSubtitle(), ts::core::applicationBuild()));
+                .arg(ms::core::applicationName(), ms::core::applicationVersion(),
+                     ms::core::applicationSubtitle(), ms::core::applicationBuild()));
     });
 
     const std::pair<const char *, std::vector<QAction *>> bars[] = {
@@ -385,13 +385,13 @@ QWidget *MainWindow::dataPage()
     m_readNotes->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     df->addRow(m_readNotes);
     m_forceUnit->addItem(tr("Choose..."), QString());
-    for (const QString &u : ts::core::knownUnits("force"))
+    for (const QString &u : ms::core::knownUnits("force"))
         m_forceUnit->addItem(u, u);
     m_extUnit->addItem(tr("Choose..."), QString());
-    for (const QString &u : ts::core::knownUnits("length") + ts::core::knownUnits("strain"))
+    for (const QString &u : ms::core::knownUnits("length") + ms::core::knownUnits("strain"))
         m_extUnit->addItem(u, u);
     m_timeUnit->addItem(tr("Choose..."), QString());
-    for (const QString &u : ts::core::knownUnits("time"))
+    for (const QString &u : ms::core::knownUnits("time"))
         m_timeUnit->addItem(u, u);
     // Optional: the machine's own compliance, taken out of the displacement.
     m_complianceButton = new QPushButton(tr("Machine compliance..."));
@@ -498,16 +498,16 @@ void MainWindow::connectInputs()
     for (QComboBox *c : {m_forceColumn, m_forceUnit, m_extColumn, m_extUnit, m_timeUnit,
                          m_deflectionAt})
         connect(c, &QComboBox::currentIndexChanged, this, [this] { readInputs(); });
-    // Another time column: its unit as the file states it, when TenSense
+    // Another time column: its unit as the file states it, when MatterSense
     // reads that unit; otherwise left to choose.
     connect(m_timeColumn, &QComboBox::currentIndexChanged, this, [this] {
         if (m_updating)
             return;
         const auto *t = m_session.table();
         const QString column = m_timeColumn->currentData().toString();
-        const QString unit = t && !column.isEmpty() ? ts::core::columnUnit(*t, column) : QString();
+        const QString unit = t && !column.isEmpty() ? ms::core::columnUnit(*t, column) : QString();
         m_updating = true;
-        selectUnit(m_timeUnit, ts::core::siFactor(unit, "time") ? unit : QString(), {"time"});
+        selectUnit(m_timeUnit, ms::core::siFactor(unit, "time") ? unit : QString(), {"time"});
         m_updating = false;
         readInputs();
     });
@@ -545,8 +545,8 @@ void MainWindow::connectInputs()
         if (m_profile->itemData(i).toString() != QLatin1String(kProfileFile))
             return;
         const QString path = chooseFile(false, tr("Choose a profile file"),
-                                        tr("TenSense profiles (*.json)"), {});
-        const auto p = path.isEmpty() ? ts::core::ProfileOrError{} : ts::core::loadProfile(path);
+                                        tr("MatterSense profiles (*.json)"), {});
+        const auto p = path.isEmpty() ? ms::core::ProfileOrError{} : ms::core::loadProfile(path);
         if (p.profile) {
             m_profileFile = path;
             m_session.profile = path;
@@ -686,7 +686,7 @@ QWidget *MainWindow::buildCenter()
     m_emptyState->setFixedWidth(460);
 
     // The chart area: VTK's own charting inside Qt (never Qt Charts, which is
-    // GPL-3.0-only and would force TenSense's licence to GPL).
+    // GPL-3.0-only and would force MatterSense's licence to GPL).
     m_chart = new QVTKOpenGLNativeWidget;
     m_chart->setObjectName(QStringLiteral("chart"));
     m_chart->setMinimumHeight(200);
@@ -858,11 +858,11 @@ void setRows(QTreeWidgetItem *parent, const std::vector<Row> &rows)
 void MainWindow::showTree()
 {
     static const QIcon procedure = icon("pqAdvanced"), data = icon("pqNodeSetData"),
-                       column = icon("pqPointData"), specimen = icon("tsSpecimen"),
-                       size = icon("pqRuler"), curve = icon("tsCurve"), note = icon("tsNote"),
+                       column = icon("pqPointData"), specimen = icon("msSpecimen"),
+                       size = icon("pqRuler"), curve = icon("msCurve"), note = icon("msNote"),
                        results = icon("FEM_PostPipelineFromResult");
     static const QIcon none(column.pixmap(QSize(20, 20), 1.0, QIcon::Disabled));
-    const ts::core::Step step = m_session.next();
+    const ms::core::Step step = m_session.next();
     const auto &a = m_session.analysis();
     const auto *t = m_session.table();
 
@@ -893,8 +893,8 @@ void MainWindow::showTree()
         }
     };
 
-    const auto p = m_session.profile.isEmpty() ? ts::core::ProfileOrError{}
-                                               : ts::core::loadProfile(m_session.profile);
+    const auto p = m_session.profile.isEmpty() ? ms::core::ProfileOrError{}
+                                               : ms::core::loadProfile(m_session.profile);
     show(m_procedureRow, procedure, bool(p.profile),
          !p.profile ? QString()
          : p.profile->designation.isEmpty() ? p.profile->title : p.profile->designation);
@@ -944,7 +944,7 @@ void MainWindow::showTree()
     show(m_specimenRow, specimen, specimenDone, who.join(", "));
     rows.clear();
     auto mm = [](double si) { return QString::number(si * 1e3, 'g', 8) + " mm"; };
-    if (const auto area = ts::core::crossSection(s); area.area)
+    if (const auto area = ms::core::crossSection(s); area.area)
         rows.push_back({tr("Cross-section"), QString::number(*area.area * 1e6, 'g', 6) + " mm2", {}, size});
     if (m_session.mode() == "flexure") {
         if (m_session.fixture.span)
@@ -1158,7 +1158,7 @@ void MainWindow::showSession()
     showValue(m_span, m_session.fixture.span, 1e3);
     showValue(m_loadingSpan, m_session.fixture.loadingSpan, 1e3);
     select(m_deflectionAt, !m_session.fixture.deflectionAt ? QString()
-                           : *m_session.fixture.deflectionAt == ts::core::Fixture::DeflectionAt::Midspan
+                           : *m_session.fixture.deflectionAt == ms::core::Fixture::DeflectionAt::Midspan
                                ? QStringLiteral("mid-span")
                                : QStringLiteral("loading-points"));
     m_complianceFile->setText(tr("Machine compliance: %1")
@@ -1168,8 +1168,8 @@ void MainWindow::showSession()
 
     m_profile->clear();
     m_profile->addItem(tr("Choose a procedure..."), QString());
-    for (const QString &id : ts::core::shippedProfiles()) {
-        const auto p = ts::core::loadProfile(id);
+    for (const QString &id : ms::core::shippedProfiles()) {
+        const auto p = ms::core::loadProfile(id);
         m_profile->addItem(p.profile ? p.profile->displayName() : id, id);
     }
     if (!m_profileFile.isEmpty())
@@ -1268,8 +1268,8 @@ void MainWindow::readInputs()
     f.span = parsed(m_span, 1e-3);
     f.loadingSpan = parsed(m_loadingSpan, 1e-3);
     const QString at = m_deflectionAt->currentData().toString();
-    f.deflectionAt = at == "mid-span"         ? std::optional(ts::core::Fixture::DeflectionAt::Midspan)
-                     : at == "loading-points" ? std::optional(ts::core::Fixture::DeflectionAt::LoadingPoints)
+    f.deflectionAt = at == "mid-span"         ? std::optional(ms::core::Fixture::DeflectionAt::Midspan)
+                     : at == "loading-points" ? std::optional(ms::core::Fixture::DeflectionAt::LoadingPoints)
                                               : std::nullopt;
 
     const QString p = m_profile->currentData().toString();
@@ -1281,7 +1281,7 @@ void MainWindow::readInputs()
 void MainWindow::refresh()
 {
     m_session.analyse();
-    const ts::core::Step step = m_session.next();
+    const ms::core::Step step = m_session.next();
     m_next->say(step.ready ? step.text : tr("Next: %1").arg(step.text));
 
     // The one field the next step is about is outlined.
@@ -1299,7 +1299,7 @@ void MainWindow::refresh()
     for (QLineEdit *e : {m_width, m_thickness, m_diameter, m_outer, m_inner, m_area})
         setWanted(e, step.field == "specimen" && e->text().trimmed().isEmpty());
 
-    const auto area = ts::core::crossSection(m_session.specimen);
+    const auto area = ms::core::crossSection(m_session.specimen);
     m_s0->setText(area.area ? QString::number(*area.area * 1e6, 'g', 8) + " mm2" : tr("-"));
 
     m_saveRecord->setEnabled(m_session.analysis().has_value());
@@ -1375,14 +1375,14 @@ void MainWindow::showResults()
                                                     : tr("not determined: %1")
                                                           .arg(r.value("reason").toString())));
     }
-    // The machine software's own results, below TenSense's and set apart:
+    // The machine software's own results, below MatterSense's and set apart:
     // as written, not checked, not used.
     const QJsonArray own = a->doc.value("source_results").toArray();
     if (!own.isEmpty()) {
         const int head = m_results->rowCount();
         m_results->insertRow(head);
         auto *h = new QTableWidgetItem(
-            tr("In the file, from its own software (as written; not TenSense's, not checked):"));
+            tr("In the file, from its own software (as written; not MatterSense's, not checked):"));
         QFont f = h->font();
         f.setItalic(true);
         h->setFont(f);
@@ -1453,7 +1453,7 @@ void MainWindow::showChart()
             {"uniform-elongation", {80, 130, 200}},
             {"necking", {210, 120, 40}},
             {"after-break", {120, 120, 120}}};
-        for (const ts::core::Region &r : ts::core::analysisRegions(*a)) {
+        for (const ms::core::Region &r : ms::core::analysisRegions(*a)) {
             vtkNew<vtkTable> t;
             vtkNew<vtkDoubleArray> rx, lo, hi;
             rx->SetName("x");
@@ -1491,7 +1491,7 @@ void MainWindow::showChart()
         // Reference curves (from PlotTracer): dashed, named, never analysed.
         const unsigned char refColour[3][3] = {{70, 85, 105}, {30, 130, 110}, {160, 110, 20}};
         for (std::size_t k = 0; k < m_session.references.size(); ++k) {
-            const ts::core::ReferenceCurve &r = m_session.references[k];
+            const ms::core::ReferenceCurve &r = m_session.references[k];
             vtkNew<vtkTable> rt;
             vtkNew<vtkDoubleArray> rx, ry;
             rx->SetName("x");
@@ -1583,16 +1583,16 @@ void MainWindow::showChart()
     std::vector<AnnotatedChart::Span> spans;
     std::optional<std::pair<double, double>> window;
     if (a) {
-        for (const ts::core::PointLabel &l : ts::core::resultLabels(*a))
+        for (const ms::core::PointLabel &l : ms::core::resultLabels(*a))
             labels.push_back({l.strain * 100.0, l.stress * 1e-6, l.text.toStdString()});
-        for (const ts::core::CurveNote &n : m_session.curveNotes) {
+        for (const ms::core::CurveNote &n : m_session.curveNotes) {
             if (n.to) {
                 spans.push_back({n.from * 100.0, *n.to * 100.0, n.text.toStdString()});
-            } else if (const auto y = ts::core::stressAtStrain(*a, n.from)) {
+            } else if (const auto y = ms::core::stressAtStrain(*a, n.from)) {
                 points.push_back({n.from * 100.0, *y * 1e-6, n.text.toStdString()});
             }
         }
-        for (const ts::core::Region &r : ts::core::analysisRegions(*a))
+        for (const ms::core::Region &r : ms::core::analysisRegions(*a))
             if (r.id == "modulus-fit")
                 window = std::make_pair(r.from * 100.0, r.to * 100.0);
         // A window the user set is shown as set, not as the samples in it.
@@ -1655,7 +1655,7 @@ void MainWindow::zoomToWindow()
 
 QByteArray MainWindow::chartSvg(QString *error) const
 {
-    return ts::gui::chartSvg(m_chart->renderWindow(), error);
+    return ms::gui::chartSvg(m_chart->renderWindow(), error);
 }
 
 // --- Notes on the curve and the modulus window ----------------------------------
@@ -1676,14 +1676,14 @@ void MainWindow::showNotes()
 
 void MainWindow::readNotes()
 {
-    std::vector<ts::core::CurveNote> notes;
+    std::vector<ms::core::CurveNote> notes;
     for (int i = 0; i < m_notesTable->rowCount(); ++i) {
         auto text = [&](int c) { return m_notesTable->item(i, c) ? m_notesTable->item(i, c)->text().trimmed() : QString(); };
         bool ok = false;
         const double from = QString(text(0)).replace(',', '.').toDouble(&ok) / 100.0;
         if (!ok)
             continue;  // a row being typed; kept in the table, not yet drawn
-        ts::core::CurveNote n{from, std::nullopt, text(2)};
+        ms::core::CurveNote n{from, std::nullopt, text(2)};
         bool ok2 = false;
         const double to = QString(text(1)).replace(',', '.').toDouble(&ok2) / 100.0;
         if (ok2 && to > from)
@@ -1707,8 +1707,8 @@ void MainWindow::addNote(bool span)
         if (std::isfinite(e))
             hi = std::max(hi, e);
     const double mid = (lo + hi) / 2.0;
-    m_session.curveNotes.push_back(span ? ts::core::CurveNote{mid - hi / 10.0, mid + hi / 10.0, tr("span")}
-                                        : ts::core::CurveNote{mid, std::nullopt, tr("note")});
+    m_session.curveNotes.push_back(span ? ms::core::CurveNote{mid - hi / 10.0, mid + hi / 10.0, tr("span")}
+                                        : ms::core::CurveNote{mid, std::nullopt, tr("note")});
     showNotes();
     showChart();
     showTree();
@@ -1764,8 +1764,8 @@ void MainWindow::openData()
 
 void MainWindow::openRecord()
 {
-    const QString path = chooseFile(false, tr("Open a TenSense record"),
-                                    tr("TenSense records (manifest.tsrec manifest.tfrec)"), {});
+    const QString path = chooseFile(false, tr("Open a MatterSense record"),
+                                    tr("MatterSense records (manifest.msrec manifest.tsrec manifest.tfrec)"), {});
     if (path.isEmpty())
         return;
     const QString err = m_session.openRecord(path);
@@ -1789,7 +1789,7 @@ void MainWindow::saveRecord()
     const QString suggested = m_session.specimen.id.isEmpty() ? QStringLiteral("record")
                                                               : m_session.specimen.id;
     const QString dir = chooseFile(true, tr("Save the test record as a new folder"),
-                                   tr("TenSense record folder (*)"), suggested);
+                                   tr("MatterSense record folder (*)"), suggested);
     if (dir.isEmpty())
         return;
     const QString err = m_session.saveRecord(dir);
@@ -1822,8 +1822,8 @@ void MainWindow::exportReport()
         QTextDocument doc;
         const QByteArray svg = chartSvg();
         if (!svg.isEmpty())
-            ts::gui::drawImageAsSvg(&doc, QStringLiteral("chart.svg"), svg);
-        doc.setHtml(ts::core::reportHtml(a->doc, m_session.specimen,
+            ms::gui::drawImageAsSvg(&doc, QStringLiteral("chart.svg"), svg);
+        doc.setHtml(ms::core::reportHtml(a->doc, m_session.specimen,
                                          svg.isEmpty() ? QString() : QStringLiteral("chart.svg"),
                                          m_session.fixture));
         QPdfWriter pdf(path);
@@ -1833,7 +1833,7 @@ void MainWindow::exportReport()
                               : a->profile.mode == "compression" ? tr("Compression")
                                                                  : tr("Tensile"),
                               m_session.specimen.id));
-        pdf.setCreator(ts::core::applicationName() + " " + ts::core::applicationVersion());
+        pdf.setCreator(ms::core::applicationName() + " " + ms::core::applicationVersion());
         doc.print(&pdf);
         if (!QFileInfo(path).exists() || QFileInfo(path).size() == 0)
             error = tr("the PDF could not be written");
@@ -1845,7 +1845,7 @@ void MainWindow::exportReport()
             const QString src = svg.isEmpty() ? QString()
                                               : "data:image/svg+xml;base64,"
                                                     + QString::fromLatin1(svg.toBase64());
-            f.write(ts::core::reportHtml(a->doc, m_session.specimen, src, m_session.fixture)
+            f.write(ms::core::reportHtml(a->doc, m_session.specimen, src, m_session.fixture)
                         .toUtf8());
         }
         else
@@ -1875,7 +1875,7 @@ void MainWindow::exportChart()
     QString error;
     const QByteArray svg = chartSvg(&error);
     if (error.isEmpty())
-        error = ts::gui::writeChart(svg, path);
+        error = ms::gui::writeChart(svg, path);
     if (!error.isEmpty()) {
         say(tr("The chart was not exported: %1").arg(error), Tone::Problem);
         return;
@@ -1890,8 +1890,8 @@ void MainWindow::exportFreecad()
         return;
     // Bending and the rest are refused with the reason, on screen.
     QString error;
-    const QString card = ts::core::freecadCard(*a, m_session.specimen, &error);
-    const ts::core::Hardening h = ts::core::hardeningCurve(*a);
+    const QString card = ms::core::freecadCard(*a, m_session.specimen, &error);
+    const ms::core::Hardening h = ms::core::hardeningCurve(*a);
     if (card.isEmpty()) {
         say(tr("Nothing to export for FreeCAD: %1.").arg(error), Tone::Problem);
         return;
@@ -1916,8 +1916,8 @@ void MainWindow::exportFreecad()
     };
     write(path + ".FCMat", card.toUtf8());
     if (h.error.isEmpty()) {
-        write(path + "-yieldpoints.txt", (ts::core::yieldPoints(h).join('\n') + '\n').toUtf8());
-        write(path + "-plastic.inp", ts::core::calculixPlastic(h, *a).toUtf8());
+        write(path + "-yieldpoints.txt", (ms::core::yieldPoints(h).join('\n') + '\n').toUtf8());
+        write(path + "-plastic.inp", ms::core::calculixPlastic(h, *a).toUtf8());
     } else {
         problems << tr("no hardening curve: %1").arg(h.error);
     }
@@ -1945,7 +1945,7 @@ void MainWindow::exportVtp()
     if (!path.endsWith(".vtp", Qt::CaseInsensitive))
         path += ".vtp";
     QFile f(path);
-    const QByteArray bytes = ts::core::curveVtp(*a).toUtf8();
+    const QByteArray bytes = ms::core::curveVtp(*a).toUtf8();
     if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate) || f.write(bytes) != bytes.size()) {
         say(tr("The curve was not exported: cannot write %1").arg(path), Tone::Problem);
         return;
@@ -1967,14 +1967,14 @@ void MainWindow::exportCurveCsv()
     if (!path.endsWith(".csv", Qt::CaseInsensitive))
         path += ".csv";
     QFile f(path);
-    const QByteArray bytes = ts::core::curveCsv(*a, m_prefs.csv).toUtf8();
+    const QByteArray bytes = ms::core::curveCsv(*a, m_prefs.csv).toUtf8();
     if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate) || f.write(bytes) != bytes.size()) {
         say(tr("The curve was not exported: cannot write %1").arg(path), Tone::Problem);
         return;
     }
     // The style is said where the file is written, with where to change it.
     say(tr("Curve written to %1, with %2 (File > Options)")
-                                 .arg(path, ts::core::csvFormatInWords(m_prefs.csv)), Tone::Done);
+                                 .arg(path, ms::core::csvFormatInWords(m_prefs.csv)), Tone::Done);
 }
 
 void MainWindow::showOptions()
@@ -1982,7 +1982,7 @@ void MainWindow::showOptions()
     QDialog dlg(this);
     dlg.setWindowTitle(tr("Options"));
     auto *v = new QVBoxLayout(&dlg);
-    auto *group = new QGroupBox(tr("CSV files TenSense exports"));
+    auto *group = new QGroupBox(tr("CSV files MatterSense exports"));
     auto *form = new QFormLayout(group);
     auto *decimal = new QComboBox;
     decimal->addItem(tr("Point (1.5)"), QString("."));
@@ -1999,7 +1999,7 @@ void MainWindow::showOptions()
         "one column. A comma for decimals needs a semicolon or a tab between columns.\n\n"
         "Used by File > Export curve as CSV. Records always keep a point for decimals and a "
         "comma between columns, as their specification says, so every program reads them "
-        "alike. ts-analyse takes --csv-decimal and --csv-separator instead."));
+        "alike. ms-analyze takes --csv-decimal and --csv-separator instead."));
     note->setWordWrap(true);
     form->addRow(note);
     v->addWidget(group);
@@ -2024,15 +2024,15 @@ void MainWindow::showOptions()
 
     if (dlg.exec() != QDialog::Accepted)
         return;
-    ts::core::Preferences p = m_prefs;
+    ms::core::Preferences p = m_prefs;
     p.csv = {columns->currentData().toString().at(0), decimal->currentData().toString().at(0)};
-    if (const QString err = ts::core::savePreferences(p); !err.isEmpty()) {
+    if (const QString err = ms::core::savePreferences(p); !err.isEmpty()) {
         say(tr("The options were not saved: %1").arg(err), Tone::Problem);
         return;
     }
     m_prefs = p;
     m_prefsProblem.clear();
-    say(tr("CSV exports: %1").arg(ts::core::csvFormatInWords(p.csv)), Tone::Done);
+    say(tr("CSV exports: %1").arg(ms::core::csvFormatInWords(p.csv)), Tone::Done);
 }
 
 void MainWindow::exportPmd()
@@ -2041,7 +2041,7 @@ void MainWindow::exportPmd()
     if (!a)
         return;
     QString error;
-    const QString ld = ts::core::pmdJsonLd(*a, m_session.specimen, &error);
+    const QString ld = ms::core::pmdJsonLd(*a, m_session.specimen, &error);
     if (ld.isEmpty()) {
         say(tr("Nothing to export for Platform MaterialDigital: %1.").arg(error), Tone::Problem);
         return;
@@ -2067,13 +2067,13 @@ void MainWindow::addReference()
     if (path.isEmpty())
         return;
     QString error;
-    const auto file = ts::core::readPlotTracer(path, &error);
+    const auto file = ms::core::readPlotTracer(path, &error);
     if (!file) {
         say(tr("%1 cannot be used: %2").arg(QFileInfo(path).fileName(), error), Tone::Problem);
         return;
     }
     // Which curve, which columns are strain and stress, in which units:
-    // PlotTracer records labels but no units, so the user says; TenSense's
+    // PlotTracer records labels but no units, so the user says; MatterSense's
     // guess from the labels is filled in.
     QDialog dlg(this);
     dlg.setObjectName(QStringLiteral("referenceDialog"));
@@ -2085,8 +2085,8 @@ void MainWindow::addReference()
     for (const auto &s : file->series)
         if (s.relation.isEmpty())
             series->addItem(s.name);
-    strainUnit->addItems(ts::core::referenceStrainUnits());
-    stressUnit->addItems(ts::core::referenceStressUnits());
+    strainUnit->addItems(ms::core::referenceStrainUnits());
+    stressUnit->addItems(ms::core::referenceStressUnits());
     form->addRow(tr("Curve"), series);
     form->addRow(tr("Strain column"), strainCol);
     form->addRow(tr("Strain unit"), strainUnit);
@@ -2100,7 +2100,7 @@ void MainWindow::addReference()
                 c->clear();
                 c->addItems(s.columns);
             }
-            const auto g = ts::core::guessReferenceColumns(s);
+            const auto g = ms::core::guessReferenceColumns(s);
             if (!g.strainColumn.isEmpty())
                 strainCol->setCurrentText(g.strainColumn);
             if (!g.stressColumn.isEmpty())
@@ -2151,7 +2151,7 @@ void MainWindow::chooseCompliance()
 void MainWindow::addUnlisted()
 {
     const QString dir = m_session.recordDir();
-    const QString err = ts::core::addUnlistedFiles(dir);
+    const QString err = ms::core::addUnlistedFiles(dir);
     if (err.isEmpty())
         m_session.openRecord(dir);
     showSession();
@@ -2161,4 +2161,4 @@ void MainWindow::addUnlisted()
     }
 }
 
-} // namespace ts::gui
+} // namespace ms::gui

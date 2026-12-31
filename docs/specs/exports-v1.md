@@ -1,10 +1,10 @@
-# TenSense exports, version 1
+# MatterSense exports, version 1
 
 **Status: DRAFT, for David's review (2026-11-13).** Written with Phase 4.
 
 Exports carry an analysis to other tools. They are **derived**: each says
 inside itself where it came from (data file and SHA-256, procedure,
-TenSense version) and whether its results are to the standard or only
+MatterSense version) and whether its results are to the standard or only
 aligned with it. The test record remains the record.
 
 ## 1. The hardening curve (FreeCAD FEM, CalculiX)
@@ -61,7 +61,7 @@ measure them; the card says to enter them in FreeCAD before an FEM
 analysis), and **ultimate strain** (FreeCAD 1.1 declares it with a
 pressure unit). Bending results are refused: the card's values are
 uniaxial. `General` holds a new UUID, a name (the material, else the
-specimen id), `Author: TenSense <version>` and the conformity in
+specimen id), `Author: MatterSense <version>` and the conformity in
 `Description`; comment lines say where the values came from.
 
 ## 3. The analysed curve (`.vtp`, VTK tools)
@@ -88,7 +88,7 @@ semicolon or tab between columns, and a point or comma for decimals; a
 comma for both is refused. The default is a comma between columns and a
 point for decimals. Below, "the separator" is whichever was chosen.
 
-1. **Lines starting `# `** come first: TenSense's version, the data file
+1. **Lines starting `# `** come first: MatterSense's version, the data file
    and its SHA-256, the procedure and its version; the conformity line;
    the results as reported (`Rm = 500 MPa | ...`); what the columns
    are; and the style in words (`Style: semicolon between columns, comma
@@ -110,15 +110,15 @@ point for decimals. Below, "the separator" is whichever was chosen.
 4. **A value that is not a finite number is an empty cell**, never `0`,
    `nan` or `inf`, and its row stays.
 
-`File > Export curve as CSV...`; `ts-analyse --curve-csv <path>` (`-` for
+`File > Export curve as CSV...`; `ms-analyze --curve-csv <path>` (`-` for
 standard output). The preference applies to this export only: a record's
 files keep the format of the test record specification.
-`ts-analyse --csv` writes results.csv in the style its own
+`ms-analyze --csv` writes results.csv in the style its own
 `--csv-separator` and `--csv-decimal` give (results-v1, section 3).
 
-Preferences are kept in `preferences.json` in TenSense's configuration
-folder (`~/.config/TenSense/` on Linux): `{"format":
-"tensense-preferences", "version": 1, "csv": {"separator":
+Preferences are kept in `preferences.json` in MatterSense's configuration
+folder (`~/.config/MatterSense/` on Linux): `{"format":
+"mattersense-preferences", "version": 1, "csv": {"separator":
 "comma|semicolon|tab", "decimal": "point|comma"}}`. A file that is damaged,
 newer or holds a refused value is said on screen and not used.
 
@@ -148,7 +148,7 @@ digitised with PlotTracer) drawn beside the test's own, dashed, named
 
 - PlotTracer records axis labels but no units, so the user says which
   column is strain and which is stress, and their units (strain: %, 1;
-  stress: MPa, N/mm2, GPa, kPa, Pa). TenSense proposes them from the labels.
+  stress: MPa, N/mm2, GPa, kPa, Pa). MatterSense proposes them from the labels.
 - A point missing either value is left out: a gap is not a zero.
 - An error-bar series (with `relation`) is not offered as a curve.
 - Never used by the analysis. Named in results.json (`reference_curves`)
@@ -171,7 +171,7 @@ scalar value specification (`obo:OBI_0001931`) with the number
 realizes a plan concretizing the test method (`tto:TTO_0000054`), labelled
 with the standard.
 
-| TenSense | Class | Unit |
+| MatterSense | Class | Unit |
 |---|---|---|
 | S0 | `tto:TTO_0000026` | `unit:MilliM2` |
 | gauge length | `pmd:PMD_0060016` | `unit:MilliM` |
@@ -190,7 +190,7 @@ process's `rdfs:comment`, never forced onto a wrong class; so are the
 provenance and the conformity. Tension only: PMD has process classes for
 compression and bending but no ontology of their results.
 
-Two choices are TenSense's and not taken from a PMD example: the
+Two choices are MatterSense's and not taken from a PMD example: the
 strengths and the modulus are characteristics of the test piece
 (`obo:RO_0000053`), S0 and the gauge length its qualities
 (`obo:RO_0000086`); PMD's own S355 example puts strengths on the material

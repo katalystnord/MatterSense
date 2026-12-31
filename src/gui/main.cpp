@@ -25,16 +25,16 @@ int main(int argc, char *argv[])
     // script can ask on a machine with no display.
     for (int i = 1; i < argc; ++i) {
         if (!std::strcmp(argv[i], "--version")) {
-            std::printf("%s %s (build %s)\n", qPrintable(ts::core::applicationName()),
-                        qPrintable(ts::core::applicationVersion()),
-                        qPrintable(ts::core::applicationBuild()));
+            std::printf("%s %s (build %s)\n", qPrintable(ms::core::applicationName()),
+                        qPrintable(ms::core::applicationVersion()),
+                        qPrintable(ms::core::applicationBuild()));
             return 0;
         }
         if (!std::strcmp(argv[i], "--help") || !std::strcmp(argv[i], "-h")) {
-            std::printf("%s - %s\n\nUsage: TenSense [--version]\n\nThe window guides every step. "
-                        "For analysis without a window, use ts-analyse.\n",
-                        qPrintable(ts::core::applicationName()),
-                        qPrintable(ts::core::applicationSubtitle()));
+            std::printf("%s - %s\n\nUsage: MatterSense [--version]\n\nThe window guides every step. "
+                        "For analysis without a window, use ms-analyze.\n",
+                        qPrintable(ms::core::applicationName()),
+                        qPrintable(ms::core::applicationSubtitle()));
             return 0;
         }
     }
@@ -44,13 +44,13 @@ int main(int argc, char *argv[])
     QSurfaceFormat::setDefaultFormat(QVTKOpenGLNativeWidget::defaultFormat());
 
     QApplication app(argc, argv);
-    QApplication::setApplicationName(ts::core::applicationName());
+    QApplication::setApplicationName(ms::core::applicationName());
     QApplication::setOrganizationName(QStringLiteral("Katalyst Nord"));
-    QApplication::setApplicationVersion(ts::core::applicationVersion());
-    QApplication::setDesktopFileName(QStringLiteral("tensense"));
-    ts::gui::applyLook(app);
+    QApplication::setApplicationVersion(ms::core::applicationVersion());
+    QApplication::setDesktopFileName(QStringLiteral("mattersense"));
+    ms::gui::applyLook(app);
 
-    ts::gui::MainWindow window;
+    ms::gui::MainWindow window;
     window.show();
     return app.exec();
 }

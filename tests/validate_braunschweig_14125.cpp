@@ -4,7 +4,7 @@
 //   validate_braunschweig_14125 <agreed.json> <data dir> [report.md]
 //
 // Every file is analysed with the shipped ISO 14125 method B profile
-// through ts::core::Session, the path the window and the CLI take: the
+// through ms::core::Session, the path the window and the CLI take: the
 // width, thickness and span are read from each file's own header; the units
 // (N, mm), the loading span (15 mm) and that the crosshead moves the loading
 // points come from the archive's test protocols, as a person would enter
@@ -34,7 +34,7 @@
 #include <cmath>
 #include <cstdio>
 
-using namespace ts::core;
+using namespace ms::core;
 
 namespace {
 
@@ -124,12 +124,12 @@ int main(int argc, char *argv[])
         ++analysed;
 
         // The stresses at the modulus window's ends, from the same curve.
-        ts::analysis::CurveMethod m;
-        m.requests = {{"f1", ts::analysis::CurveQuantity::StressAtStrain, 0.0005},
-                      {"f2", ts::analysis::CurveQuantity::StressAtStrain, 0.0025}};
+        ms::analysis::CurveMethod m;
+        m.requests = {{"f1", ms::analysis::CurveQuantity::StressAtStrain, 0.0005},
+                      {"f2", ms::analysis::CurveQuantity::StressAtStrain, 0.0025}};
         // (Only the break rule reads the force, and stress is proportional
         // to it, so stress stands in for force here.)
-        const auto ends = ts::analysis::analyseCurve({a.stress, a.stress, a.strain}, m);
+        const auto ends = ms::analysis::analyseCurve({a.stress, a.stress, a.strain}, m);
         const auto &ef = a.result.results.at("Ef");
 
         auto add = [&](const QString &q, const QString &printed, double ours) {
@@ -155,13 +155,13 @@ int main(int argc, char *argv[])
 
     QString report;
     QTextStream o(&report);
-    o << "# TenSense against testXpert III: TU Braunschweig ISO 14125 four-point bending\n\n"
+    o << "# MatterSense against testXpert III: TU Braunschweig ISO 14125 four-point bending\n\n"
       << agreed.value("dataset").toString() << "\n\n"
       << "Method: " << agreed.value("method").toString() << "\n\n"
       << "Tolerance: " << agreed.value("tolerance").toString() << "\n\n"
       << "Specimens analysed: " << analysed << "; comparisons: " << rows.size()
       << "; failed: " << failed << "; excluded: " << excludedNotes.size() << ".\n\n"
-      << "| Specimen | Quantity | testXpert | TenSense | Tolerance | |\n|---|---|---|---|---|---|\n";
+      << "| Specimen | Quantity | testXpert | MatterSense | Tolerance | |\n|---|---|---|---|---|---|\n";
     for (const Row &r : rows)
         o << "| " << r.specimen << " | " << r.quantity << " | " << r.printed << " | "
           << QString::number(r.ours, 'f', r.quantity == "N" ? 0 : 5) << " | "

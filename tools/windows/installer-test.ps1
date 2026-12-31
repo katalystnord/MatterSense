@@ -1,6 +1,6 @@
-# installer-test.ps1 -- TenSense's Windows installer and .zip, as a user
+# installer-test.ps1 -- MatterSense's Windows installer and .zip, as a user
 # gets them. The .zip holds the
-# tree's files. The .exe carries TenSense's icon and installs silently
+# tree's files. The .exe carries MatterSense's icon and installs silently
 # both ways it offers, as FreeCAD's: for all users (/AllUsers: listed in
 # the machine's installed programs, the Start menu's shortcut for
 # everyone) and for the user alone (/CurrentUser: the user's own entry
@@ -10,7 +10,7 @@
 #
 #   pwsh tools/windows/installer-test.ps1 PACKAGES TREE [OPENGL_DIR]
 #
-# PACKAGES holds cpack's TenSense-*-Windows-x86_64.exe and .zip; TREE is
+# PACKAGES holds cpack's MatterSense-*-Windows-x86_64.exe and .zip; TREE is
 # the install tree they were made from; OPENGL_DIR as for smoke-test.ps1.
 param(
     [Parameter(Mandatory = $true)][string]$Packages,
@@ -38,20 +38,20 @@ function InstalledEntries {
                "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall")
     foreach ($root in $roots) {
         if (Test-Path $root) {
-            Get-ChildItem $root | Where-Object { $_.PSChildName -like "TenSense *" }
+            Get-ChildItem $root | Where-Object { $_.PSChildName -like "MatterSense *" }
         }
     }
 }
 
-$exe = @(Get-ChildItem (Join-Path $Packages "TenSense-*-Windows-x86_64.exe"))
-$zip = @(Get-ChildItem (Join-Path $Packages "TenSense-*-Windows-x86_64.zip"))
+$exe = @(Get-ChildItem (Join-Path $Packages "MatterSense-*-Windows-x86_64.exe"))
+$zip = @(Get-ChildItem (Join-Path $Packages "MatterSense-*-Windows-x86_64.zip"))
 if ($exe.Count -ne 1 -or $zip.Count -ne 1) { Fail "expected one .exe and one .zip in $Packages" }
 Write-Host ("the installer: {0} ({1:N0} MB)" -f $exe[0].Name, ($exe[0].Length / 1MB))
 Write-Host ("the .zip: {0} ({1:N0} MB)" -f $zip[0].Name, ($zip[0].Length / 1MB))
 $treeFiles = FileList $Tree
 
 # The .zip: one top folder, holding the tree's files and no others.
-$unzipped = Join-Path $env:RUNNER_TEMP "tensense-zip"
+$unzipped = Join-Path $env:RUNNER_TEMP "mattersense-zip"
 Expand-Archive -Path $zip[0].FullName -DestinationPath $unzipped -Force
 $top = @(Get-ChildItem -Directory $unzipped)
 if ($top.Count -ne 1) { Fail "the .zip has $($top.Count) top folders, not one" }
@@ -60,25 +60,25 @@ $diff = Compare-Object $treeFiles $inZip
 if ($diff) { $diff | ForEach-Object { Write-Host "$($_.SideIndicator) $($_.InputObject)" }; Fail "the .zip's files are not the tree's" }
 Write-Host "ok: the .zip holds the tree's $($treeFiles.Count) files, in $($top[0].Name)"
 
-# The installer carries TenSense's icon, as TenSense.exe does.
+# The installer carries MatterSense's icon, as MatterSense.exe does.
 . (Join-Path $PSScriptRoot "icon.ps1")
-if (-not (SamePicture (IconPicture $exe[0].FullName) (IconPicture (Join-Path $Tree "bin\TenSense.exe")))) {
-    Fail "the installer's icon is not TenSense's"
+if (-not (SamePicture (IconPicture $exe[0].FullName) (IconPicture (Join-Path $Tree "bin\MatterSense.exe")))) {
+    Fail "the installer's icon is not MatterSense's"
 }
-Write-Host "ok: the installer carries TenSense's icon"
+Write-Host "ok: the installer carries MatterSense's icon"
 
 # The Start menu's folders: everyone's, and the user's own.
 $menus = @{ AllUsers = Join-Path $env:ProgramData "Microsoft\Windows\Start Menu\Programs";
             CurrentUser = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs" }
 function Shortcuts([string]$menu) {
-    @(Get-ChildItem -Recurse -File -Filter "TenSense*.lnk" $menu -ErrorAction SilentlyContinue)
+    @(Get-ChildItem -Recurse -File -Filter "MatterSense*.lnk" $menu -ErrorAction SilentlyContinue)
 }
 
 $smoked = $false
 foreach ($mode in @("AllUsers", "CurrentUser")) {
     # Silently, into a folder of the test's own (/D comes last, unquoted,
     # as NSIS takes it).
-    $dir = Join-Path $env:RUNNER_TEMP "TenSense installed $mode"
+    $dir = Join-Path $env:RUNNER_TEMP "MatterSense installed $mode"
     $p = Start-Process -FilePath $exe[0].FullName -ArgumentList "/S", "/$mode", "/D=$dir" -Wait -PassThru
     if ($p.ExitCode -ne 0) { Fail "the installer ($mode) ended with $($p.ExitCode)" }
     $installed = FileList $dir

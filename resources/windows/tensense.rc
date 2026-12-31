@@ -1,3 +1,0 @@
-// TenSense.exe's icon (src/CMakeLists.txt): the first icon in the
-// program is the one Windows shows for it.
-IDI_ICON1 ICON "tensense.ico"

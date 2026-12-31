@@ -1,6 +1,6 @@
 #pragma once
 
-// Preferences: how TenSense writes the files it exports, kept between
+// Preferences: how MatterSense writes the files it exports, kept between
 // sessions in one small JSON file. They never change an analysis, and
 // never a record: a record's files keep the one format their
 // specification gives, so any program reads every record alike.
@@ -13,7 +13,7 @@
 #include <QChar>
 #include <QString>
 
-namespace ts::core {
+namespace ms::core {
 
 struct CsvFormat {
     QChar separator = ',';  // ',', ';' or '\t'
@@ -22,7 +22,7 @@ struct CsvFormat {
 };
 
 // Why a format cannot be written, or empty: a separator or decimal mark
-// TenSense does not offer, or a comma for both (a cell 1,5 would read as
+// MatterSense does not offer, or a comma for both (a cell 1,5 would read as
 // two cells).
 QString csvFormatProblem(const CsvFormat &f);
 // In words, for the screen and the status bar: "comma between columns,
@@ -35,19 +35,19 @@ struct Preferences {
 };
 
 struct LoadedPreferences {
-    Preferences preferences;  // TenSense's own when there is a problem
+    Preferences preferences;  // MatterSense's own when there is a problem
     QString problem;          // a file that is damaged, newer or holds a refused value: said, not used
 };
 
 // The preferences file: preferences.json in the user's configuration
-// folder for TenSense.
+// folder for MatterSense.
 QString preferencesPath();
 // Tests point this elsewhere so they never touch the real file.
 void setPreferencesPathForTesting(const QString &path);
 
-// No file yet: TenSense's own preferences, and no problem.
+// No file yet: MatterSense's own preferences, and no problem.
 LoadedPreferences loadPreferences();
 // Empty on success, else why the file could not be written.
 QString savePreferences(const Preferences &p);
 
-} // namespace ts::core
+} // namespace ms::core

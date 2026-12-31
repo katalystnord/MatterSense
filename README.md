@@ -1,4 +1,4 @@
-# TenSense
+# MatterSense
 
 Open universal testing software: tension, compression and bending, for
 any universal testing machine.
@@ -16,7 +16,7 @@ testXpert III's own evaluation of TU Braunschweig's four-point tests (see
 [Validation](#validation)). The manual: [docs/manual/](docs/manual/).
 What comes next: [ROADMAP.md](ROADMAP.md).
 
-![TenSense with a four-point bending test analysed](docs/manual/images/bend-analysed.png)
+![MatterSense with a four-point bending test analysed](docs/manual/images/bend-analysed.png)
 
 ## What it is for
 
@@ -37,15 +37,15 @@ What comes next: [ROADMAP.md](ROADMAP.md).
 
 ## Works alongside, never requires
 
-TenSense interoperates with [SurView](https://github.com/katalystnord/SurView)
+MatterSense interoperates with [SurView](https://github.com/katalystnord/SurView)
 (digital image correlation) and [OpenCorr](https://github.com/vincentjzy/OpenCorr)
 through open, documented files, and with any other tool that reads or
-writes them. None of them is needed to use TenSense, and TenSense is not
+writes them. None of them is needed to use MatterSense, and MatterSense is not
 needed to use them.
 
 ## Installing
 
-From the [download page](https://github.com/katalystnord/TenSense/releases/latest):
+From the [download page](https://github.com/katalystnord/MatterSense/releases/latest):
 
 | | |
 |---|---|
@@ -68,7 +68,7 @@ sudo apt install cmake ninja-build g++ qt6-base-dev qt6-base-dev-tools qt6-svg-d
 cmake -S . -B build-ninja -G Ninja
 cmake --build build-ninja
 tools/run-tests.sh
-build-ninja/src/TenSense          # the window
+build-ninja/src/MatterSense          # the window
 ```
 
 `tools/make-appimage.sh` and `tools/make-deb.sh` make the Linux packages;
@@ -83,13 +83,13 @@ The [manual](docs/manual/) walks through it.
 From the command line:
 
 ```bash
-ts-analyse --list-profiles
-ts-analyse --profile iso-6892-1-2019 --area "120.6 mm2" --gauge-length "50 mm" export.csv
-ts-analyse --profile iso-527-1-2019 --area "40 mm2" --json results.json export.csv
-ts-analyse --profile iso-178-2019 --width "10 mm" --thickness "4 mm" --span "64 mm" export.csv
-ts-analyse --profile iso-14125-1998-four-point --loading-span "15 mm" \
+ms-analyze --list-profiles
+ms-analyze --profile iso-6892-1-2019 --area "120.6 mm2" --gauge-length "50 mm" export.csv
+ms-analyze --profile iso-527-1-2019 --area "40 mm2" --json results.json export.csv
+ms-analyze --profile iso-178-2019 --width "10 mm" --thickness "4 mm" --span "64 mm" export.csv
+ms-analyze --profile iso-14125-1998-four-point --loading-span "15 mm" \
            --deflection-at loading-points zwick-export.csv
-ts-analyse --profile iso-844-2021 --width "50 mm" --thickness "50 mm" --gauge-length "50 mm" \
+ms-analyze --profile iso-844-2021 --width "50 mm" --thickness "50 mm" --gauge-length "50 mm" \
            --compliance machine.csv foam.csv
 ```
 
@@ -113,7 +113,7 @@ each reason.
 - **NPL TENSTAND** (15 files with agreed values, NPL Report DEPC MPE 015):
   Rp0.2, ReH, ReL, Rm and A for all 15 files within the proof-of-confidence
   limits of EN 10002-1 Annex A.5; Rp0.1, Fm, At, Ag and Agt within
-  TenSense's own tighter bands. E falls inside the agreed range for 13 of
+  MatterSense's own tighter bands. E falls inside the agreed range for 13 of
   15 files. The data is fetched when the tests run.
 - **BAM S355** (10 specimens, raw exports and BAM's evaluated results):
   ReH within 0.7 MPa, Rm within 0.5 MPa and Fm within 0.1 % of BAM's

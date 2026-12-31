@@ -1,9 +1,9 @@
--- The disk image's window: its background, TenSense.app on the left and
+-- The disk image's window: its background, MatterSense.app on the left and
 -- Applications on the right, the window's bars hidden. CPack's DragNDrop
 -- generator runs it with the image mounted, its volume's name as the
 -- argument, and keeps the .DS_Store Finder writes (CPACK_DMG_DS_STORE_SETUP_SCRIPT).
 -- ParaView's ParaViewDMGSetup.scpt.in (paraview-superbuild,
--- projects/apple/files), with TenSense's names: the same steps, the same
+-- projects/apple/files), with MatterSense's names: the same steps, the same
 -- window and the same places. CPack copies dmg-background.tiff into the
 -- image as .background/background.tiff.
 
@@ -46,7 +46,7 @@ on run argv
         set statusbar visible to false
         set toolbar visible to false
         set the bounds to { 400, 100, 900, 465 }
-        set position of item "TenSense.app" to { 133, 200 }
+        set position of item "MatterSense.app" to { 133, 200 }
         set position of item "Applications" to { 378, 200 }
       end tell
       update without registering applications

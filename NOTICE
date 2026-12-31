@@ -1,13 +1,13 @@
-TenSense, Katalyst Nord.
+MatterSense, Katalyst Nord.
 Licensed under the GNU Lesser General Public License, version 2.1 or later
 (see LICENSE).
 
-Third-party software shipped with TenSense
+Third-party software shipped with MatterSense
 ------------------------------------------
 
 Each part below: who holds its copyright, its license, and the files it
 is in. Each license's text is kept once, in licenses/ (installed to
-share/doc/tensense/licenses); with an MIT or BSD license the copyright
+share/doc/mattersense/licenses); with an MIT or BSD license the copyright
 line given here goes with that text. "Windows:" names the part's files
 in the Windows install, "macOS:" in the macOS app; the packaging fails if
 an install holds a library that no part here names (tools/check-notice.py).
@@ -15,7 +15,7 @@ The Windows and macOS libraries are conda-forge's, unchanged; where each
 one's source is, and how it was built, is in its recipe at
 https://github.com/conda-forge.
 
-Libraries TenSense is built on
+Libraries MatterSense is built on
 
 Qt 6 (Core, Gui, Widgets, OpenGLWidgets, Svg), https://www.qt.io/
   Copyright (C) The Qt Company Ltd. and other contributors
@@ -136,10 +136,10 @@ through LibTIFF). Each one's copyright and license is
 in the AppImage, as Ubuntu gives it: usr/share/doc/<package>/copyright.
 The source of those under the GPL or LGPL, in the versions carried, is
 beside the AppImage on its release page
-(TenSense-<version>-linux-library-sources.tar). The .deb carries
+(MatterSense-<version>-linux-library-sources.tar). The .deb carries
 none of them: it uses the system's.
 
-The Windows installer (TenSense-*-Windows-x86_64.exe), in it but not
+The Windows installer (MatterSense-*-Windows-x86_64.exe), in it but not
 installed by it
 
 NSIS 3.12, https://nsis.sourceforge.io/
@@ -150,7 +150,7 @@ NSIS 3.12, https://nsis.sourceforge.io/
   (licenses/CPL-1.0.txt); its source is NSIS's, at
   https://sourceforge.net/projects/nsis/files/NSIS%203/3.12/
 CMake's NSIS template for CPack, as cmake/nsis/NSIS.template.in carries
-  it with TenSense's changes: Copyright 2000-2026 Kitware, Inc. and
+  it with MatterSense's changes: Copyright 2000-2026 Kitware, Inc. and
   Contributors; BSD-3-Clause (licenses/BSD-3-Clause.txt).
 
 Third-party material in this repository
@@ -284,6 +284,6 @@ from NPL Report DEPC MPE 015 (2005), Table 9.
 Platform MaterialDigital ontologies: PMD Core Ontology 3.1.2
 (https://w3id.org/pmd/co/, github.com/materialdigital/core-ontology) and
 the Tensile Test Ontology 3.0.0 (https://w3id.org/pmd/tto/,
-github.com/materialdigital/tensile-test-ontology), CC BY 4.0. TenSense's
+github.com/materialdigital/tensile-test-ontology), CC BY 4.0. MatterSense's
 JSON-LD export uses their term IRIs; the test suite fetches the released
 files to check them, and they are not included.

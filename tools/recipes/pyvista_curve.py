@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Read a TenSense curve (.vtp, from File > Export curve as VTK (.vtp) or
-ts-analyse --vtp) with PyVista: the arrays, the results stored with it,
+"""Read a MatterSense curve (.vtp, from File > Export curve as VTK (.vtp) or
+ms-analyze --vtp) with PyVista: the arrays, the results stored with it,
 and a plot.
 
     python pyvista_curve.py curve.vtp [plot.png]
@@ -26,7 +26,7 @@ def main():
     stress = curve.point_data["stress_Pa"] * 1e-6    # MPa
     if len(sys.argv) > 2:
         chart = pv.Chart2D()
-        chart.line(strain, stress, label="TenSense curve")
+        chart.line(strain, stress, label="MatterSense curve")
         chart.x_label = "Strain (%)"
         chart.y_label = "Stress (MPa)"
         chart.show(off_screen=True, screenshot=sys.argv[2])

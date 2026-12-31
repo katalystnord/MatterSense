@@ -21,15 +21,15 @@
 
 #include <cmath>
 
-using namespace ts::core;
+using namespace ms::core;
 
-#ifndef TS_FIXTURES
-#error "TS_FIXTURES must point at tests/fixtures"
+#ifndef MS_FIXTURES
+#error "MS_FIXTURES must point at tests/fixtures"
 #endif
 
 namespace {
 
-QString fixture(const char *rel) { return QString(TS_FIXTURES) + "/" + rel; }
+QString fixture(const char *rel) { return QString(MS_FIXTURES) + "/" + rel; }
 
 QByteArray bytesOf(const QString &path)
 {
@@ -82,7 +82,7 @@ std::unique_ptr<Written> writeSynthetic(const char *file = "synthetic/ro-continu
     m.noTime = noTime;
     w->imp = toTension(w->table, m);
     w->profile = *loadProfile("iso-6892-1-2019").profile;
-    const auto result = ts::analysis::analyseTension(w->imp.input, w->profile.method);
+    const auto result = ms::analysis::analyseTension(w->imp.input, w->profile.method);
     const QJsonObject doc = resultsJson(w->profile, result,
                                         {w->table.path, QString::fromLatin1(w->table.sha256),
                                          w->imp.forceColumn, w->imp.extensionColumn, w->imp.notes},
@@ -93,140 +93,140 @@ std::unique_ptr<Written> writeSynthetic(const char *file = "synthetic/ro-continu
 
 } // namespace
 
-TS_CASE(a_written_record_has_the_layout_of_the_spec)
+MS_CASE(a_written_record_has_the_layout_of_the_spec)
 {
     const auto w = writeSynthetic();
-    TS_REQUIRE(w->error.isEmpty());
-    for (const char *f : {"manifest.tsrec", "test.json", "channels/force.csv",
+    MS_REQUIRE(w->error.isEmpty());
+    for (const char *f : {"manifest.msrec", "test.json", "channels/force.csv",
                           "channels/extension.csv", "source/ro-continuous.csv",
                           "results/results.json", "results/results.csv"})
         if (!QFile::exists(w->dir + "/" + f))
-            ts::test::fail(__FILE__, __LINE__, std::string("missing ") + f);
+            ms::test::fail(__FILE__, __LINE__, std::string("missing ") + f);
 }
 
-TS_CASE(the_source_file_is_kept_byte_for_byte)
+MS_CASE(the_source_file_is_kept_byte_for_byte)
 {
     const auto w = writeSynthetic();
-    TS_REQUIRE(w->error.isEmpty());
-    TS_CHECK(bytesOf(w->dir + "/source/ro-continuous.csv")
+    MS_REQUIRE(w->error.isEmpty());
+    MS_CHECK(bytesOf(w->dir + "/source/ro-continuous.csv")
              == bytesOf(fixture("synthetic/ro-continuous.csv")));
 }
 
-TS_CASE(the_manifest_lists_every_file_with_its_hash_and_role)
+MS_CASE(the_manifest_lists_every_file_with_its_hash_and_role)
 {
     const auto w = writeSynthetic();
-    TS_REQUIRE(w->error.isEmpty());
-    const QJsonObject man = jsonOf(w->dir + "/manifest.tsrec");
-    TS_CHECK(man.value("format").toString() == "tensense-record");
-    TS_CHECK(man.value("version").toString().startsWith("1."));
-    TS_CHECK(man.value("application").toObject().value("name").toString() == "TenSense");
+    MS_REQUIRE(w->error.isEmpty());
+    const QJsonObject man = jsonOf(w->dir + "/manifest.msrec");
+    MS_CHECK(man.value("format").toString() == "mattersense-record");
+    MS_CHECK(man.value("version").toString().startsWith("1."));
+    MS_CHECK(man.value("application").toObject().value("name").toString() == "MatterSense");
     QStringList listed;
     for (const QJsonValue &v : man.value("files").toArray()) {
         const QJsonObject f = v.toObject();
         const QString path = f.value("path").toString();
         listed << path;
-        TS_CHECK(f.value("sha256").toString().toLatin1() == sha(bytesOf(w->dir + "/" + path)));
-        TS_CHECK(!f.value("role").toString().isEmpty());
+        MS_CHECK(f.value("sha256").toString().toLatin1() == sha(bytesOf(w->dir + "/" + path)));
+        MS_CHECK(!f.value("role").toString().isEmpty());
     }
     listed.sort();
-    TS_CHECK(listed == QStringList({"channels/extension.csv", "channels/force.csv",
+    MS_CHECK(listed == QStringList({"channels/extension.csv", "channels/force.csv",
                                     "results/results.csv", "results/results.json",
                                     "source/ro-continuous.csv", "test.json"}));
 }
 
-TS_CASE(channels_hold_the_raw_value_and_the_si_value_per_sample)
+MS_CASE(channels_hold_the_raw_value_and_the_si_value_per_sample)
 {
     const auto w = writeSynthetic();
-    TS_REQUIRE(w->error.isEmpty());
+    MS_REQUIRE(w->error.isEmpty());
     const QStringList lines = QString::fromUtf8(bytesOf(w->dir + "/channels/force.csv"))
                                   .split('\n', Qt::SkipEmptyParts);
-    TS_CHECK(lines.value(0) == "t_device_s,t_host_s,raw,force_N,t_source_s");
-    TS_CHECK(lines.size() == int(w->table.columns[0].size()) + 1);
+    MS_CHECK(lines.value(0) == "t_device_s,t_host_s,raw,force_N,t_source_s");
+    MS_CHECK(lines.size() == int(w->table.columns[0].size()) + 1);
     // Row 3 of the fixture: 0.117810000 kN.
     const QStringList cells = lines.value(4).split(',');
-    TS_REQUIRE(cells.size() == 5);
-    TS_NEAR(cells[2].toDouble(), 0.11781, 1e-12);
-    TS_NEAR(cells[3].toDouble(), 117.81, 1e-9);
+    MS_REQUIRE(cells.size() == 5);
+    MS_NEAR(cells[2].toDouble(), 0.11781, 1e-12);
+    MS_NEAR(cells[3].toDouble(), 117.81, 1e-9);
     // An imported file has no host arrival times: empty, not invented.
-    TS_CHECK(cells[0].isEmpty());
-    TS_CHECK(cells[1].isEmpty());
+    MS_CHECK(cells[0].isEmpty());
+    MS_CHECK(cells[1].isEmpty());
 }
 
-TS_CASE(test_json_describes_specimen_profile_and_where_each_channel_came_from)
+MS_CASE(test_json_describes_specimen_profile_and_where_each_channel_came_from)
 {
     const auto w = writeSynthetic();
-    TS_REQUIRE(w->error.isEmpty());
+    MS_REQUIRE(w->error.isEmpty());
     const QJsonObject t = jsonOf(w->dir + "/test.json");
-    TS_CHECK(t.value("mode").toString() == "tension");
-    TS_CHECK(t.value("specimen").toObject().value("id").toString() == "S-01");
+    MS_CHECK(t.value("mode").toString() == "tension");
+    MS_CHECK(t.value("specimen").toObject().value("id").toString() == "S-01");
     const QJsonObject p = t.value("profile").toObject();
-    TS_CHECK(p.value("id").toString() == "iso-6892-1-2019");
-    TS_CHECK(p.value("sha256").toString().toLatin1() == w->profile.sha256);
+    MS_CHECK(p.value("id").toString() == "iso-6892-1-2019");
+    MS_CHECK(p.value("sha256").toString().toLatin1() == w->profile.sha256);
     const QJsonObject force = t.value("channels").toObject().value("force").toObject();
-    TS_CHECK(force.value("quantity").toString() == "force");
-    TS_CHECK(force.value("kind").toString() == "measured");
+    MS_CHECK(force.value("quantity").toString() == "force");
+    MS_CHECK(force.value("kind").toString() == "measured");
     const QJsonObject src = force.value("source").toObject();
-    TS_CHECK(src.value("file").toString() == "source/ro-continuous.csv");
-    TS_CHECK(src.value("column").toString() == "force_kN");
-    TS_CHECK(src.value("unit").toString() == "kN");
+    MS_CHECK(src.value("file").toString() == "source/ro-continuous.csv");
+    MS_CHECK(src.value("column").toString() == "force_kN");
+    MS_CHECK(src.value("unit").toString() == "kN");
 }
 
-TS_CASE(results_in_a_record_name_the_record_files_they_used)
+MS_CASE(results_in_a_record_name_the_record_files_they_used)
 {
     const auto w = writeSynthetic();
-    TS_REQUIRE(w->error.isEmpty());
+    MS_REQUIRE(w->error.isEmpty());
     const QJsonObject r = jsonOf(w->dir + "/results/results.json");
-    TS_CHECK(r.value("source").toObject().value("path").toString() == "source/ro-continuous.csv");
+    MS_CHECK(r.value("source").toObject().value("path").toString() == "source/ro-continuous.csv");
     QStringList used;
     for (const QJsonValue &v : r.value("record").toObject().value("inputs").toArray()) {
         const QJsonObject f = v.toObject();
         used << f.value("path").toString();
-        TS_CHECK(f.value("sha256").toString().toLatin1()
+        MS_CHECK(f.value("sha256").toString().toLatin1()
                  == sha(bytesOf(w->dir + "/" + f.value("path").toString())));
     }
     used.sort();
-    TS_CHECK(used == QStringList({"channels/extension.csv", "channels/force.csv", "test.json"}));
+    MS_CHECK(used == QStringList({"channels/extension.csv", "channels/force.csv", "test.json"}));
 }
 
-TS_CASE(an_opened_record_gives_back_exactly_what_was_written)
+MS_CASE(an_opened_record_gives_back_exactly_what_was_written)
 {
     const auto w = writeSynthetic();
-    TS_REQUIRE(w->error.isEmpty());
+    MS_REQUIRE(w->error.isEmpty());
     const OpenedRecord o = openRecord(w->dir);
-    TS_REQUIRE(o.error.isEmpty());
-    TS_CHECK(o.problems.isEmpty());
-    TS_CHECK(o.unlisted.isEmpty());
-    TS_CHECK(o.specimen.id == "S-01");
-    TS_CHECK(o.specimen.diameter == w->specimen.diameter);
-    TS_CHECK(o.profileId == "iso-6892-1-2019");
-    TS_CHECK(o.profileSha256 == w->profile.sha256);
-    TS_CHECK(o.forceColumn == "force_kN");
-    TS_CHECK(o.input.area == w->imp.input.area);
-    TS_CHECK(o.input.gaugeLength == w->imp.input.gaugeLength);
-    TS_REQUIRE(o.input.force.size() == w->imp.input.force.size());
+    MS_REQUIRE(o.error.isEmpty());
+    MS_CHECK(o.problems.isEmpty());
+    MS_CHECK(o.unlisted.isEmpty());
+    MS_CHECK(o.specimen.id == "S-01");
+    MS_CHECK(o.specimen.diameter == w->specimen.diameter);
+    MS_CHECK(o.profileId == "iso-6892-1-2019");
+    MS_CHECK(o.profileSha256 == w->profile.sha256);
+    MS_CHECK(o.forceColumn == "force_kN");
+    MS_CHECK(o.input.area == w->imp.input.area);
+    MS_CHECK(o.input.gaugeLength == w->imp.input.gaugeLength);
+    MS_REQUIRE(o.input.force.size() == w->imp.input.force.size());
     bool same = true;
     for (std::size_t i = 0; i < o.input.force.size(); ++i)
         same = same && o.input.force[i] == w->imp.input.force[i]
                && o.input.extension[i] == w->imp.input.extension[i];
-    TS_CHECK(same);  // bit for bit, not "close"
-    TS_CHECK(o.results.value("format").toString() == "tensense-results");
+    MS_CHECK(same);  // bit for bit, not "close"
+    MS_CHECK(o.results.value("format").toString() == "tensense-results");
 }
 
-TS_CASE(a_percent_strain_channel_is_a_strain_and_an_empty_cell_stays_empty)
+MS_CASE(a_percent_strain_channel_is_a_strain_and_an_empty_cell_stays_empty)
 {
     const auto w = writeSynthetic("import/decimal-comma.csv", true);
-    TS_REQUIRE(w->error.isEmpty());
+    MS_REQUIRE(w->error.isEmpty());
     const QStringList lines = QString::fromUtf8(bytesOf(w->dir + "/channels/strain.csv"))
                                   .split('\n', Qt::SkipEmptyParts);
-    TS_CHECK(lines.value(0) == "t_device_s,t_host_s,raw,strain_1,t_source_s");
+    MS_CHECK(lines.value(0) == "t_device_s,t_host_s,raw,strain_1,t_source_s");
     // The extensometer's empty cell stays empty; the machine's time beside it
     // (0,3 s in the file) is still there.
-    TS_CHECK(lines.value(4) == ",,,,0.29999999999999999");
+    MS_CHECK(lines.value(4) == ",,,,0.29999999999999999");
     const OpenedRecord o = openRecord(w->dir);
-    TS_REQUIRE(o.error.isEmpty());
-    TS_CHECK(o.input.gaugeLength == 1.0);
-    TS_NEAR(o.input.extension[2], 0.0007, 1e-15);
-    TS_CHECK(std::isnan(o.input.extension[3]));
+    MS_REQUIRE(o.error.isEmpty());
+    MS_CHECK(o.input.gaugeLength == 1.0);
+    MS_NEAR(o.input.extension[2], 0.0007, 1e-15);
+    MS_CHECK(std::isnan(o.input.extension[3]));
 }
 
 // --- The machine's own time (test record spec, section 4: t_source_s) --------
@@ -235,78 +235,78 @@ TS_CASE(a_percent_strain_channel_is_a_strain_and_an_empty_cell_stays_empty)
 // still expected four columns. Not caught here: a record whose test.json
 // names a time column its channels lack is refused, not opened without it.
 
-TS_CASE(an_imported_time_column_reaches_every_channel_as_t_source_s)
+MS_CASE(an_imported_time_column_reaches_every_channel_as_t_source_s)
 {
     // The synthetic fixture's time_s: 0.0500 s on its second row, 0.1500 on
-    // its fourth (read from the file, not from TenSense).
+    // its fourth (read from the file, not from MatterSense).
     const auto w = writeSynthetic();
-    TS_REQUIRE(w->error.isEmpty());
+    MS_REQUIRE(w->error.isEmpty());
     for (const char *ch : {"/channels/force.csv", "/channels/extension.csv"}) {
         const QStringList lines =
             QString::fromUtf8(bytesOf(w->dir + ch)).split('\n', Qt::SkipEmptyParts);
-        TS_REQUIRE(lines.size() > 4);
-        TS_CHECK(lines.value(0).endsWith(",t_source_s"));
-        TS_NEAR(lines.value(2).split(',').value(4).toDouble(), 0.05, 1e-15);
-        TS_NEAR(lines.value(4).split(',').value(4).toDouble(), 0.15, 1e-15);
+        MS_REQUIRE(lines.size() > 4);
+        MS_CHECK(lines.value(0).endsWith(",t_source_s"));
+        MS_NEAR(lines.value(2).split(',').value(4).toDouble(), 0.05, 1e-15);
+        MS_NEAR(lines.value(4).split(',').value(4).toDouble(), 0.15, 1e-15);
         // Still no device or host time: the machine's clock is its own
-        // column, never passed off as one TenSense vouches for.
-        TS_CHECK(lines.value(4).split(',').value(0).isEmpty());
+        // column, never passed off as one MatterSense vouches for.
+        MS_CHECK(lines.value(4).split(',').value(0).isEmpty());
     }
 }
 
-TS_CASE(test_json_says_each_channels_time_is_the_machines_and_from_which_column)
+MS_CASE(test_json_says_each_channels_time_is_the_machines_and_from_which_column)
 {
     const auto w = writeSynthetic();
-    TS_REQUIRE(w->error.isEmpty());
+    MS_REQUIRE(w->error.isEmpty());
     const QJsonObject channels = jsonOf(w->dir + "/test.json").value("channels").toObject();
     for (const char *id : {"force", "extension"}) {
         const QJsonObject c = channels.value(id).toObject();
-        TS_CHECK(c.value("timestamps").toString() == "source");
+        MS_CHECK(c.value("timestamps").toString() == "source");
         const QJsonObject src = c.value("source").toObject();
-        TS_CHECK(src.value("time_column").toString() == "time_s");
-        TS_CHECK(src.value("time_unit").toString() == "s");
+        MS_CHECK(src.value("time_column").toString() == "time_s");
+        MS_CHECK(src.value("time_unit").toString() == "s");
     }
 }
 
-TS_CASE(an_opened_record_gives_back_the_machines_time)
+MS_CASE(an_opened_record_gives_back_the_machines_time)
 {
     const auto w = writeSynthetic();
-    TS_REQUIRE(w->error.isEmpty());
+    MS_REQUIRE(w->error.isEmpty());
     const OpenedRecord o = openRecord(w->dir);
-    TS_REQUIRE(o.error.isEmpty());
-    TS_CHECK(o.timeColumn == "time_s");
-    TS_REQUIRE(o.sourceTime.size() == w->imp.time.size());
+    MS_REQUIRE(o.error.isEmpty());
+    MS_CHECK(o.timeColumn == "time_s");
+    MS_REQUIRE(o.sourceTime.size() == w->imp.time.size());
     bool same = true;
     for (std::size_t i = 0; i < o.sourceTime.size(); ++i)
         same = same && o.sourceTime[i] == w->imp.time[i];
-    TS_CHECK(same);  // bit for bit
+    MS_CHECK(same);  // bit for bit
 }
 
-TS_CASE(a_record_with_no_time_writes_t_source_s_empty_and_timestamps_none)
+MS_CASE(a_record_with_no_time_writes_t_source_s_empty_and_timestamps_none)
 {
     const auto w = writeSynthetic("synthetic/ro-continuous.csv", false, true);
-    TS_REQUIRE(w->error.isEmpty());
+    MS_REQUIRE(w->error.isEmpty());
     const QStringList lines = QString::fromUtf8(bytesOf(w->dir + "/channels/force.csv"))
                                   .split('\n', Qt::SkipEmptyParts);
-    TS_CHECK(lines.value(0) == "t_device_s,t_host_s,raw,force_N,t_source_s");
-    TS_CHECK(lines.value(4).endsWith(','));
+    MS_CHECK(lines.value(0) == "t_device_s,t_host_s,raw,force_N,t_source_s");
+    MS_CHECK(lines.value(4).endsWith(','));
     const QJsonObject force =
         jsonOf(w->dir + "/test.json").value("channels").toObject().value("force").toObject();
-    TS_CHECK(force.value("timestamps").toString() == "none");
-    TS_CHECK(!force.value("source").toObject().contains("time_column"));
+    MS_CHECK(force.value("timestamps").toString() == "none");
+    MS_CHECK(!force.value("source").toObject().contains("time_column"));
     const OpenedRecord o = openRecord(w->dir);
-    TS_REQUIRE(o.error.isEmpty());
-    TS_CHECK(o.timeColumn.isEmpty());
-    TS_CHECK(o.sourceTime.empty());
+    MS_REQUIRE(o.error.isEmpty());
+    MS_CHECK(o.timeColumn.isEmpty());
+    MS_CHECK(o.sourceTime.empty());
 }
 
-TS_CASE(a_record_written_before_t_source_s_existed_opens_with_no_machine_time)
+MS_CASE(a_record_written_before_t_source_s_existed_opens_with_no_machine_time)
 {
     // Release 0.3's channels had four columns and its test.json no time.
     // Made from a new record by taking both off and listing the files' new
     // hashes, as an old record's manifest would.
     const auto w = writeSynthetic();
-    TS_REQUIRE(w->error.isEmpty());
+    MS_REQUIRE(w->error.isEmpty());
     for (const char *rel : {"channels/force.csv", "channels/extension.csv", "test.json"}) {
         QByteArray old;
         if (QString(rel) == "test.json") {
@@ -331,10 +331,10 @@ TS_CASE(a_record_written_before_t_source_s_existed_opens_with_no_machine_time)
             old = lines.join('\n').toUtf8();
         }
         QFile f(w->dir + "/" + rel);
-        TS_REQUIRE(f.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        MS_REQUIRE(f.open(QIODevice::WriteOnly | QIODevice::Truncate));
         f.write(old);
         f.close();
-        QJsonObject man = jsonOf(w->dir + "/manifest.tsrec");
+        QJsonObject man = jsonOf(w->dir + "/manifest.msrec");
         QJsonArray files = man.value("files").toArray();
         for (int i = 0; i < files.size(); ++i) {
             QJsonObject e = files[i].toObject();
@@ -344,156 +344,184 @@ TS_CASE(a_record_written_before_t_source_s_existed_opens_with_no_machine_time)
             }
         }
         man["files"] = files;
-        QFile m(w->dir + "/manifest.tsrec");
-        TS_REQUIRE(m.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        QFile m(w->dir + "/manifest.msrec");
+        MS_REQUIRE(m.open(QIODevice::WriteOnly | QIODevice::Truncate));
         m.write(QJsonDocument(man).toJson());
         m.close();
     }
     const OpenedRecord o = openRecord(w->dir);
-    TS_REQUIRE(o.error.isEmpty());
-    TS_REQUIRE(o.input.force.size() == w->imp.input.force.size());
-    TS_CHECK(o.sourceTime.empty());
+    MS_REQUIRE(o.error.isEmpty());
+    MS_REQUIRE(o.input.force.size() == w->imp.input.force.size());
+    MS_CHECK(o.sourceTime.empty());
 }
 
-TS_CASE(a_changed_file_is_reported_by_name)
+MS_CASE(a_changed_file_is_reported_by_name)
 {
     const auto w = writeSynthetic();
-    TS_REQUIRE(w->error.isEmpty());
+    MS_REQUIRE(w->error.isEmpty());
     QFile f(w->dir + "/channels/force.csv");
-    TS_REQUIRE(f.open(QIODevice::Append));
+    MS_REQUIRE(f.open(QIODevice::Append));
     f.write("1,2,3,4\n");
     f.close();
     const OpenedRecord o = openRecord(w->dir);
-    TS_CHECK(!o.problems.filter("channels/force.csv").isEmpty());
+    MS_CHECK(!o.problems.filter("channels/force.csv").isEmpty());
 }
 
-TS_CASE(a_missing_file_is_reported_by_name)
+MS_CASE(a_missing_file_is_reported_by_name)
 {
     const auto w = writeSynthetic();
-    TS_REQUIRE(w->error.isEmpty());
+    MS_REQUIRE(w->error.isEmpty());
     QFile::remove(w->dir + "/results/results.csv");
     const OpenedRecord o = openRecord(w->dir);
-    TS_CHECK(!o.problems.filter("results/results.csv").isEmpty());
+    MS_CHECK(!o.problems.filter("results/results.csv").isEmpty());
 }
 
-TS_CASE(another_tools_files_are_listed_never_adopted_silently)
+MS_CASE(another_tools_files_are_listed_never_adopted_silently)
 {
     const auto w = writeSynthetic();
-    TS_REQUIRE(w->error.isEmpty());
+    MS_REQUIRE(w->error.isEmpty());
     QDir().mkpath(w->dir + "/analyses/fit-r");
     QFile f(w->dir + "/analyses/fit-r/fit.R");
-    TS_REQUIRE(f.open(QIODevice::WriteOnly));
+    MS_REQUIRE(f.open(QIODevice::WriteOnly));
     f.write("fit <- lm(y ~ x)\n");
     f.close();
-    const QByteArray manifestBefore = bytesOf(w->dir + "/manifest.tsrec");
+    const QByteArray manifestBefore = bytesOf(w->dir + "/manifest.msrec");
 
     OpenedRecord o = openRecord(w->dir);
-    TS_CHECK(o.unlisted == QStringList({"analyses/fit-r/fit.R"}));
-    TS_CHECK(bytesOf(w->dir + "/manifest.tsrec") == manifestBefore);  // opening changes nothing
+    MS_CHECK(o.unlisted == QStringList({"analyses/fit-r/fit.R"}));
+    MS_CHECK(bytesOf(w->dir + "/manifest.msrec") == manifestBefore);  // opening changes nothing
 
-    TS_CHECK(addUnlistedFiles(w->dir).isEmpty());
+    MS_CHECK(addUnlistedFiles(w->dir).isEmpty());
     o = openRecord(w->dir);
-    TS_CHECK(o.unlisted.isEmpty());
-    TS_CHECK(o.problems.isEmpty());
+    MS_CHECK(o.unlisted.isEmpty());
+    MS_CHECK(o.problems.isEmpty());
     bool found = false;
-    for (const QJsonValue &v : jsonOf(w->dir + "/manifest.tsrec").value("files").toArray())
+    for (const QJsonValue &v : jsonOf(w->dir + "/manifest.msrec").value("files").toArray())
         if (v.toObject().value("path").toString() == "analyses/fit-r/fit.R")
             found = v.toObject().value("role").toString() == "analysis";
-    TS_CHECK(found);
+    MS_CHECK(found);
 }
 
-TS_CASE(a_record_of_an_unknown_major_version_is_refused_with_the_version)
+MS_CASE(a_record_of_an_unknown_major_version_is_refused_with_the_version)
 {
     const auto w = writeSynthetic();
-    TS_REQUIRE(w->error.isEmpty());
-    QJsonObject man = jsonOf(w->dir + "/manifest.tsrec");
+    MS_REQUIRE(w->error.isEmpty());
+    QJsonObject man = jsonOf(w->dir + "/manifest.msrec");
     man["version"] = "2.0";
-    QFile f(w->dir + "/manifest.tsrec");
-    TS_REQUIRE(f.open(QIODevice::WriteOnly | QIODevice::Truncate));
+    QFile f(w->dir + "/manifest.msrec");
+    MS_REQUIRE(f.open(QIODevice::WriteOnly | QIODevice::Truncate));
     f.write(QJsonDocument(man).toJson());
     f.close();
     const OpenedRecord o = openRecord(w->dir);
-    TS_CHECK(o.error.contains("2.0"));
+    MS_CHECK(o.error.contains("2.0"));
 }
 
 // Renamed from TenForge on 2026-11-15: records written before that say
 // "tenforge-record" and must still open.
-TS_CASE(a_record_written_under_the_old_name_tenforge_still_opens)
+MS_CASE(a_record_written_under_the_old_name_tenforge_still_opens)
 {
     const auto w = writeSynthetic();
-    TS_REQUIRE(w->error.isEmpty());
-    QJsonObject man = jsonOf(w->dir + "/manifest.tsrec");
+    MS_REQUIRE(w->error.isEmpty());
+    QJsonObject man = jsonOf(w->dir + "/manifest.msrec");
     man["format"] = "tenforge-record";
-    QFile f(w->dir + "/manifest.tsrec");
-    TS_REQUIRE(f.open(QIODevice::WriteOnly | QIODevice::Truncate));
+    QFile f(w->dir + "/manifest.msrec");
+    MS_REQUIRE(f.open(QIODevice::WriteOnly | QIODevice::Truncate));
     f.write(QJsonDocument(man).toJson());
     f.close();
     const OpenedRecord o = openRecord(w->dir);
-    TS_CHECK(o.error.isEmpty());
+    MS_CHECK(o.error.isEmpty());
 }
 
-// Records saved before the rename hold manifest.tfrec, not manifest.tsrec,
+// Records saved before the rename hold manifest.tfrec, not manifest.msrec,
 // and say "tenforge-record": they open, and files added to them go into
 // that manifest rather than a second one.
-TS_CASE(a_record_saved_before_the_rename_with_manifest_tfrec_still_opens)
+MS_CASE(a_record_saved_before_the_rename_with_manifest_tfrec_still_opens)
 {
     const auto w = writeSynthetic();
-    TS_REQUIRE(w->error.isEmpty());
-    QJsonObject man = jsonOf(w->dir + "/manifest.tsrec");
+    MS_REQUIRE(w->error.isEmpty());
+    QJsonObject man = jsonOf(w->dir + "/manifest.msrec");
     man["format"] = "tenforge-record";
-    TS_REQUIRE(QFile::remove(w->dir + "/manifest.tsrec"));
+    MS_REQUIRE(QFile::remove(w->dir + "/manifest.msrec"));
     QFile f(w->dir + "/manifest.tfrec");
-    TS_REQUIRE(f.open(QIODevice::WriteOnly));
+    MS_REQUIRE(f.open(QIODevice::WriteOnly));
     f.write(QJsonDocument(man).toJson());
     f.close();
     OpenedRecord o = openRecord(w->dir);
-    TS_CHECK(o.error.isEmpty());
-    TS_CHECK(o.unlisted.isEmpty());
-    TS_CHECK(o.problems.isEmpty());
+    MS_CHECK(o.error.isEmpty());
+    MS_CHECK(o.unlisted.isEmpty());
+    MS_CHECK(o.problems.isEmpty());
 
     QFile extra(w->dir + "/notes.txt");
-    TS_REQUIRE(extra.open(QIODevice::WriteOnly));
+    MS_REQUIRE(extra.open(QIODevice::WriteOnly));
     extra.write("note\n");
     extra.close();
-    TS_CHECK(addUnlistedFiles(w->dir).isEmpty());
-    TS_CHECK(!QFile::exists(w->dir + "/manifest.tsrec"));
+    MS_CHECK(addUnlistedFiles(w->dir).isEmpty());
+    MS_CHECK(!QFile::exists(w->dir + "/manifest.msrec"));
     o = openRecord(w->dir);
-    TS_CHECK(o.error.isEmpty());
-    TS_CHECK(o.unlisted.isEmpty());
+    MS_CHECK(o.error.isEmpty());
+    MS_CHECK(o.unlisted.isEmpty());
 }
 
-TS_CASE(a_manifest_of_another_format_is_still_refused)
+// Renamed from TenSense on 2026-12-31: manifest.tsrec, "tensense-record".
+MS_CASE(a_record_saved_by_tensense_still_opens_and_keeps_its_own_manifest)
 {
     const auto w = writeSynthetic();
-    TS_REQUIRE(w->error.isEmpty());
-    QJsonObject man = jsonOf(w->dir + "/manifest.tsrec");
-    man["format"] = "someone-elses-record";
+    MS_REQUIRE(w->error.isEmpty());
+    QJsonObject man = jsonOf(w->dir + "/manifest.msrec");
+    man["format"] = "tensense-record";
+    MS_REQUIRE(QFile::remove(w->dir + "/manifest.msrec"));
     QFile f(w->dir + "/manifest.tsrec");
-    TS_REQUIRE(f.open(QIODevice::WriteOnly | QIODevice::Truncate));
+    MS_REQUIRE(f.open(QIODevice::WriteOnly));
+    f.write(QJsonDocument(man).toJson());
+    f.close();
+    OpenedRecord o = openRecord(w->dir);
+    MS_CHECK(o.error.isEmpty());
+    MS_CHECK(o.unlisted.isEmpty());
+    MS_CHECK(o.problems.isEmpty());
+
+    QFile extra(w->dir + "/notes.txt");
+    MS_REQUIRE(extra.open(QIODevice::WriteOnly));
+    extra.write("note\n");
+    extra.close();
+    MS_CHECK(addUnlistedFiles(w->dir).isEmpty());
+    MS_CHECK(!QFile::exists(w->dir + "/manifest.msrec"));
+    o = openRecord(w->dir);
+    MS_CHECK(o.error.isEmpty());
+    MS_CHECK(o.unlisted.isEmpty());
+}
+
+MS_CASE(a_manifest_of_another_format_is_still_refused)
+{
+    const auto w = writeSynthetic();
+    MS_REQUIRE(w->error.isEmpty());
+    QJsonObject man = jsonOf(w->dir + "/manifest.msrec");
+    man["format"] = "someone-elses-record";
+    QFile f(w->dir + "/manifest.msrec");
+    MS_REQUIRE(f.open(QIODevice::WriteOnly | QIODevice::Truncate));
     f.write(QJsonDocument(man).toJson());
     f.close();
     const OpenedRecord o = openRecord(w->dir);
-    TS_CHECK(o.error.contains("is not a TenSense record manifest"));
+    MS_CHECK(o.error.contains("is not a MatterSense record manifest"));
 }
 
-TS_CASE(a_record_is_never_written_over_an_existing_folder_with_files)
+MS_CASE(a_record_is_never_written_over_an_existing_folder_with_files)
 {
     const auto w = writeSynthetic();
-    TS_REQUIRE(w->error.isEmpty());
+    MS_REQUIRE(w->error.isEmpty());
     const QJsonObject doc = jsonOf(w->dir + "/results/results.json");
     const QString again = writeRecord(w->dir, w->table, w->imp, w->specimen, w->profile, doc);
-    TS_CHECK(!again.isEmpty());
+    MS_CHECK(!again.isEmpty());
 }
 
-TS_CASE(a_specimen_that_disagrees_with_the_analysed_area_is_refused)
+MS_CASE(a_specimen_that_disagrees_with_the_analysed_area_is_refused)
 {
     auto w = writeSynthetic();
-    TS_REQUIRE(w->error.isEmpty());
+    MS_REQUIRE(w->error.isEmpty());
     Specimen other = w->specimen;
     other.diameter = 12e-3;
     const QString err = writeRecord(w->tmp.path() + "/other", w->table, w->imp, other, w->profile,
                                     jsonOf(w->dir + "/results/results.json"));
-    TS_CHECK(err.contains("area"));
+    MS_CHECK(err.contains("area"));
 }
 
-int main() { return ts::test::run(); }
+int main() { return ms::test::run(); }

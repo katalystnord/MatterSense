@@ -1,13 +1,17 @@
-# TenSense - Context File
+# MatterSense - Context File
 
 Open universal testing software: tension, compression and bending, for any
 universal testing machine. Katalyst Nord. Licence LGPL-2.1-or-later.
 
-**Named TenSense on 2026-11-15** (David; it was TenForge): tension
-sensing, as SurView is surface view. Everything followed, the prefix
-too: `ts_core`, `ts-analyse`, `ts::`, `TS_` macros, `manifest.tsrec`.
-Readers also take what was written before: `manifest.tfrec` and the
-`tenforge-*` format names; `tests/fixtures/profiles/` keep them on purpose.
+**Named MatterSense on 2026-12-31** (David): making sense of matter, from
+testing to material card. It was TenForge until 2026-11-15, then TenSense;
+the remit outgrew tension. Everything followed, the prefix too: `ms_core`,
+`ms-analyze`, `ms::`, `MS_` macros, `manifest.msrec`. Readers also take
+what was written before: `manifest.tsrec`, `manifest.tfrec`, and the
+`tensense-*` and `tenforge-*` format names; `tests/fixtures/profiles/`
+keep them on purpose. **`results.json` still says `tensense-results`**:
+GridForge 1.0 looks for that mark, and without it silently loses where a
+test's strain begins.
 
 The full plan and roadmap: [ROADMAP.md](ROADMAP.md). The data contracts:
 [docs/specs/](docs/specs/).
@@ -22,7 +26,7 @@ the rest of the file disagrees with a tenet, the tenet wins.
    co-equal pillars: faithfully record the test, and analyse it by named
    standard procedures. Everything else may only augment them.
 2. **There was no open, hardware-agnostic, ecosystem-native testing
-   application a working scientist could adopt.** This is why TenSense
+   application a working scientist could adopt.** This is why MatterSense
    exists.
 3. **We build our own analysis core from the standards' definitions.**
    Existing code is a source of ideas, not a parent.
@@ -45,10 +49,10 @@ the rest of the file disagrees with a tenet, the tenet wins.
   and rigs are data the software records, not things this project designs.
 - **Scope:** tension, compression, bending (three- and four-point). Later:
   fracture toughness, small punch. Concrete is out of scope.
-- **Independent kits.** SurView, OpenCorr and TenSense never link, import
+- **Independent kits.** SurView, OpenCorr and MatterSense never link, import
   or build against each other's code. Each installs, runs and is useful
   alone. Interop is optional at both ends, through open documented file
-  formats that any third party can also use. TenSense never calls,
+  formats that any third party can also use. MatterSense never calls,
   launches or detects another tool; the user hands files across. Each
   kit's tests run with the others absent.
 - **Klipper** is the machine-side firmware of choice for DIY rigs, talked
@@ -63,7 +67,7 @@ the rest of the file disagrees with a tenet, the tenet wins.
   the status bar. The accent is ember (226, 92, 29), the same in every
   Katalyst Nord program; the logo is an ember curve on GridForge's graphite
   tile. All of it is in `gui/Look`. The look is copied, never code shared.
-- **`ts_analysis` has no Qt.** Pure functions over arrays, Eigen only. A
+- **`ms_analysis` has no Qt.** Pure functions over arrays, Eigen only. A
   configure-time check and a test that compiles every public header with
   no Qt on the include path enforce it.
 - **Standards:** profile parameters carry their source and a confirmed or
@@ -131,20 +135,20 @@ Refuses a commit touching C++ or CMake that does not build and pass.
 ## Layout
 
 ```
-src/analysis/   ts_analysis  standards engine, Eigen only, no Qt
-src/core/       ts_core      record, profiles, calibration, sequencer, drivers API
-src/gui/        ts_gui       the application window
-src/cli/        ts-analyse   headless command line
-profiles/       shipped profiles (JSON), compiled into ts_core
+src/analysis/   ms_analysis  standards engine, Eigen only, no Qt
+src/core/       ms_core      record, profiles, calibration, sequencer, drivers API
+src/gui/        ms_gui       the application window
+src/cli/        ms-analyze   headless command line
+profiles/       shipped profiles (JSON), compiled into ms_core
 tests/          one executable per subject; fixtures/ committed data
 tests/validation/  agreed values and the fetch script for data that is
                 not committed (TENSTAND; Braunschweig ISO 14125, by size)
 docs/specs/     the file contracts: test record, profile, results
 docs/validation/  what each phase was validated against, with every number
 docs/manual/    the user manual; images/ come from the walkthrough
-                (TS_WALKTHROUGH_SHOTS=<dir>)
+                (MS_WALKTHROUGH_SHOTS=<dir>)
 docs/release-notes/  one file per tag, used by the release workflow
-packaging/      desktop entry, logo, man pages (ts-analyse.1 by tools/make-man.py), debian/
+packaging/      desktop entry, logo, man pages (ms-analyze.1 by tools/make-man.py), debian/
 cmake/          Packaging.cmake (Windows and macOS packages), nsis/ (the installer)
 licenses/       each shipped library's license text, once; NOTICE says which is whose
 resources/windows/, resources/macos/  their icons and manifests (tools/make-icons.py)

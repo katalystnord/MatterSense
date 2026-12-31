@@ -1,13 +1,13 @@
-# TenSense test record, version 1
+# MatterSense test record, version 1
 
 **Status: APPROVED by David, 2026-11-12.** It is a contract:
 changes are additive within version 1; anything else is version 2
 (engineering principle 9).
 
-A test record is everything TenSense knows about one test: what was
+A test record is everything MatterSense knows about one test: what was
 measured, how, on what, and with which calibration. It is the thing every
-other tool receives from TenSense, so it must be complete and
-self-describing without TenSense (tenets 6 and 10).
+other tool receives from MatterSense, so it must be complete and
+self-describing without MatterSense (tenets 6 and 10).
 
 ## 1. Principles
 
@@ -31,7 +31,7 @@ self-describing without TenSense (tenets 6 and 10).
 
 ```
 my-test/
-  manifest.tsrec            the index: format, version, files, hashes, provenance
+  manifest.msrec            the index: format, version, files, hashes, provenance
   test.json                 specimen, fixture, profile, machine, calibration
   channels/
     force.csv               one file per channel, each at its own rate
@@ -64,18 +64,18 @@ per channel, because channels arrive at different rates (0.5 Hz to kHz)
 and a single table would force a shared tick or a sea of empty cells:
 either is a conversion the record must not make (tenet 10).
 
-## 3. `manifest.tsrec`
+## 3. `manifest.msrec`
 
 JSON. Its own extension so a program and the file manager can recognise
 a record by one file.
 
 ```json
 {
-  "format": "tensense-record",
+  "format": "mattersense-record",
   "version": "1.0",
   "created": "2026-11-11T14:03:22Z",
   "start": { "host_utc": "2026-11-11T14:03:25.118Z" },
-  "application": { "name": "TenSense", "version": "0.1.0", "build": "<git sha>" },
+  "application": { "name": "MatterSense", "version": "0.1.0", "build": "<git sha>" },
   "files": [
     { "path": "test.json", "role": "metadata", "sha256": "..." },
     { "path": "channels/force.csv", "role": "channel", "channel": "force", "sha256": "..." },
@@ -85,12 +85,14 @@ a record by one file.
 ```
 
 - `start.host_utc` is the instant all `t_*_s` columns count from.
-- The manifest was `manifest.tfrec` before the rename; a reader takes
-  either, and a writer adding files to an older record writes them into
-  its `manifest.tfrec`.
-- `format` was `tenforge-record` before the application was renamed
-  TenSense (2026-11-15). A reader takes both; a writer writes
-  `tensense-record`. Likewise `tenforge-analysis` and `tenforge-results`.
+- The manifest was `manifest.tfrec` until 2026-11-15 and `manifest.tsrec`
+  until 2026-12-31, by the application's names then; a reader takes any of
+  them, and a writer adding files to an older record writes them into the
+  manifest it has.
+- `format` was `tenforge-record`, then `tensense-record`. A reader takes
+  all three; a writer writes `mattersense-record`.
+- `results.json` keeps `tensense-results`, so that programs that read it
+  (GridForge 1.0) still know it.
 - A reader refuses a major version it does not know and says so; it reads
   any minor version of a known major, ignoring fields it does not know.
 - Roles: `metadata`, `channel`, `source`, `frame-index`, `frame`, `field`,
@@ -111,7 +113,7 @@ One row per sample, in arrival order. Columns:
 
 **Imported channels** (1.0 as written by release 0.1): a file imported
 from a machine's export has no host arrival times and usually no device
-clock TenSense can vouch for, so both time columns are empty, never
+clock MatterSense can vouch for, so both time columns are empty, never
 invented; `start.host_utc` is `null`, and `timestamps` in test.json is
 `none`, or `source` when the export's own time column is carried in
 `t_source_s` (section 12). The file itself is kept verbatim under
@@ -159,7 +161,7 @@ may be given as an array, and the profile states how they are combined.
 `grips` (gripping distance), `platens` (initial platen distance),
 `three-point` (support span, loading-edge radius, support radius),
 `four-point` (support span, loading span, radii). These are inputs to the
-stress and strain models, recorded as data; TenSense designs no fixtures.
+stress and strain models, recorded as data; MatterSense designs no fixtures.
 
 ### 5.4 `channels`
 Keyed by channel id:
@@ -208,7 +210,7 @@ one small `analysis.json` that any tool can write:
 
 ```json
 {
-  "format": "tensense-analysis",
+  "format": "mattersense-analysis",
   "version": "1.0",
   "tool": { "name": "SurView", "version": "0.9.2" },
   "created": "2026-11-12T10:15:00Z",
@@ -235,15 +237,15 @@ one small `analysis.json` that any tool can write:
 
 Rules:
 
-1. **TenSense interprets an analysis only where it has an importer** (for
+1. **MatterSense interprets an analysis only where it has an importer** (for
    SurView series CSV and OpenCorr tables, Phase 6). Otherwise it keeps
    the files, lists them, and shows any `results` beside its own,
    labelled with the tool that made them.
-2. **Other tools may write here without TenSense.** The manifest belongs
-   to TenSense: when it opens a record and finds files the manifest does
+2. **Other tools may write here without MatterSense.** The manifest belongs
+   to MatterSense: when it opens a record and finds files the manifest does
    not list, it says so and offers to add them with their hashes. It
    never adopts them silently and never changes them.
-3. **Adding an analysis never changes the record's data or TenSense's
+3. **Adding an analysis never changes the record's data or MatterSense's
    results** (tenet 10).
 4. **`source/` holds inputs only** (e.g. a machine's export); a tool's
    output goes under `analyses/`.
@@ -251,9 +253,9 @@ Rules:
 ### 7.1 Imported DIC fields: `fields/<id>/`
 
 Where an analysis holds per-frame fields (e.g. SurView's `.vtu`, or
-OpenCorr's per-image tables converted), TenSense places a ParaView view
+OpenCorr's per-image tables converted), MatterSense places a ParaView view
 of them under `fields/<id>/` with a `.pvd` collection, `<id>` matching
-the folder under `analyses/`. Each `.vtu` written by TenSense carries in
+the folder under `analyses/`. Each `.vtu` written by MatterSense carries in
 its FieldData: `TimeValue` (seconds from record start; ParaView's XML
 readers use it as time) and `force_at_capture_N`. The join to frames is
 by frame file name or SHA-256 where the tool carries them, never by row
@@ -337,14 +339,14 @@ section 5, route A by time). Now:
   time column in seconds, converted from its stated unit (s, sec, ms,
   min) and nothing else. Its zero is the machine's, never shifted to the
   record's start. Empty in every row when no time column was used.
-- It is **not** `t_device_s`: TenSense does not vouch for the machine's
+- It is **not** `t_device_s`: MatterSense does not vouch for the machine's
   clock, so the record keeps it apart and says whose it is. A channel's
   `timestamps` is `source` when `t_source_s` is filled, else `none`.
 - The channel's `source` gains **`time_column`** and **`time_unit`**: the
   export's column name and unit as written.
 - Which column: found by its name (time, zeit, temps, tempo, tiempo, tid,
   czas, 時間; a date is not a time) when exactly one column matches and
-  its unit is one TenSense reads. When several match, or the unit is not
+  its unit is one MatterSense reads. When several match, or the unit is not
   read, no time is kept and the import's notes say why; the import itself
   goes on. A person may name the column and its unit, or choose none;
   a named column that is missing, or in an unread unit, is refused.

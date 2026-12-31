@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# check-notice.py -- every shared library in TenSense's Windows or macOS
+# check-notice.py -- every shared library in MatterSense's Windows or macOS
 # install is named by a part in NOTICE ("Windows:" lines name DLLs,
 # "macOS:" lines dylibs), so no library ships unaccounted for.
 #

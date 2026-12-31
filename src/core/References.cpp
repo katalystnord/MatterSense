@@ -9,7 +9,7 @@
 
 #include <map>
 
-namespace ts::core {
+namespace ms::core {
 
 namespace {
 
@@ -130,11 +130,11 @@ std::optional<ReferenceCurve> readReferenceCurve(const QString &path, const QStr
         return std::nullopt;
     const auto su = strainUnits().find(strainUnit);
     if (su == strainUnits().end())
-        return fail("\"" + strainUnit + "\" is not a strain unit TenSense reads ("
+        return fail("\"" + strainUnit + "\" is not a strain unit MatterSense reads ("
                     + referenceStrainUnits().join(", ") + ")");
     const auto tu = stressUnits().find(stressUnit);
     if (tu == stressUnits().end())
-        return fail("\"" + stressUnit + "\" is not a stress unit TenSense reads ("
+        return fail("\"" + stressUnit + "\" is not a stress unit MatterSense reads ("
                     + referenceStressUnits().join(", ") + ")");
 
     QStringList names;
@@ -176,4 +176,4 @@ std::optional<ReferenceCurve> readReferenceCurve(const QString &path, const QStr
     return fail("the file has no series named \"" + series + "\"; it has: " + names.join(", "));
 }
 
-} // namespace ts::core
+} // namespace ms::core

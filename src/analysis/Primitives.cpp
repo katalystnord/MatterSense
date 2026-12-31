@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace ts::analysis {
+namespace ms::analysis {
 
 namespace {
 
@@ -173,4 +173,4 @@ Outcome<CurvePoint> firstLocalMinimum(Samples x, Samples y, std::size_t from, st
     return Outcome<CurvePoint>::fail("the curve does not turn upwards again");
 }
 
-} // namespace ts::analysis
+} // namespace ms::analysis

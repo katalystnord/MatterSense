@@ -1,6 +1,6 @@
 name: ports
 
-# TenSense on Windows and macOS: built from conda-forge's Qt and VTK, the
+# MatterSense on Windows and macOS: built from conda-forge's Qt and VTK, the
 # whole suite run, then packaged, and each package installed and run as a
 # user gets it. GridForge's ports workflow, without its solvers.
 
@@ -22,7 +22,7 @@ on:
 
 jobs:
   port:
-    name: TenSense on ${{ matrix.os }}
+    name: MatterSense on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     strategy:
@@ -70,9 +70,9 @@ jobs:
 
       - name: Configure
         run: |
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DTS_INSTALL_RUNTIME=ON \
-            -DTS_VALIDATION_CACHE="$(pwd -W 2>/dev/null || pwd)/validation-data" \
-            -DTS_RUNTIME_DIRS="$CMAKE_PREFIX_PATH/bin"
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DMS_INSTALL_RUNTIME=ON \
+            -DMS_VALIDATION_CACHE="$(pwd -W 2>/dev/null || pwd)/validation-data" \
+            -DMS_RUNTIME_DIRS="$CMAKE_PREFIX_PATH/bin"
 
       - name: Build
         id: build
@@ -100,8 +100,8 @@ jobs:
       - name: Install tree (Windows)
         if: runner.os == 'Windows' && !cancelled() && steps.build.outcome == 'success'
         run: |
-          cmake --install build --prefix dist/TenSense
-          du -sh dist/TenSense
+          cmake --install build --prefix dist/MatterSense
+          du -sh dist/MatterSense
 
       - name: The installer and the .zip (Windows)
         if: runner.os == 'Windows' && !cancelled() && steps.build.outcome == 'success'
@@ -119,7 +119,7 @@ jobs:
       - name: The installer installs, runs and uninstalls (Windows)
         if: runner.os == 'Windows' && !cancelled() && steps.build.outcome == 'success'
         shell: pwsh
-        run: pwsh tools/windows/installer-test.ps1 dist/packages dist/TenSense build/tests
+        run: pwsh tools/windows/installer-test.ps1 dist/packages dist/MatterSense build/tests
 
       # Finder lays out the image's window; one that never answers ends the
       # step, not the job's whole time.
@@ -148,5 +148,5 @@ jobs:
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         with:
           name: packages-${{ matrix.os }}
-          path: dist/packages/TenSense-*
+          path: dist/packages/MatterSense-*
           if-no-files-found: error

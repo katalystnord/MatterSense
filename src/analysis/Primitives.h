@@ -2,7 +2,7 @@
 
 // The engine's primitives: small, pure functions over sampled curves.
 //
-// Every standard in TenSense is built from these (ROADMAP, section 3.1).
+// Every standard in MatterSense is built from these (ROADMAP, section 3.1).
 // They know nothing about a standard, a unit system for display, Qt or a
 // file. Inputs are plain arrays of doubles in SI; outputs say how they were
 // found, and a result that cannot be found says why instead of returning a
@@ -13,7 +13,7 @@
 #include <span>
 #include <string>
 
-namespace ts::analysis {
+namespace ms::analysis {
 
 using Samples = std::span<const double>;
 
@@ -103,4 +103,4 @@ Outcome<CurvePoint> sustainedPeak(Samples x, Samples y, double minDropFraction,
 Outcome<CurvePoint> firstLocalMinimum(Samples x, Samples y, std::size_t from,
                                       std::size_t end);
 
-} // namespace ts::analysis
+} // namespace ms::analysis

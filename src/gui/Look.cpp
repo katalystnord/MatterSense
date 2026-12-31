@@ -13,7 +13,7 @@
 #include <QTextCharFormat>
 #include <QTextCursor>
 
-namespace ts::gui {
+namespace ms::gui {
 
 LookStyle::LookStyle()
     : QProxyStyle(QStyleFactory::create(QStringLiteral("Fusion")))
@@ -72,7 +72,7 @@ void LookStyle::outlineWanted(const QRect &rect, QPainter *painter, const QWidge
 void applyLook(QApplication &app)
 {
     app.setStyle(new LookStyle);
-    app.setWindowIcon(icon(QStringLiteral("tensense")));
+    app.setWindowIcon(icon(QStringLiteral("mattersense")));
 }
 
 void applyLook(QWidget *window)
@@ -187,4 +187,4 @@ void HintLabel::paintEvent(QPaintEvent *)
                fontMetrics().elidedText(text(), Qt::ElideRight, contentsRect().width()));
 }
 
-} // namespace ts::gui
+} // namespace ms::gui

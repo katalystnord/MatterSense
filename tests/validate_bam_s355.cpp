@@ -2,12 +2,12 @@
 //
 // Ten specimens tested to DIN EN ISO 6892-1 by BAM, with the raw machine
 // exports and BAM's own evaluated results (tests/fixtures/bam-s355/,
-// SOURCE.md there). Each export is analysed exactly as ts-analyse would,
+// SOURCE.md there). Each export is analysed exactly as ms-analyze would,
 // with the shipped ISO 6892-1 profile and BAM's measured S0, and compared
 // with what BAM reported:
 //  - ReH and Rm within EN 10002-1 Annex A.5 (relative or absolute limit,
-//    TenSense's reading of the table, as for TENSTAND);
-//  - Fm within 0.5 % (TenSense's band; A.5 has none for force);
+//    MatterSense's reading of the table, as for TENSTAND);
+//  - Fm within 0.5 % (MatterSense's band; A.5 has none for force);
 //  - E printed beside BAM's, without a limit (no standard sets one here).
 
 #include "core/Import.h"
@@ -21,10 +21,10 @@
 
 #include <cmath>
 
-using namespace ts::core;
+using namespace ms::core;
 
-#ifndef TS_FIXTURES
-#error "TS_FIXTURES must point at tests/fixtures"
+#ifndef MS_FIXTURES
+#error "MS_FIXTURES must point at tests/fixtures"
 #endif
 
 namespace {
@@ -32,7 +32,7 @@ namespace {
 struct Specimen {
     QString id;
     QJsonObject reported;
-    ts::analysis::TensionResult result;
+    ms::analysis::TensionResult result;
     QString error;
 };
 
@@ -40,7 +40,7 @@ std::vector<Specimen> &specimens()
 {
     static std::vector<Specimen> all = [] {
         std::vector<Specimen> out;
-        const QString dir = QString(TS_FIXTURES) + "/bam-s355/";
+        const QString dir = QString(MS_FIXTURES) + "/bam-s355/";
         QFile jf(dir + "reported.json");
         if (!jf.open(QIODevice::ReadOnly))
             return out;
@@ -59,7 +59,7 @@ std::vector<Specimen> &specimens()
             else if (!prof.profile)
                 s.error = prof.error;
             else
-                s.result = ts::analysis::analyseTension(imp.input, prof.profile->method);
+                s.result = ms::analysis::analyseTension(imp.input, prof.profile->method);
             out.push_back(s);
         }
         return out;
@@ -67,7 +67,7 @@ std::vector<Specimen> &specimens()
     return all;
 }
 
-const ts::analysis::Determination *find(const Specimen &s, const char *id)
+const ms::analysis::Determination *find(const Specimen &s, const char *id)
 {
     const auto it = s.result.results.find(id);
     return it == s.result.results.end() ? nullptr : &it->second;
@@ -78,28 +78,28 @@ void within(const Specimen &s, const char *id, double ours, double theirs, doubl
 {
     const double limit = std::max(rel * std::fabs(theirs), abs);
     const double dev = ours - theirs;
-    std::printf("  %s %-3s TenSense %10.3f  BAM %10.3f %-3s  diff %+7.3f  limit %.3f\n",
+    std::printf("  %s %-3s MatterSense %10.3f  BAM %10.3f %-3s  diff %+7.3f  limit %.3f\n",
                 qPrintable(s.id), id, ours, theirs, unit, dev, limit);
     if (!(std::fabs(dev) <= limit))
-        ts::test::fail(__FILE__, __LINE__, (s.id + " " + id + " outside its limit").toStdString());
+        ms::test::fail(__FILE__, __LINE__, (s.id + " " + id + " outside its limit").toStdString());
 }
 
 } // namespace
 
-TS_CASE(all_ten_bam_specimens_are_read_and_analysed)
+MS_CASE(all_ten_bam_specimens_are_read_and_analysed)
 {
-    TS_CHECK(specimens().size() == 10);
+    MS_CHECK(specimens().size() == 10);
     for (const auto &s : specimens())
         if (!s.error.isEmpty())
-            ts::test::fail(__FILE__, __LINE__, (s.id + ": " + s.error).toStdString());
+            ms::test::fail(__FILE__, __LINE__, (s.id + ": " + s.error).toStdString());
 }
 
-TS_CASE(upper_yield_strength_matches_bam_within_annex_a5)
+MS_CASE(upper_yield_strength_matches_bam_within_annex_a5)
 {
     for (const auto &s : specimens()) {
         const auto *d = find(s, "ReH");
         if (!d || !d->determined) {
-            ts::test::fail(__FILE__, __LINE__,
+            ms::test::fail(__FILE__, __LINE__,
                            (s.id + " ReH not determined: " + (d ? QString::fromStdString(d->reason) : ""))
                                .toStdString());
             continue;
@@ -109,13 +109,13 @@ TS_CASE(upper_yield_strength_matches_bam_within_annex_a5)
     }
 }
 
-TS_CASE(tensile_strength_and_maximum_force_match_bam)
+MS_CASE(tensile_strength_and_maximum_force_match_bam)
 {
     for (const auto &s : specimens()) {
         const auto *rm = find(s, "Rm");
         const auto *fm = find(s, "Fm");
         if (!rm || !rm->determined || !fm || !fm->determined) {
-            ts::test::fail(__FILE__, __LINE__, (s.id + " Rm or Fm not determined").toStdString());
+            ms::test::fail(__FILE__, __LINE__, (s.id + " Rm or Fm not determined").toStdString());
             continue;
         }
         const double fmBam = s.reported.value("Fm_kN").toDouble();
@@ -125,24 +125,24 @@ TS_CASE(tensile_strength_and_maximum_force_match_bam)
     }
 }
 
-TS_CASE(elongations_past_the_extensometer_are_refused_with_the_reason)
+MS_CASE(elongations_past_the_extensometer_are_refused_with_the_reason)
 {
     for (const auto &s : specimens())
         for (const char *id : {"Agt", "Ag", "At", "A"}) {
             const auto *d = find(s, id);
             if (!d || d->determined || d->reason.find("extension") == std::string::npos)
-                ts::test::fail(__FILE__, __LINE__,
+                ms::test::fail(__FILE__, __LINE__,
                                (s.id + " " + id + " should be refused: the extensometer was removed").toStdString());
         }
 }
 
-TS_CASE(modulus_beside_bam_for_the_record_without_a_limit)
+MS_CASE(modulus_beside_bam_for_the_record_without_a_limit)
 {
     for (const auto &s : specimens()) {
         const auto *e = find(s, "E");
-        std::printf("  %s E   TenSense %7.1f  BAM %5.0f GPa (no limit)\n", qPrintable(s.id),
+        std::printf("  %s E   MatterSense %7.1f  BAM %5.0f GPa (no limit)\n", qPrintable(s.id),
                     e && e->determined ? e->value * 1e-9 : NAN, s.reported.value("E_GPa").toDouble());
     }
 }
 
-int main() { return ts::test::run(); }
+int main() { return ms::test::run(); }

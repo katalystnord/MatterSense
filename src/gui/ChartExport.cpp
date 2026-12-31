@@ -24,7 +24,7 @@
 #include <vtkRenderWindow.h>
 #include <vtkSVGExporter.h>
 
-namespace ts::gui {
+namespace ms::gui {
 
 namespace {
 
@@ -372,7 +372,7 @@ QByteArray chartSvg(vtkRenderWindow *window, QString *error)
     vtkNew<vtkSVGExporter> svg;
     svg->SetRenderWindow(window);
     svg->SetFileName(path.toLocal8Bit().constData());
-    svg->SetTitle("TenSense chart");
+    svg->SetTitle("MatterSense chart");
     svg->DrawBackgroundOn();
     svg->TextAsPathOff();  // text stays text: searchable, editable in a drawing program
     svg->Write();
@@ -427,7 +427,7 @@ QString writeChart(const QByteArray &svg, const QString &path, int pngWidthPx)
         QPdfWriter pdf(path);
         pdf.setPageSize(QPageSize(QSizeF(wMm, hMm), QPageSize::Millimeter));
         pdf.setPageMargins(QMarginsF(0, 0, 0, 0));
-        pdf.setTitle("TenSense chart");
+        pdf.setTitle("MatterSense chart");
         QPainter p;
         if (!p.begin(&pdf))
             return "cannot write " + path;
@@ -488,6 +488,6 @@ void drawImageAsSvg(QTextDocument *doc, const QString &name, const QByteArray &s
                                            new SvgImageHandler(doc, name, svg));
 }
 
-} // namespace ts::gui
+} // namespace ms::gui
 
 #include "ChartExport.moc"

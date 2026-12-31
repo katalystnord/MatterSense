@@ -1,5 +1,5 @@
 #!/usr/bin/make -f
-# TenSense's .deb (built by tools/make-deb.sh).
+# MatterSense's .deb (built by tools/make-deb.sh).
 export DEB_BUILD_MAINT_OPTIONS = hardening=+all
 
 %:
@@ -7,7 +7,7 @@ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
 
 override_dh_auto_configure:
 	dh_auto_configure -- -DCMAKE_BUILD_TYPE=Release \
-	    -DTS_VALIDATION_DOWNLOADS=OFF -DTS_BUILD_ID="$$(cat debian/build-id)"
+	    -DMS_VALIDATION_DOWNLOADS=OFF -DMS_BUILD_ID="$$(cat debian/build-id)"
 
 # The suite runs before every commit and in CI; here it would need a display.
 override_dh_auto_test:
@@ -15,5 +15,5 @@ override_dh_auto_test:
 # LGPL's text is Debian's own copy (debian/copyright); licenses/ is for the
 # libraries the other packages carry, and this one uses the system's.
 execute_after_dh_auto_install:
-	rm -r debian/tensense/usr/share/doc/tensense/LICENSE \
-	    debian/tensense/usr/share/doc/tensense/licenses
+	rm -r debian/mattersense/usr/share/doc/mattersense/LICENSE \
+	    debian/mattersense/usr/share/doc/mattersense/licenses

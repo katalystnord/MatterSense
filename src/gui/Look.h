@@ -1,6 +1,6 @@
 #pragma once
 
-// How TenSense looks: Qt's Fusion style with the family's ember accent, the
+// How MatterSense looks: Qt's Fusion style with the family's ember accent, the
 // colors of messages by what they mean, and the icons. The accent and the
 // icons are GridForge's (David, 2026-12-30: every Katalyst Nord program has
 // the same accent, so they are seen to be one family). The programs share
@@ -15,7 +15,7 @@
 class QApplication;
 class QPlainTextEdit;
 
-namespace ts::gui {
+namespace ms::gui {
 
 // The accent: the line under a chosen tab, the outline of the field the
 // next step is about, the curve.
@@ -71,4 +71,4 @@ protected:
     void paintEvent(QPaintEvent *event) override;
 };
 
-} // namespace ts::gui
+} // namespace ms::gui

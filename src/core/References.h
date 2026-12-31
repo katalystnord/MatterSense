@@ -16,7 +16,7 @@
 #include <optional>
 #include <vector>
 
-namespace ts::core {
+namespace ms::core {
 
 struct PlotTracerSeries {
     QString name;
@@ -58,4 +58,4 @@ std::optional<ReferenceCurve> readReferenceCurve(const QString &path, const QStr
                                                  const QString &stressColumn,
                                                  const QString &stressUnit, QString *error);
 
-} // namespace ts::core
+} // namespace ms::core

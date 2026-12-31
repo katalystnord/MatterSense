@@ -9,7 +9,7 @@
 #include <cmath>
 #include <map>
 
-namespace ts::core {
+namespace ms::core {
 
 namespace {
 
@@ -219,7 +219,7 @@ bool knownUnit(const QString &u)
     return false;
 }
 
-// The unit a column's name carries, when it is one TenSense knows: after
+// The unit a column's name carries, when it is one MatterSense knows: after
 // the last underscore ("force_kN"), in brackets at the end ("Force (kN)"),
 // or as the last word ("Load N", Instron Merlin). A bare number is never
 // taken as a unit ("Extension 1" is not a strain).
@@ -801,7 +801,7 @@ TensionImport toTension(const Table &t, const TensionMapping &m)
         const auto a = parseQuantity(p->value + " " + p->unit, "area");
         if (!a)
             return fail("the file gives the cross-section area as \"" + p->value + " " + p->unit
-                        + "\", which is not an area TenSense reads");
+                        + "\", which is not an area MatterSense reads");
         out.input.area = *a;
         out.notes << "cross-section area S0 from the file's \"" + p->key + "\"";
     } else {
@@ -820,7 +820,7 @@ TensionImport toTension(const Table &t, const TensionMapping &m)
         const auto g = parseQuantity(p->value + " " + p->unit, "length");
         if (!g)
             return fail("the file gives the extensometer gauge length as \"" + p->value + " "
-                        + p->unit + "\", which is not a length TenSense reads");
+                        + p->unit + "\", which is not a length MatterSense reads");
         out.input.gaugeLength = *g;
         out.notes << "extensometer gauge length from the file's \"" + p->key + "\"";
     } else {
@@ -863,7 +863,7 @@ TensionImport toTension(const Table &t, const TensionMapping &m)
             return fail("no known time unit for column \"" + t.names[tc] + "\" (found \"" + tu
                         + "\"); give one, e.g. s");
         out.notes << "\"" + t.names[tc] + "\" looks like the machine's time, but its unit \"" + tu
-                         + "\" is not one TenSense reads; no time is kept";
+                         + "\" is not one MatterSense reads; no time is kept";
         return out;
     }
     out.timeColumn = t.names[tc];
@@ -967,4 +967,4 @@ QStringList knownUnits(const QString &dimension)
     return out;
 }
 
-} // namespace ts::core
+} // namespace ms::core

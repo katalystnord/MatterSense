@@ -1,6 +1,6 @@
-# TenSense manual
+# MatterSense manual
 
-For TenSense 0.3. This manual grows with each release; what is not here
+For MatterSense 0.3. This manual grows with each release; what is not here
 yet is listed under [What 0.3 does not do](#what-03-does-not-do).
 
 1. [Installing](#installing)
@@ -14,19 +14,19 @@ yet is listed under [What 0.3 does not do](#what-03-does-not-do).
 9. [Test records](#test-records)
 10. [Into other tools: spreadsheets, FreeCAD, CalculiX, VTK, PMD](#into-other-tools-spreadsheets-freecad-calculix-vtk-pmd)
 11. [Reference curves from PlotTracer](#reference-curves-from-plottracer)
-12. [Without a window: ts-analyse](#without-a-window-ts-analyse)
+12. [Without a window: ms-analyze](#without-a-window-ms-analyze)
 13. [What 0.3 does not do](#what-03-does-not-do)
 
 ## Installing
 
-From the [download page](https://github.com/katalystnord/TenSense/releases/latest):
+From the [download page](https://github.com/katalystnord/MatterSense/releases/latest):
 
 | | |
 |---|---|
-| Windows | `TenSense-0.3.1-Windows-x86_64.exe`, or the `.zip`, which needs no installing |
-| macOS 13 or newer | `TenSense-0.3.1-macOS-arm64.dmg` (M chips) or `-x86_64.dmg` (Intel) |
-| Ubuntu 26.04 or newer | `sudo apt install ./tensense_0.3.1-1_amd64.deb` |
-| Other Linux of about that age | `chmod +x TenSense-0.3.1-x86_64.AppImage`, then run it |
+| Windows | `MatterSense-0.3.1-Windows-x86_64.exe`, or the `.zip`, which needs no installing |
+| macOS 13 or newer | `MatterSense-0.3.1-macOS-arm64.dmg` (M chips) or `-x86_64.dmg` (Intel) |
+| Ubuntu 26.04 or newer | `sudo apt install ./mattersense_0.3.1-1_amd64.deb` |
+| Other Linux of about that age | `chmod +x MatterSense-0.3.1-x86_64.AppImage`, then run it |
 
 The first time, Windows may say it "protected your PC": choose More info,
 then Run anyway. On a Mac, open it once, then press Open Anyway in System
@@ -40,11 +40,11 @@ To build it yourself, see [Building](../../README.md#building).
 
 ## Analysing a tensile test
 
-TenSense reads the file your testing machine exports: a CSV or text
+MatterSense reads the file your testing machine exports: a CSV or text
 file of columns, whatever its dialect (comma, semicolon or tab; decimal
 point or comma; a block of `key;value` lines above the header; units in a
 row of their own or in the column names). Nothing in the file is changed;
-TenSense only reads it.
+MatterSense only reads it.
 
 Exports checked with real files from: **ZwickRoell** testXpert III (and a
 French-language Zwick export); **Instron** Bluehill 2 and 3 (also in
@@ -58,7 +58,7 @@ Portuguese and Japanese; a controller's set point ("Sollwert",
 do, the window asks which column is which.
 
 **Several specimens in one file.** Trapezium can write a batch's
-specimens side by side, each under its title. TenSense then asks which
+specimens side by side, each under its title. MatterSense then asks which
 one to analyse ("Specimen in the file", under Data; `--specimen`
 on the command line) and never picks one by itself. Each specimen is
 read with its own rows only. The results and the record say which
@@ -70,12 +70,12 @@ and again in N), the name means the first, and the notes say so.
 **The machine software's own results.** Some exports carry the results
 the machine's software computed (Instron Bluehill writes a "Results
 Table" above the curve; an MTS 793 file can hold a second, unlabelled
-acquisition after the curve). TenSense shows them under its own results, in
+acquisition after the curve). MatterSense shows them under its own results, in
 a section of their own, exactly as written: they are the file's, not
-TenSense's, and TenSense neither checks nor uses them. Side by side they
+MatterSense's, and MatterSense neither checks nor uses them. Side by side they
 show where two methods differ: a modulus found by Bluehill's "Automatic
 Young's" is not ISO 527-1's fit between 0.05 % and 0.25 % strain. When
-the file's own results give the area its software used, TenSense takes
+the file's own results give the area its software used, MatterSense takes
 it; if the file's header gives dimensions that do not match it (Bluehill
 can keep a method's default width and thickness there), the notes say so.
 
@@ -121,14 +121,14 @@ length.
   fibre composites in three-point (method A) or four-point (method B)
   bending (see [Bending tests](#bending-tests)).
 
-**A profile file...** loads a procedure you wrote yourself in TenSense's
+**A profile file...** loads a procedure you wrote yourself in MatterSense's
 profile format ([docs/specs/profile-v1.md](../specs/profile-v1.md)).
 Results from it are labelled as coming from a user profile.
 
 ### 2. Data
 
 Press **Open data...** (or **File > Open data**, Ctrl+O) and choose the
-file. TenSense finds the force column and the extension, deformation or
+file. MatterSense finds the force column and the extension, deformation or
 deflection column by their names (force, load, Kraft; extensometer first,
 then extension, deflection, deformation, Verformung, Durchbiegung,
 Déformation and others, then a crosshead or position column), and their
@@ -142,7 +142,7 @@ strain needs no gauge length.
 **Time column** is the machine's own clock (Time, Zeit, Laufzeit,
 Temps, Tempo and others), in s, ms or min. It is optional and nothing
 waits on it: when the file names one column as time and states a unit
-TenSense reads, it is chosen for you; otherwise it stays **None** and the
+MatterSense reads, it is chosen for you; otherwise it stays **None** and the
 notes say why. A record keeps it beside every channel, so frames from a
 separate camera can later be matched to the force by time (SurView does
 this). Choose **None** to leave it out.
@@ -157,13 +157,13 @@ inner diameter), or the cross-section S0 directly if that is all you
 have. S0 is shown as soon as it can be computed. Then enter the
 extensometer gauge length Le.
 
-If the file states S0 (`So`) or Le in its header block, TenSense fills
+If the file states S0 (`So`) or Le in its header block, MatterSense fills
 them in and says so; check them against your specimen.
 
 The specimen id and material are optional; they appear in the report and
 the record.
 
-As soon as nothing is missing, TenSense analyses the test. Change
+As soon as nothing is missing, MatterSense analyses the test. Change
 anything on the left and the results follow at once.
 
 ![Analysed: the curve with the elastic line and each result, the conformity statement and the results](images/analysed.png)
@@ -182,7 +182,7 @@ deflection was measured**:
 - **Mid-span (deflectometer)**: a deflection gauge under the middle of
   the beam.
 
-The two give strains about 15 % apart, so TenSense asks rather than
+The two give strains about 15 % apart, so MatterSense asks rather than
 assumes. In three-point bending they are the same place and it does not
 ask.
 
@@ -209,7 +209,7 @@ the cross-section as for tension, then **L0, the length the deformation
 is measured over**: the specimen's height between the platens when the
 column is the platens' travel, or the extensometer's gauge length.
 
-Machines often record compression as negative force and travel. TenSense
+Machines often record compression as negative force and travel. MatterSense
 takes the test's own direction as positive and says so in the notes; the
 file and the record keep its signs.
 
@@ -228,7 +228,7 @@ own deflection. **Machine compliance...** under the data takes a table
 of force against that deflection, measured without a specimen (a CSV
 with a force column and a displacement column, units stated), and
 subtracts it from the travel before strain is worked out. The table must
-cover the largest force of the test; TenSense never extrapolates it and
+cover the largest force of the test; MatterSense never extrapolates it and
 says so if it does not. **None** removes it. A record keeps the table
 with the test.
 
@@ -250,7 +250,7 @@ been verified, so nobody mistakes them for certified values.
 **The table** gives each result rounded as the procedure states, with its
 unit. A result that could not be found says why, for example *"no yield
 point: no sustained fall in stress before the maximum"*, or that the
-extensometer stopped before fracture. TenSense never fills a gap with a
+extensometer stopped before fracture. MatterSense never fills a gap with a
 guess.
 
 **The chart** shows stress against strain, the elastic line the modulus
@@ -295,7 +295,7 @@ wide.
 name the file `.html`. The chart in either is the same vector figure. The report holds the conformity statement and its
 reasons, the specimen, the chart, every result or the reason it is
 missing, any flags, and the provenance: the data file's name and SHA-256,
-the procedure's version and SHA-256, and the TenSense version and build.
+the procedure's version and SHA-256, and the MatterSense version and build.
 Anyone holding the same file can check that it is the one analysed.
 
 ## Test records
@@ -304,7 +304,7 @@ Anyone holding the same file can check that it is the one analysed.
 
 ```
 S355-07/
-  manifest.tsrec      every file below, with its SHA-256
+  manifest.msrec      every file below, with its SHA-256
   test.json           specimen, fixture, procedure, where each channel came from
   channels/           force and extension (or deformation, or deflection),
                       the file's value beside the SI value
@@ -314,16 +314,16 @@ S355-07/
 
 The format is open and described in
 [docs/specs/test-record-v1.md](../specs/test-record-v1.md); any tool can
-read it without TenSense.
+read it without MatterSense.
 
-**File > Open record** opens a record by its `manifest.tsrec`. TenSense
+**File > Open record** opens a record by its `manifest.msrec`. MatterSense
 analyses it again and tells you, above the fields:
 
 - if a file in the record has changed or gone missing since it was saved;
 - if a stored result differs from what a fresh analysis gives (for
   instance after the procedure was updated);
 - if the folder holds files the manifest does not list, for example a
-  script or a DIC analysis you put under `analyses/`. TenSense never
+  script or a DIC analysis you put under `analyses/`. MatterSense never
   adopts them silently: **Add them to the record's manifest** records
   them with their hashes, and changes nothing else.
 
@@ -343,19 +343,19 @@ them as text above the table, and in Python
 `pandas.read_csv(path, comment="#")` skips them. An empty cell is a value
 that is not a number, never a zero.
 
-**The CSV style is yours to choose, in File > Options.** TenSense's own is
+**The CSV style is yours to choose, in File > Options.** MatterSense's own is
 a point for decimals and a comma between columns. A spreadsheet set to
 Swedish, German, French and many other languages expects a comma for
 decimals and a semicolon between columns, and reads anything else into
 one column: choose **Decimal mark: Comma (1,5)** there, and the columns
 move to semicolons on their own (a comma cannot be both). A tab between
 columns is offered too. The choice is kept for the next session, in
-`~/.config/TenSense/preferences.json` on Linux, and the status bar names
+`~/.config/MatterSense/preferences.json` on Linux, and the status bar names
 the style each time a curve is written. Records are not affected: their
 files always keep a point and a comma, as their specification says, so
 every program reads every record alike. If the preferences file cannot be
-used (damaged, or from a newer TenSense), the window says so and uses
-TenSense's own until you choose again.
+used (damaged, or from a newer MatterSense), the window says so and uses
+MatterSense's own until you choose again.
 
 **File > Export for FreeCAD and CalculiX...** writes three files:
 
@@ -393,39 +393,39 @@ Ontology, for PMD's knowledge graphs.
 elsewhere, for example a figure from a paper digitised with PlotTracer,
 beside your test's own: choose PlotTracer's JSON export, then the curve,
 which column is strain and which is stress, and their units (PlotTracer
-does not record units; TenSense proposes them from the column names).
+does not record units; MatterSense proposes them from the column names).
 It is drawn dashed and named, appears in exported figures and the report,
 is kept in the record with its file, and is never used by the analysis.
 
-## Without a window: ts-analyse
+## Without a window: ms-analyze
 
 The same analysis from the command line, for scripts:
 
 ```bash
-ts-analyse --list-profiles
-ts-analyse --profile iso-6892-1-2019 --area "120.6 mm2" --gauge-length "50 mm" export.csv
-ts-analyse --profile iso-527-1-2019 --area "40 mm2" --json results.json export.csv
-ts-analyse --profile iso-178-2019 --width "10 mm" --thickness "4 mm" --span "64 mm" export.csv
-ts-analyse --profile iso-14125-1998-four-point --loading-span "15 mm" \
+ms-analyze --list-profiles
+ms-analyze --profile iso-6892-1-2019 --area "120.6 mm2" --gauge-length "50 mm" export.csv
+ms-analyze --profile iso-527-1-2019 --area "40 mm2" --json results.json export.csv
+ms-analyze --profile iso-178-2019 --width "10 mm" --thickness "4 mm" --span "64 mm" export.csv
+ms-analyze --profile iso-14125-1998-four-point --loading-span "15 mm" \
            --deflection-at loading-points --force-unit N --extension-unit mm zwick.csv
-ts-analyse --profile iso-604-2002 --width "10 mm" --thickness "4 mm" \
+ms-analyze --profile iso-604-2002 --width "10 mm" --thickness "4 mm" \
            --gauge-length "10 mm" --compliance machine.csv export.csv
 ```
 
 `--curve-csv <file>`, `--freecad <name>`, `--vtp <file>` and
 `--pmd <file>` write the exports above; `--csv-decimal comma` with
 `--csv-separator semicolon` (or `tab`) writes the curve CSV, and the
-results.csv from `--csv`, in the European style. ts-analyse does not read the window's options, so a
+results.csv from `--csv`, in the European style. ms-analyze does not read the window's options, so a
 script writes the same file on every machine; `--record <folder>` saves the test as a record.
 
-When something is missing, ts-analyse says what, in the window's words,
+When something is missing, ms-analyze says what, in the window's words,
 with the option that supplies it.
 
-`ts-analyse --help` lists every option.
+`ms-analyze --help` lists every option.
 
 ## What 0.3 does not do
 
-- **Files only.** Running a machine arrives in 0.4; until then TenSense
+- **Files only.** Running a machine arrives in 0.4; until then MatterSense
   analyses what another program recorded.
 - **Exports for simulation from tension only.** The hardening curve and
   the PMD file come from tensile tests; the FreeCAD card also takes a

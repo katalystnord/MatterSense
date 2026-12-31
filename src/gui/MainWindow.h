@@ -28,14 +28,14 @@ class QVTKOpenGLNativeWidget;
 class vtkChartXY;
 class vtkContextView;
 
-namespace ts::gui {
+namespace ms::gui {
 
 // The analysis window: choose a procedure, open a machine export, say which
 // columns are force and displacement, enter the specimen and fixture, read
 // the results, export a report, save a record. Tension, compression and
 // bending: the procedure's mode decides which fields are shown.
 //
-// All state and every decision live in ts::core::Session; the window shows
+// All state and every decision live in ms::core::Session; the window shows
 // it, writes the user's edits into it and asks it what to do next. The
 // status bar always says the one next step.
 //
@@ -60,7 +60,7 @@ public:
     // turns that off so it can drive Qt's dialog like a user would.
     static void setNativeDialogs(bool on);
 
-    const ts::core::Session &session() const { return m_session; }
+    const ms::core::Session &session() const { return m_session; }
 
 public slots:
     void openData();
@@ -115,7 +115,7 @@ private:
     void readWindowFields();
     QByteArray chartSvg(QString *error = nullptr) const;
 
-    ts::core::Session m_session;
+    ms::core::Session m_session;
     bool m_updating = false;
 
     HintLabel *m_next = nullptr;
@@ -182,8 +182,8 @@ private:
 
     // How exports are written (File > Options), kept between sessions. A
     // file that could not be used is said in the notices, never used.
-    ts::core::Preferences m_prefs;
+    ms::core::Preferences m_prefs;
     QString m_prefsProblem;
 };
 
-} // namespace ts::gui
+} // namespace ms::gui

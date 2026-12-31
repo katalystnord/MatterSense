@@ -3,14 +3,14 @@
 #include <QString>
 
 // The application's name and what it is, said once. The window title, the
-// command line and every file TenSense writes take them from here, so the
+// command line and every file MatterSense writes take them from here, so the
 // subtitle a reader first meets is the same everywhere.
 
-namespace ts::core {
+namespace ms::core {
 
-QString applicationName();      // "TenSense"
+QString applicationName();      // "MatterSense"
 QString applicationSubtitle();  // "open universal testing software"
 QString applicationVersion();
 QString applicationBuild();      // git describe at configure time; "unknown" outside git
 
-} // namespace ts::core
+} // namespace ms::core

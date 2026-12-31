@@ -1,4 +1,4 @@
-Source: tensense
+Source: mattersense
 Section: science
 Priority: optional
 Maintainer: Katalyst Nord <katalystnord@users.noreply.github.com>
@@ -11,23 +11,25 @@ Build-Depends: debhelper-compat (= 13),
                libgl-dev,
                libeigen3-dev
 Standards-Version: 4.7.0
-Homepage: https://github.com/katalystnord/TenSense
-Vcs-Git: https://github.com/katalystnord/TenSense.git
-Vcs-Browser: https://github.com/katalystnord/TenSense
+Homepage: https://github.com/katalystnord/MatterSense
+Vcs-Git: https://github.com/katalystnord/MatterSense.git
+Vcs-Browser: https://github.com/katalystnord/MatterSense
 Rules-Requires-Root: no
 
-Package: tensense
+Package: mattersense
 Architecture: amd64
 Depends: ${shlibs:Depends},
          ${misc:Depends},
          qt6-qpa-plugins,
          qt6-svg-plugins
+Conflicts: tensense
+Replaces: tensense
 Description: materials testing software: tension, compression and bending
- TenSense opens the file a universal testing machine exported, analyses it
+ MatterSense opens the file a universal testing machine exported, analyses it
  by a named standard procedure (ISO 6892-1, ISO 527, ISO 178, ISO 14125,
  ISO 844 and others), and shows the curve, the results and how each was made.
  .
  It reads the exports of ZwickRoell, Instron, MTS and Shimadzu machines and
  plain CSV, and writes figures, a report, and files for spreadsheets,
  FreeCAD, CalculiX and VTK. The same analysis runs without a window as
- ts-analyse.
+ ms-analyze.

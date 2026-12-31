@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-# fix-bundle.py -- makes TenSense.app load only what it carries, then signs
+# fix-bundle.py -- makes MatterSense.app load only what it carries, then signs
 # it ad hoc (cmake/Packaging.cmake runs it). GridForge's, unchanged but for names.
 #
-#   python3 tools/macos/fix-bundle.py TenSense.app
+#   python3 tools/macos/fix-bundle.py MatterSense.app
 #   python3 tools/macos/fix-bundle.py FOLDER LIBDIR
 #
 # The second form is for a folder that is not an app: LIBDIR stands for
@@ -81,7 +81,7 @@ def resolve(dep, path, rpaths):
 
 def main():
     if len(sys.argv) not in (2, 3):
-        print("usage: fix-bundle.py TenSense.app | fix-bundle.py FOLDER LIBDIR", file=sys.stderr)
+        print("usage: fix-bundle.py MatterSense.app | fix-bundle.py FOLDER LIBDIR", file=sys.stderr)
         return 2
     app = os.path.abspath(sys.argv[1])
     if len(sys.argv) == 3:
