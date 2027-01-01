@@ -247,6 +247,12 @@ before submitting, the reviewer or reader with the published data, and anyone
 who builds on data from several papers. It needs no material card, and every
 new kind of test must be useful this way on its own.
 
+- **Status, 2027-01-01:** done on the branch `second-opinion`: the reported
+  values beside ours and why they differ (results-v1, section 8), the methods
+  text, PlotTracer files of several graphs, CONTRIBUTING.md. Waiting for
+  David: the series contract ([docs/specs/series-v1.md](docs/specs/series-v1.md),
+  a draft), which the whole dataset, the results table and the package for the
+  archive rest on.
 - **The reported values beside ours.** Typed in, or read from the export where
   the machine's own results are in it; the difference shown for each.
 - **Why they differ.** The usual causes tried and named: the part of the curve

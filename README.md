@@ -114,7 +114,7 @@ they are. Every result says how it was made, or why it could not be.
 **Every result is currently "aligned", not "to the standard".** The
 profiles' parameters are entered from public sources and stay marked
 unconfirmed until checked against the purchased standards, and calibration
-certificates can be recorded only from release 0.6. The results say so, with
+certificates cannot be recorded yet. The results say so, with
 each reason.
 
 ## Validation
@@ -138,6 +138,11 @@ each reason.
 Details: [docs/validation/phase-1.md](docs/validation/phase-1.md) (tension)
 and [docs/validation/phase-3.md](docs/validation/phase-3.md) (compression
 and bending, with what is not yet validated).
+
+## Contributing
+
+A file your machine wrote that MatterSense cannot read, or a number you do not
+agree with, helps as much as code: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Built with
 

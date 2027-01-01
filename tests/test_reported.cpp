@@ -131,6 +131,22 @@ MS_CASE(another_cross_section_is_worked_out_from_the_strengths)
     MS_CHECK(!hasCause(compared(s, "Rm"), "cross-section"));
 }
 
+MS_CASE(bams_strip_with_a_kink_is_explained_by_the_part_before_it)
+{
+    // Zd3's recording starts with a kink (docs/validation/phase-1.md): the
+    // procedure's window runs across it and gives 158.7 GPa. BAM reports 195.
+    Session s;
+    s.profile = "iso-6892-1-2019";
+    MS_REQUIRE(s.openData(fixture("bam-s355/Zd3.csv")).isEmpty());
+    s.specimen.shape = Specimen::Shape::GivenArea;
+    s.specimen.area = 120.7e-6;
+    s.reported.values = {{"E", "195", "GPa"}};
+    const auto c = compared(s, "E");
+    MS_CHECK(differenceText(c) == "23 % higher");
+    MS_REQUIRE(hasCause(c, "modulus-window"));
+    MS_CHECK(causes(c).contains("from 0 to 0.05 % strain"));
+}
+
 MS_CASE(the_usual_parts_of_a_metals_curve_stop_before_it_yields)
 {
     // 300 GPa is no part of this curve; what is offered instead must be

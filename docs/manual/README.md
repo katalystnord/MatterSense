@@ -244,7 +244,7 @@ aligned, never to the standard, because:
   from public sources and are marked unconfirmed until checked against
   the purchased text of the standard;
 - no calibration certificate for the force or extension measurement can
-  be recorded yet (that arrives with calibration, release 0.6).
+  be recorded yet (that comes in a later release).
 
 The results follow the standard's method; the label says what has not
 been verified, so nobody mistakes them for certified values.

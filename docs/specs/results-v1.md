@@ -124,7 +124,7 @@ separator, a quote or a line break. (Added 2026-12-16.)
 
 Statistics over several tests (mean, sd, ISO 2602 interval, Weibull) go
 in a separate series file referencing each test's `results.json` by
-SHA-256. Specified with Phase 2, when the GUI first handles series.
+SHA-256. Drafted in [series-v1.md](series-v1.md), for release 0.6.
 
 ## 5. Decisions (David, 2026-11-12)
 
