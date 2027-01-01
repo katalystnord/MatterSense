@@ -97,7 +97,9 @@ Every field is optional, and none is asked for or assumed:
 
 1. **The state a value was measured in**, kept with the value's source:
    relative humidity, temperature, moisture content, and how the specimen was
-   conditioned. The smallest step, and the first.
+   conditioned. The smallest step, and the first. Its simplest form is the one
+   plastics data sheets use: dry, or conditioned at 50 % humidity. That suits
+   nylon; cardboard and wood need the humidity or moisture content itself.
 2. Water held at each relative humidity, as a table; wetting and drying apart
    if known.
 3. Stiffness, yield and strength by moisture content, as tables, by direction
@@ -131,3 +133,25 @@ a sensor inside:
 **Where it would be kept.** In the comment block (section 3), as `Damping` is,
 until FreeCAD has a model for it. Its model format has table properties, so a
 model of our own may be possible; not tried.
+
+## 8. Proposal: how values are defined, and other formats
+
+**Status: proposed 2027-01-01 with GridForge; the direction is agreed with
+David, nothing is built.**
+
+1. **The card stays `.FCMat`**, with FreeCAD's names for the fields.
+2. **A value is defined by the standard for its material**, named in its source
+   as now. Metals: ISO 6892-1. Plastics: the test standards that ISO 10350-1
+   (single values) and ISO 11403 (curves) call for, which the CAMPUS database
+   of suppliers' data is built on. Fiber composites: ISO 10350-2. Plastic films
+   and sheets under 1 mm: ISO 527-3. Paper and board: not looked into yet.
+3. **Bending stiffness gives both numbers.** The card's value is corrected for
+   shear (section 5), which is what a simulation needs; the value as tested is
+   named in its source, which is what a data sheet gives.
+4. **Other formats when someone needs them**, as files read or written, never
+   as a dependency. MatML 3.1 first: Ansys Workbench exports and imports it.
+   VMAP after that: it carries whole simulation results, material being one of
+   its four parts. ISO 10303-235 is not planned.
+
+Known from the standards' published descriptions, not their text. Before any
+field is fixed, ISO 10350-1:2025 is to be read for its conditions.
