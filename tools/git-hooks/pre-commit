@@ -48,6 +48,11 @@ if ! cmake --build "$build" >"$log" 2>&1; then
     exit 1
 fi
 
+if [ -z "${CTEST_PARALLEL_LEVEL:-}" ]; then
+    CTEST_PARALLEL_LEVEL=$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 1)
+    [ "$CTEST_PARALLEL_LEVEL" -le 8 ] || CTEST_PARALLEL_LEVEL=8
+    export CTEST_PARALLEL_LEVEL
+fi
 echo "pre-commit: running MatterSense's test suite..."
 if ! ( cd "$build" && ctest --output-on-failure ); then
     echo "pre-commit: TESTS FAILED. Commit refused." >&2

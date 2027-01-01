@@ -500,10 +500,11 @@ Ontology, for PMD's knowledge graphs.
 ## Reference curves from PlotTracer
 
 **File > Add reference curve (PlotTracer)...** draws a curve from
-elsewhere, for example a figure from a paper digitised with PlotTracer,
-beside your test's own: choose PlotTracer's JSON export, then the curve,
+elsewhere, for example a figure from a paper digitized with PlotTracer,
+beside your test's own: choose PlotTracer's JSON export, then the curve
+(each named with its graph when the file holds several),
 which column is strain and which is stress, and their units (PlotTracer
-does not record units; MatterSense proposes them from the column names).
+does not record units; MatterSense proposes them where the column names say).
 It is drawn dashed and named, appears in exported figures and the report,
 is kept in the record with its file, and is never used by the analysis.
 

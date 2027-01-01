@@ -1056,7 +1056,7 @@ void MainWindow::showTree()
 
     rows.clear();
     for (const auto &r : m_session.references)
-        rows.push_back({tr("Curve %1").arg(rows.size() + 1), r.series, tr("Drawn beside the test's curve; never analysed"), curve});
+        rows.push_back({tr("Curve %1").arg(rows.size() + 1), r.shownName(), tr("Drawn beside the test's curve; never analysed"), curve});
     setRows(m_referencesRow, rows);
     m_referencesRow->setIcon(0, curve);
     m_referencesRow->setHidden(rows.empty());
@@ -1660,7 +1660,7 @@ void MainWindow::showChart()
             vtkNew<vtkTable> rt;
             vtkNew<vtkDoubleArray> rx, ry;
             rx->SetName("x");
-            const std::string label = (r.series + tr(" (reference)")).toStdString();
+            const std::string label = (r.shownName() + tr(" (reference)")).toStdString();
             ry->SetName(label.c_str());
             for (std::size_t i = 0; i < r.strain.size(); ++i) {
                 rx->InsertNextValue(r.strain[i] * 100.0);
@@ -2585,9 +2585,11 @@ void MainWindow::addReference()
     auto *series = new QComboBox;
     auto *strainCol = new QComboBox, *stressCol = new QComboBox;
     auto *strainUnit = new QComboBox, *stressUnit = new QComboBox;
-    for (const auto &s : file->series)
-        if (s.relation.isEmpty())
-            series->addItem(s.name);
+    // One graph's curves by name; with several graphs, each under its graph's.
+    // The item holds which of the file's series it is.
+    for (int i = 0; i < int(file->series.size()); ++i)
+        if (const auto &s = file->series[i]; s.relation.isEmpty())
+            series->addItem(s.shownName(), i);
     strainUnit->addItems(ms::core::referenceStrainUnits());
     stressUnit->addItems(ms::core::referenceStressUnits());
     form->addRow(tr("Curve"), series);
@@ -2596,9 +2598,8 @@ void MainWindow::addReference()
     form->addRow(tr("Stress column"), stressCol);
     form->addRow(tr("Stress unit"), stressUnit);
     auto fill = [&] {
-        for (const auto &s : file->series) {
-            if (s.name != series->currentText())
-                continue;
+        if (series->currentIndex() >= 0) {
+            const auto &s = file->series[series->currentData().toInt()];
             for (QComboBox *c : {strainCol, stressCol}) {
                 c->clear();
                 c->addItems(s.columns);
@@ -2615,7 +2616,7 @@ void MainWindow::addReference()
         }
     };
     fill();
-    connect(series, &QComboBox::currentTextChanged, &dlg, fill);
+    connect(series, &QComboBox::currentIndexChanged, &dlg, fill);
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
     connect(buttons, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
@@ -2626,9 +2627,10 @@ void MainWindow::addReference()
     }
     if (dlg.exec() != QDialog::Accepted)
         return;
-    error = m_session.addReferenceCurve(path, series->currentText(), strainCol->currentText(),
+    const auto &chosen = file->series[series->currentData().toInt()];
+    error = m_session.addReferenceCurve(path, chosen.name, strainCol->currentText(),
                                         strainUnit->currentText(), stressCol->currentText(),
-                                        stressUnit->currentText());
+                                        stressUnit->currentText(), chosen.graph);
     if (!error.isEmpty()) {
         say(tr("The reference curve was not added: %1").arg(error), Tone::Problem);
         return;

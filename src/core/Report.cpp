@@ -235,7 +235,9 @@ QString reportHtml(const QJsonObject &doc, const Specimen &sp, const QString &ch
     QStringList refs;
     for (const QJsonValue &v : doc.value("reference_curves").toArray()) {
         const QJsonObject r = v.toObject();
-        refs << "\"" + r.value("series").toString() + "\" from " + r.value("file").toString()
+        refs << "\"" + r.value("series").toString() + "\" from "
+                    + (r.contains("graph") ? "\"" + r.value("graph").toString() + "\" in " : QString())
+                     + r.value("file").toString()
                     + " (SHA-256 " + r.value("sha256").toString() + "), for comparison only";
     }
     if (!refs.isEmpty())

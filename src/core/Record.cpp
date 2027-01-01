@@ -341,13 +341,16 @@ QString writeRecord(const QString &dir, const Table &source, const TensionImport
                 w.write(rel, bytes, {{"role", "reference"}});
                 kept[r.sha256] = rel;
             }
-            refs.append(QJsonObject{{"file", rel},
+            QJsonObject o{{"file", rel},
                                     {"sha256", QString::fromLatin1(r.sha256)},
                                     {"series", r.series},
                                     {"strain_column", r.strainColumn},
                                     {"strain_unit", r.strainUnit},
                                     {"stress_column", r.stressColumn},
-                                    {"stress_unit", r.stressUnit}});
+                                    {"stress_unit", r.stressUnit}};
+            if (!r.graph.isEmpty())
+                o["graph"] = r.graph;
+            refs.append(o);
         }
         test["reference_curves"] = refs;
     }
@@ -470,6 +473,7 @@ OpenedRecord openRecord(const QString &dirIn)
             ReferenceCurve rc;
             rc.file = o.value("file").toString();
             rc.sha256 = o.value("sha256").toString().toLatin1();
+            rc.graph = o.value("graph").toString();
             rc.series = o.value("series").toString();
             rc.strainColumn = o.value("strain_column").toString();
             rc.strainUnit = o.value("strain_unit").toString();

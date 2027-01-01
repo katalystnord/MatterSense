@@ -31,6 +31,7 @@
 #include <QFileDialog>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMetaMethod>
 #include <QMenu>
 #include <QMenuBar>
 #include <QPlainTextEdit>
@@ -1696,6 +1697,38 @@ private slots:
                  qPrintable(plots.join(", ")));
         QVERIFY(!button(&w, "Add them to the record's manifest"));
     }
+
+    void choose_a_curve_from_a_plottracer_file_of_several_graphs()
+    {
+        ms::gui::MainWindow w;
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        followToAnalysis(w);
+        if (QTest::currentTestFailed())
+            return;
+        QStringList offered;
+        QString columns;
+        answerFileDialog(fixture("plottracer/several-graphs.json"));
+        QTimer::singleShot(400, [&] {
+            auto *dlg = QApplication::activeModalWidget();
+            if (!dlg || dlg->objectName() != "referenceDialog")
+                return;
+            const auto lists = dlg->findChildren<QComboBox *>();
+            for (int i = 0; i < lists[0]->count(); ++i)
+                offered << lists[0]->itemText(i);
+            lists[0]->setCurrentText("600 C: steel");
+            for (QComboBox *c : lists)
+                columns += c->currentText() + " | ";
+            QTest::keyClick(dlg, Qt::Key_Return);
+        });
+        menuItem(&w, "File", "Add reference curve (PlotTracer)...")->trigger();
+        QCOMPARE(offered, QStringList({"Room temperature: steel", "Room temperature: copper", "600 C: steel"}));
+        QVERIFY2(columns.contains("X | ") && columns.contains("Y | "), qPrintable(columns));
+        QCOMPARE(w.session().references.size(), std::size_t(1));
+        QCOMPARE(w.session().references[0].stress.back(), 310e6);
+        QVERIFY(treeItem(&w, "Curve 1"));
+        QCOMPARE(treeItem(&w, "Curve 1")->text(1), QStringLiteral("600 C: steel"));
+    }
 };
 
 // Headless however it is started. Run straight from a shell on a Wayland
@@ -1740,7 +1773,29 @@ int main(int argc, char *argv[])
     QApplication app(argc, argv);
     ms::gui::applyLook(app);
     MainWindowWalkthrough test;
-    return QTest::qExec(&test, argc, argv);
+    // MS_WALKTHROUGH_PART=2/4: every fourth case from the second on, so that
+    // CTest can run the parts side by side. The cases are counted here, from
+    // the class itself, so a new one is always in exactly one part. No case
+    // needs another to have run: each makes its own window and folders.
+    QStringList args = QCoreApplication::arguments();
+    const QStringList part = qEnvironmentVariable("MS_WALKTHROUGH_PART").split('/');
+    if (part.size() == 2 && args.size() == 1) {
+        const QStringList notCases{"initTestCase", "init", "cleanup", "cleanupTestCase"};
+        const int which = part[0].toInt(), of = part[1].toInt();
+        const QMetaObject *m = test.metaObject();
+        int n = 0;
+        for (int i = m->methodOffset(); i < m->methodCount(); ++i) {
+            const QMetaMethod f = m->method(i);
+            const QString name = QString::fromLatin1(f.name());
+            if (f.methodType() == QMetaMethod::Slot && !notCases.contains(name) && n++ % of == which - 1)
+                args << name;
+        }
+        if (which < 1 || which > of || args.size() == 1) {
+            std::fprintf(stderr, "walkthrough: no part %s\n", qPrintable(part.join('/')));
+            return 2;
+        }
+    }
+    return QTest::qExec(&test, args);
 }
 
 #include "test_main_window_walkthrough.moc"

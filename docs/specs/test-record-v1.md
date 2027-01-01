@@ -352,3 +352,9 @@ section 5, route A by time). Now:
   this test, as typed; `unit` empty for the one the procedure reports in.
   Compared again when the record is opened (results-v1, section 8). Never
   used by the analysis.
+
+## 14. Addition for release 0.6: a reference curve's graph (additive)
+
+- A `reference_curves` entry gains **`graph`** when the kept PlotTracer file
+  holds several graphs (`{"graphs": [{"graph", "graphType", "data"}]}`): the
+  name of the graph the curve is in. Absent for a file of one.

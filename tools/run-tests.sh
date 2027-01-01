@@ -27,6 +27,13 @@ say() { [ "$quiet" -eq 1 ] || printf '%s\n' "$*"; }
 # private X server (tests/CMakeLists.txt), so the suite is headless however
 # it is started.
 
+# Up to eight tests at once (CTEST_PARALLEL_LEVEL to choose otherwise).
+if [ -z "${CTEST_PARALLEL_LEVEL:-}" ]; then
+    CTEST_PARALLEL_LEVEL=$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 1)
+    [ "$CTEST_PARALLEL_LEVEL" -le 8 ] || CTEST_PARALLEL_LEVEL=8
+    export CTEST_PARALLEL_LEVEL
+fi
+
 say "=== No em-dashes ==="
 "$here/tools/check-no-em-dashes.sh"
 

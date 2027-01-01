@@ -1,0 +1,86 @@
+{
+  "graphs": [
+    {
+      "graph": "Room temperature",
+      "graphType": "xy",
+      "data": {
+        "series": [
+          {
+            "name": "steel",
+            "points": [
+              {
+                "X": 0,
+                "Y": 0
+              },
+              {
+                "X": 0.2,
+                "Y": 400
+              },
+              {
+                "X": 5,
+                "Y": 520
+              },
+              {
+                "X": 12,
+                "Y": 560
+              }
+            ]
+          },
+          {
+            "name": "copper",
+            "points": [
+              {
+                "X": 0,
+                "Y": 0
+              },
+              {
+                "X": 0.1,
+                "Y": 70
+              },
+              {
+                "X": 20,
+                "Y": null
+              },
+              {
+                "X": 30,
+                "Y": 220
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "graph": "Grain map",
+      "graphType": "heatmap",
+      "data": {
+        "cells": []
+      }
+    },
+    {
+      "graph": "600 C",
+      "graphType": "xy",
+      "data": {
+        "series": [
+          {
+            "name": "steel",
+            "points": [
+              {
+                "X": 0,
+                "Y": 0
+              },
+              {
+                "X": 0.2,
+                "Y": 250
+              },
+              {
+                "X": 8,
+                "Y": 310
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -190,7 +190,7 @@ QString Session::openRecord(const QString &dirOrManifest)
     for (const auto &rr : o.references) {
         QString err;
         auto r = readReferenceCurve(o.dir + "/" + rr.file, rr.series, rr.strainColumn,
-                                    rr.strainUnit, rr.stressColumn, rr.stressUnit, &err);
+                                    rr.strainUnit, rr.stressColumn, rr.stressUnit, &err, rr.graph);
         if (r)
             references.push_back(std::move(*r));
         else
@@ -269,11 +269,12 @@ QString Session::displacementWord() const
 
 QString Session::addReferenceCurve(const QString &path, const QString &series,
                                    const QString &strainColumn, const QString &strainUnit,
-                                   const QString &stressColumn, const QString &stressUnit)
+                                   const QString &stressColumn, const QString &stressUnit,
+                                   const QString &graph)
 {
     QString error;
     auto r = readReferenceCurve(path, series, strainColumn, strainUnit, stressColumn, stressUnit,
-                                &error);
+                                &error, graph);
     if (!r)
         return error;
     references.push_back(std::move(*r));
@@ -662,15 +663,19 @@ bool Session::analyse()
         a.doc["reported_values"] = compareReported(a, reported);
     if (!references.empty()) {
         QJsonArray refs;
-        for (const ReferenceCurve &r : references)
-            refs.append(QJsonObject{{"file", QFileInfo(r.file).fileName()},
+        for (const ReferenceCurve &r : references) {
+            QJsonObject o{{"file", QFileInfo(r.file).fileName()},
                                     {"sha256", QString::fromLatin1(r.sha256)},
                                     {"series", r.series},
                                     {"strain_column", r.strainColumn},
                                     {"strain_unit", r.strainUnit},
                                     {"stress_column", r.stressColumn},
                                     {"stress_unit", r.stressUnit},
-                                    {"points", qint64(r.strain.size())}});
+                                    {"points", qint64(r.strain.size())}};
+            if (!r.graph.isEmpty())
+                o["graph"] = r.graph;
+            refs.append(o);
+        }
         a.doc["reference_curves"] = refs;
     }
     if (modulusWindow) {

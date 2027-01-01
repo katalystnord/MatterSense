@@ -26,8 +26,13 @@ const std::map<QString, double> &stressUnits()
     return u;
 }
 
-struct Parsed {
+struct Graph {
+    QString name;          // empty in a file of one graph
     QJsonArray series;
+};
+
+struct Parsed {
+    std::vector<Graph> graphs;
     QByteArray sha256;
 };
 
@@ -42,13 +47,29 @@ std::optional<Parsed> parse(const QString &path, QString *error)
     const QByteArray bytes = f.readAll();
     QJsonParseError pe;
     const QJsonDocument doc = QJsonDocument::fromJson(bytes, &pe);
-    if (pe.error != QJsonParseError::NoError || !doc.object().value("series").isArray()) {
+    Parsed p;
+    p.sha256 = QCryptographicHash::hash(bytes, QCryptographicHash::Sha256).toHex();
+    const QJsonObject root = doc.object();
+    if (root.value("series").isArray())
+        p.graphs.push_back({{}, root.value("series").toArray()});
+    QStringList others;
+    for (const QJsonValue &v : root.value("graphs").toArray()) {
+        const QJsonObject g = v.toObject();
+        const QString name = g.value("graph").toString();
+        const QJsonValue series = g.value("data").toObject().value("series");
+        if (series.isArray())
+            p.graphs.push_back({name, series.toArray()});
+        else
+            others << "\"" + name + "\" (" + g.value("graphType").toString() + ")";
+    }
+    if (p.graphs.empty()) {
         if (error)
-            *error = path + " is not a PlotTracer JSON export (no list of \"series\")";
+            *error = !others.isEmpty()
+                         ? path + " holds graphs without curves: " + others.join(", ")
+                         : path + " is not a PlotTracer JSON export (no list of \"series\" or \"graphs\")";
         return std::nullopt;
     }
-    return Parsed{doc.object().value("series").toArray(),
-                  QCryptographicHash::hash(bytes, QCryptographicHash::Sha256).toHex()};
+    return p;
 }
 
 QString unitIn(const QString &label)
@@ -78,9 +99,11 @@ std::optional<PlotTracerFile> readPlotTracer(const QString &path, QString *error
     PlotTracerFile out;
     out.path = path;
     out.sha256 = p->sha256;
-    for (const QJsonValue &v : p->series) {
+    for (const Graph &g : p->graphs)
+    for (const QJsonValue &v : g.series) {
         const QJsonObject o = v.toObject();
         PlotTracerSeries s;
+        s.graph = g.name;
         s.name = o.value("name").toString();
         s.relation = o.value("relation").toObject().value("role").toString();
         const QJsonArray pts = o.value("points").toArray();
@@ -108,6 +131,13 @@ ReferenceColumns guessReferenceColumns(const PlotTracerSeries &s)
         else if (g.stressColumn.isEmpty() && stressRe.match(c).hasMatch())
             g.stressColumn = c;
     }
+    // PlotTracer names a figure's axes X and Y and nothing more: strain is
+    // drawn along X. The units are the user's to say.
+    if (g.strainColumn.isEmpty() && g.stressColumn.isEmpty() && s.columns.contains("X")
+        && s.columns.contains("Y")) {
+        g.strainColumn = "X";
+        g.stressColumn = "Y";
+    }
     const QString su = unitIn(g.strainColumn), tu = unitIn(g.stressColumn);
     g.strainUnit = strainUnits().count(su) ? su : QString();
     g.stressUnit = stressUnits().count(tu) ? tu : QString();
@@ -118,7 +148,8 @@ std::optional<ReferenceCurve> readReferenceCurve(const QString &path, const QStr
                                                  const QString &strainColumn,
                                                  const QString &strainUnit,
                                                  const QString &stressColumn,
-                                                 const QString &stressUnit, QString *error)
+                                                 const QString &stressUnit, QString *error,
+                                                 const QString &graph)
 {
     auto fail = [&](const QString &why) {
         if (error)
@@ -137,10 +168,26 @@ std::optional<ReferenceCurve> readReferenceCurve(const QString &path, const QStr
         return fail("\"" + stressUnit + "\" is not a stress unit MatterSense reads ("
                     + referenceStressUnits().join(", ") + ")");
 
-    QStringList names;
-    for (const QJsonValue &v : p->series) {
+    // Two graphs may each have a curve of this name: which is meant must be
+    // said, never guessed.
+    QStringList names, graphs;
+    for (const Graph &g : p->graphs) {
+        graphs << g.name;
+        if (!graph.isEmpty() && g.name != graph)
+            continue;
+        for (const QJsonValue &v : g.series)
+            names << v.toObject().value("name").toString();
+    }
+    if (!graph.isEmpty() && !graphs.contains(graph))
+        return fail("the file has no graph named \"" + graph + "\"; it has: " + graphs.join(", "));
+    if (names.count(series) > 1 && graph.isEmpty() && p->graphs.size() > 1)
+        return fail("more than one of the file's graphs has a curve named \"" + series
+                    + "\"; say which graph: " + graphs.join(", "));
+    for (const Graph &g : p->graphs)
+    for (const QJsonValue &v : g.series) {
         const QJsonObject o = v.toObject();
-        names << o.value("name").toString();
+        if (!graph.isEmpty() && g.name != graph)
+            continue;
         if (o.value("name").toString() != series)
             continue;
         if (o.contains("relation")) {
@@ -151,6 +198,7 @@ std::optional<ReferenceCurve> readReferenceCurve(const QString &path, const QStr
         ReferenceCurve r;
         r.file = path;
         r.sha256 = p->sha256;
+        r.graph = g.name;
         r.series = series;
         r.strainColumn = strainColumn;
         r.strainUnit = strainUnit;

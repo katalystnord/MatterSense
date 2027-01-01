@@ -95,7 +95,8 @@ public:
     std::vector<ReferenceCurve> references;
     QString addReferenceCurve(const QString &path, const QString &series,
                               const QString &strainColumn, const QString &strainUnit,
-                              const QString &stressColumn, const QString &stressUnit);
+                              const QString &stressColumn, const QString &stressUnit,
+                              const QString &graph = {});
 
     // Values someone else reported for this test (a paper, the machine's
     // software), compared with the results. Never used by the analysis; the

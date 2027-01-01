@@ -666,21 +666,34 @@ option(MS_TESTS_HEADLESS
        "Run the walkthrough tests on a private X server instead of your desktop" ON)
 find_program(MS_XVFB_RUN xvfb-run)
 if(MS_TESTS_HEADLESS AND MS_XVFB_RUN)
-    add_test(NAME main_window_walkthrough
-             COMMAND ${MS_XVFB_RUN} -a -s "-screen 0 1600x1000x24"
-                     $<TARGET_FILE:test_main_window_walkthrough>)
+    # In four parts, side by side under ctest -j, each on an X server of its
+    # own (numbered apart: -a looks for a free one and two can find the
+    # same). The test counts its cases itself, so every one runs in exactly
+    # one part.
+    set(MS_WALKTHROUGH_TESTS)
+    foreach(part RANGE 1 4)
+        math(EXPR display "100 + 50 * ${part}")
+        add_test(NAME main_window_walkthrough_${part}_of_4
+                 COMMAND ${MS_XVFB_RUN} -a -n ${display} -s "-screen 0 1600x1000x24"
+                         $<TARGET_FILE:test_main_window_walkthrough>)
+        list(APPEND MS_WALKTHROUGH_TESTS main_window_walkthrough_${part}_of_4)
+        set_property(TEST main_window_walkthrough_${part}_of_4 APPEND PROPERTY
+            ENVIRONMENT "MS_WALKTHROUGH_PART=${part}/4")
+    endforeach()
 else()
     if(MS_TESTS_HEADLESS)
         message(WARNING "xvfb-run not found: the walkthrough tests will open "
                         "windows on the current display. Install xvfb.")
     endif()
     add_test(NAME main_window_walkthrough COMMAND test_main_window_walkthrough)
+    set(MS_WALKTHROUGH_TESTS main_window_walkthrough)
 endif()
 # Software GL, so the result does not depend on this machine's graphics card
 # (and never touches it); WAYLAND_DISPLAY cleared so Qt uses the X server
 # above rather than reaching past it to a compositor.
 # A file dialog nobody answers would wait for ever: the timeout ends it.
-set_tests_properties(main_window_walkthrough PROPERTIES TIMEOUT 120
+set_tests_properties(${MS_WALKTHROUGH_TESTS} PROPERTIES TIMEOUT 120)
+set_property(TEST ${MS_WALKTHROUGH_TESTS} APPEND PROPERTY
     ENVIRONMENT "LIBGL_ALWAYS_SOFTWARE=1;QT_QPA_PLATFORM=xcb;WAYLAND_DISPLAY=;MS_WALKTHROUGH_XVFB=1")
 # The test binary also puts itself under xvfb-run when started any other
 # way (ensureHeadless() in the test), so a direct run never reaches the

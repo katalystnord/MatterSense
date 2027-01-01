@@ -5,6 +5,11 @@
 // (tools/fixtures/make_plottracer_export.test.ts), so the importer is
 // tested on the real format: series of points keyed by axis label, nulls
 // for unmeasured points, an error-bar series carrying a relation.
+// several-graphs.json is from PlotTracer 3.8's exporter of several graphs
+// (tools/fixtures/plottracer-graphs/main.rs).
+//
+// NEGATIVE CHECKS, 2027-01-01, each red: the first graph's curve taken when
+// two have the name; the graph not written in the record; "graphs" not read.
 
 #include "core/References.h"
 #include "core/Session.h"
@@ -123,6 +128,57 @@ MS_CASE(a_reference_curve_comes_back_with_the_record_byte_for_byte)
     MS_CHECK(r.references[0].sha256 == s.references[0].sha256);
     MS_CHECK(r.references[0].stress == s.references[0].stress);
     MS_CHECK(r.references[0].file.startsWith(dir.filePath("r")));
+}
+
+MS_CASE(a_file_of_several_graphs_offers_the_curves_of_each)
+{
+    QString err;
+    const auto f = readPlotTracer(fixture("plottracer/several-graphs.json"), &err);
+    MS_REQUIRE(f.has_value());
+    QStringList all;
+    for (const auto &s : f->series)
+        all << s.graph + "/" + s.name + "/" + QString::number(s.points);
+    MS_CHECK(all == QStringList({"Room temperature/steel/4", "Room temperature/copper/4", "600 C/steel/3"}));
+    // The axes are X and Y and no more: strain along X, the units not guessed.
+    const auto g = guessReferenceColumns(f->series[0]);
+    MS_CHECK(g.strainColumn == "X" && g.stressColumn == "Y");
+    MS_CHECK(g.strainUnit.isEmpty() && g.stressUnit.isEmpty());
+}
+
+MS_CASE(a_curve_named_the_same_in_two_graphs_is_the_one_chosen)
+{
+    const QString file = fixture("plottracer/several-graphs.json");
+    Session s = tension();
+    const QString which = s.addReferenceCurve(file, "steel", "X", "%", "Y", "MPa");
+    MS_CHECK(which.contains("say which graph") && which.contains("600 C"));
+    MS_CHECK(s.addReferenceCurve(file, "steel", "X", "%", "Y", "MPa", "700 C").contains("no graph named"));
+    MS_CHECK(s.addReferenceCurve(file, "copper", "X", "%", "Y", "MPa").isEmpty());  // only one has it
+    MS_REQUIRE(s.addReferenceCurve(file, "steel", "X", "%", "Y", "MPa", "600 C").isEmpty());
+    MS_REQUIRE(s.references.size() == 2);
+    MS_CHECK(s.references[0].graph == "Room temperature");
+    MS_NEAR(s.references[1].stress.back(), 310e6, 1e-3);
+    // Kept in the record as chosen: the hot steel, not the first.
+    MS_REQUIRE(s.analyse());
+    QTemporaryDir dir;
+    MS_REQUIRE(s.saveRecord(dir.filePath("r")).isEmpty());
+    Session r;
+    MS_REQUIRE(r.openRecord(dir.filePath("r")).isEmpty());
+    MS_CHECK(r.notices().isEmpty());
+    MS_REQUIRE(r.references.size() == 2);
+    MS_CHECK(r.references[1].graph == "600 C");
+    MS_NEAR(r.references[1].stress.back(), 310e6, 1e-3);
+}
+
+MS_CASE(graphs_without_curves_are_named_not_called_foreign)
+{
+    QTemporaryDir dir;
+    QFile f(dir.filePath("map.json"));
+    MS_REQUIRE(f.open(QIODevice::WriteOnly));
+    f.write(R"({"graphs": [{"graph": "Grain map", "graphType": "heatmap", "data": {"cells": []}}]})");
+    f.close();
+    QString err;
+    MS_CHECK(!readPlotTracer(f.fileName(), &err));
+    MS_CHECK(err.contains("without curves") && err.contains("\"Grain map\" (heatmap)"));
 }
 
 int main() { return ms::test::run(); }
