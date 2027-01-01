@@ -1730,6 +1730,24 @@ private slots:
         QCOMPARE(treeItem(&w, "Curve 1")->text(1), QStringLiteral("600 C: steel"));
     }
 
+    // The smallest sizes have a drawing of their own, without the green
+    // shoulders. Negative check, 2027-01-01: red with the full logo at 16.
+    void the_logo_is_simpler_where_it_is_smallest()
+    {
+        const auto greens = [](int size) {
+            const QImage i = ms::gui::icon("mattersense").pixmap(QSize(size, size), 1.0).toImage();
+            int n = 0;
+            for (int y = 0; y < i.height(); ++y)
+                for (int x = 0; x < i.width(); ++x) {
+                    const QColor c = i.pixelColor(x, y);
+                    n += c.alpha() > 128 && c.green() > c.red() + 40 && c.green() > c.blue() + 40;
+                }
+            return n;
+        };
+        QVERIFY(greens(48) > 50);
+        QCOMPARE(greens(16), 0);
+    }
+
     void copy_the_methods_text_for_a_paper()
     {
         ms::gui::MainWindow w;

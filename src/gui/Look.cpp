@@ -132,11 +132,14 @@ QIcon icon(const QString &name)
     if (!svg.isValid())
         return out;
     svg.setAspectRatioMode(Qt::KeepAspectRatio);
+    // The logo has a simpler drawing for the sizes where its pieces blur.
+    QSvgRenderer small(QStringLiteral(":/icons/%1-small.svg").arg(name));
+    small.setAspectRatioMode(Qt::KeepAspectRatio);
     for (int size : {16, 20, 24, 32, 48, 64, 128, 256}) {
         QPixmap p(size, size);
         p.fill(Qt::transparent);
         QPainter paint(&p);
-        svg.render(&paint, QRectF(0, 0, size, size));
+        (size <= 20 && small.isValid() ? small : svg).render(&paint, QRectF(0, 0, size, size));
         paint.end();
         out.addPixmap(p);
         out.addPixmap(p, QIcon::Selected);  // as it is, not tinted by the selection

@@ -235,7 +235,7 @@ criteria met and verified by driving the real thing.
   default.
 
 - **2026-12-30 (David):** the window has GridForge's layout and look, and
-  the logo is of the same family (CLAUDE.md, settled decisions). The
+  the logo is of the same family (a new one 2027-01-01, CLAUDE.md). The
   analysis and the file formats did not change.
 
 ### A second opinion (release 0.6, David, 2026-12-31)

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """MatterSense's icons for Windows and macOS, made from its one mark.
 
-packaging/mattersense.svg is the mark (Linux installs the SVG itself). From
-it come resources/windows/mattersense.ico (the program, the installer and
+packaging/mattersense.svg is the mark, and mattersense-small.svg the same for
+16 and 20 pixels (Linux installs the SVGs themselves). From them come resources/windows/mattersense.ico (the program, the installer and
 its shortcuts) and resources/macos/MatterSense.icns (MatterSense.app); from
 resources/macos/dmg-background.svg comes the disk image's background, one
 TIFF with a 1x and a 2x page, as ParaView's. The results are committed,
@@ -22,6 +22,7 @@ from PIL import Image
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 MARK = ROOT / "packaging" / "mattersense.svg"
+SMALL = ROOT / "packaging" / "mattersense-small.svg"  # up to 20 pixels
 ICO = ROOT / "resources" / "windows" / "mattersense.ico"
 ICNS = ROOT / "resources" / "macos" / "MatterSense.icns"
 BACKGROUND_SVG = ROOT / "resources" / "macos" / "dmg-background.svg"
@@ -57,10 +58,10 @@ def main() -> int:
 
         # ImageMagick writes the small sizes as bitmaps and 256 as PNG,
         # the layout Windows' own icons have.
-        subprocess.run(["magick"] + [str(render(MARK, folder, s)) for s in ICO_SIZES] + [str(ICO)],
+        subprocess.run(["magick"] + [str(render(SMALL if s <= 20 else MARK, folder, s)) for s in ICO_SIZES] + [str(ICO)],
                        check=True)
 
-        pictures = [Image.open(render(MARK, folder, s)).convert("RGBA") for s in ICNS_SIZES]
+        pictures = [Image.open(render(SMALL if s <= 20 else MARK, folder, s)).convert("RGBA") for s in ICNS_SIZES]
         pictures[-1].save(ICNS, format="ICNS", append_images=pictures[:-1])
 
         # 72 dpi for the 1x page and 144 for the 2x, as ParaView's, so

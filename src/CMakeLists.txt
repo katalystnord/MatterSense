@@ -99,7 +99,8 @@ vtk_module_autoinit(TARGETS ms_gui MODULES ${VTK_LIBRARIES})
 # The icons (where each set comes from: the README in its folder) and the
 # logo, all as :/icons/<name>.svg.
 file(GLOB MS_ICONS CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/resources/icons/*/*.svg)
-list(APPEND MS_ICONS ${CMAKE_SOURCE_DIR}/packaging/mattersense.svg)
+list(APPEND MS_ICONS ${CMAKE_SOURCE_DIR}/packaging/mattersense.svg
+                     ${CMAKE_SOURCE_DIR}/packaging/mattersense-small.svg)
 foreach(svg IN LISTS MS_ICONS)
     get_filename_component(name ${svg} NAME)
     set_source_files_properties(${svg} PROPERTIES QT_RESOURCE_ALIAS ${name})
@@ -144,6 +145,8 @@ if(UNIX AND NOT APPLE)
             DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
     install(FILES ${CMAKE_SOURCE_DIR}/packaging/mattersense.svg
             DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
+    install(FILES ${CMAKE_SOURCE_DIR}/packaging/mattersense-small.svg
+            DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/16x16/apps RENAME mattersense.svg)
     install(FILES ${CMAKE_SOURCE_DIR}/packaging/man/MatterSense.1
                   ${CMAKE_SOURCE_DIR}/packaging/man/ms-analyze.1
             DESTINATION ${CMAKE_INSTALL_MANDIR}/man1)

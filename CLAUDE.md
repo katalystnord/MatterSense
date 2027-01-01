@@ -66,8 +66,12 @@ the rest of the file disagrees with a tenet, the tenet wins.
   over Properties at the left, the chart in the middle, Results, Notes and
   Messages under it, a toolbar of ParaView's icons, the one next step in
   the status bar. The accent is ember (226, 92, 29), the same in every
-  Katalyst Nord program; the logo is an ember curve on GridForge's graphite
-  tile. All of it is in `gui/Look`. The look is copied, never code shared.
+  Katalyst Nord program. All of it is in `gui/Look`. The look is copied, never code shared.
+- **The logo (David, 2027-01-01):** a lying dogbone specimen in five pieces,
+  cool ends and a hot waist, in the family of SurView's, GridForge's and
+  PatternFab's. `tools/make-logo.py` draws it, and a simpler one for 16 and 20
+  pixels; `tools/make-icons.py` makes the Windows and macOS icons from both. On
+  a dark band it stands on a light tile.
 - **`ms_analysis` has no Qt.** Pure functions over arrays, Eigen only. A
   configure-time check and a test that compiles every public header with
   no Qt on the include path enforce it.
