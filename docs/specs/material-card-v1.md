@@ -85,3 +85,49 @@ and v. Their source says the value belongs to that layup and direction.
 `density = m_air * density_water / (m_air - m_water)`, the immersion method;
 the water's density from its temperature (Tanaka and others, Metrologia 38,
 2001, 301).
+
+## 7. For later: moisture
+
+**Status: noted 2027-01-01, not approved and not built.** Cardboard, plastic
+films, nylon, wood and natural fiber composites change with the water in them.
+GridForge wants to model that from the cards MatterSense writes, so the names
+and units are agreed for both before either uses them; David decides.
+
+Every field is optional, and none is asked for or assumed:
+
+1. **The state a value was measured in**, kept with the value's source:
+   relative humidity, temperature, moisture content, and how the specimen was
+   conditioned. The smallest step, and the first.
+2. Water held at each relative humidity, as a table; wetting and drying apart
+   if known.
+3. Stiffness, yield and strength by moisture content, as tables, by direction
+   if wanted.
+4. Swelling per unit of moisture content: along, across and through the sheet.
+5. How fast moisture spreads (diffusion coefficient), by direction, perhaps by
+   moisture content.
+6. **What moisture content is counted against**, dry mass or total mass: always
+   stated where a moisture content is.
+
+**A test case.** The study behind `tests/fixtures/braunschweig-14125` (Zenodo
+17611621, CC BY 4.0) soaked hemp laminates in water at 80 °C for up to 44 hours
+and weighed them. Means of testXpert's results, without the specimens that had
+a sensor inside:
+
+| Specimens | Mass gained | Ef | Strength |
+|---|---|---|---|
+| Kept dry (4) | -0.3 % | 10.0 GPa | 180 MPa |
+| Soaked (7) | 9.6 % | 4.0 GPa | 130 MPa |
+| Soaked, then partly dried (7) | 4.3 % | 5.8 GPa | 122 MPa |
+
+- Partly dried specimens are weaker than soaked ones, so strength is not a
+  function of moisture content alone here. A value's state needs its history
+  (field 1), and a table by moisture content (field 3) must say whether the
+  specimens were wetted or dried.
+- The study counts mass gained against the mass at the start, a third basis
+  beside the two in field 6.
+- It has nothing for fields 2 and 4: no humidity steps and no swelling. The mass
+  over time may serve field 5, but was still rising at 44 hours.
+
+**Where it would be kept.** In the comment block (section 3), as `Damping` is,
+until FreeCAD has a model for it. Its model format has table properties, so a
+model of our own may be possible; not tried.

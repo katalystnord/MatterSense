@@ -296,6 +296,8 @@ that keeps a record of tests and materials.
 - DMTA, in the same release: stiffness by temperature, damping, glass
   transition (docs/specs/dmta-v1.md; docs/validation/dmta.md). 0.4 was never
   released on its own (David, 2026-12-31).
+- Later: moisture on the card, agreed with GridForge first
+  ([material-card-v1.md](docs/specs/material-card-v1.md), section 7).
 - Later: master curves over frequency; ultrasound and tapping for
   stiffness and Poisson's ratio; DSC, dilatometry and laser flash for heat.
 
