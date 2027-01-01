@@ -253,9 +253,9 @@ new kind of test must be useful this way on its own.
   David: the series contract ([docs/specs/series-v1.md](docs/specs/series-v1.md),
   a draft), which the whole dataset, the results table and the package for the
   archive rest on.
-- **Not now (David, 2027-01-01):** calculating results from a curve traced in
-  PlotTracer. The two are kept separate for now, and no shared file description
-  is written. Traced curves stay what they are today: references drawn beside
+- **Not planned (David, 2027-01-01):** calculating results from a curve traced
+  in PlotTracer. The two programs will always be separate, and no shared file
+  description is written. Traced curves stay what they are today: references drawn beside
   the test.
 - **The reported values beside ours.** Typed in, or read from the export where
   the machine's own results are in it; the difference shown for each.
