@@ -70,9 +70,9 @@ the rest of the file disagrees with a tenet, the tenet wins.
 - **The logo (David, 2027-01-01):** a lying dogbone specimen in five pieces,
   cool ends and a hot waist, in the family of SurView's, GridForge's and
   PatternFab's. `tools/make-logo.py` draws it, and a simpler one for 16 and 20
-  pixels; `tools/make-icons.py` makes the Windows and macOS icons from both. On
-  dark backgrounds of our own it is `mattersense-on-dark.svg`, with lighter
-  blues; never on a white tile.
+  pixels; `tools/make-icons.py` makes the Windows and macOS icons from both. Its
+  blues are lighter than the family's, so the one logo serves light and dark
+  backgrounds; never on a white tile.
 - **`ms_analysis` has no Qt.** Pure functions over arrays, Eigen only. A
   configure-time check and a test that compiles every public header with
   no Qt on the include path enforce it.

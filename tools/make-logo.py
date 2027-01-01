@@ -7,9 +7,9 @@ gaps that let the background through. The ends, where the machine grips, are
 cool; the waist, where the specimen stretches and breaks, is hot.
 
 Writes packaging/mattersense.svg and packaging/mattersense-small.svg, the
-same specimen in three pieces with a sturdier waist, for 20 pixels and less;
-and packaging/mattersense-on-dark.svg, the logo with lighter blues and teal,
-for dark backgrounds of our own (the website, the Mac disk image).
+same specimen in three pieces with a sturdier waist, for 20 pixels and less.
+The blues and the teal are lighter than the family's, so that the ends show
+on a dark background too (David, 2027-01-01).
 Then run tools/make-icons.py. Needs shapely.
 """
 
@@ -21,9 +21,8 @@ from shapely.geometry import Polygon
 from shapely.ops import unary_union
 
 PACKAGING = pathlib.Path(__file__).resolve().parent.parent / "packaging"
-NAVY, BLUE, DARK_TEAL, GREEN = "#0a437a", "#0e5f8f", "#188178", "#5fb55c"
+NAVY, BLUE, DARK_TEAL, GREEN = "#2374b5", "#3fa0dc", "#25a598", "#5fb55c"
 ORANGE, RED = "#e46b3f", "#c94149"
-ON_DARK = {NAVY: "#2374b5", BLUE: "#3fa0dc", DARK_TEAL: "#25a598"}
 STEPS = 60
 
 
@@ -87,8 +86,6 @@ if __name__ == "__main__":
                     [cold, mild, hot, mild, cold])
     write(PACKAGING / "mattersense.svg", logo,
           224, 5.4, "MatterSense's logo: a tensile specimen, hot where it breaks.")
-    write(PACKAGING / "mattersense-on-dark.svg", [(shape, ON_DARK.get(color, color)) for shape, color in logo],
-          224, 5.4, "MatterSense's logo for dark backgrounds.")
     write(PACKAGING / "mattersense-small.svg",
           specimen(0.86, 0.40, 1.16, 0.44, 0.56, 0.62, [-1.16, -0.5, 0.5, 1.16], [cold, hot, cold]),
           250, 9, "MatterSense's logo for 20 pixels and less.")
