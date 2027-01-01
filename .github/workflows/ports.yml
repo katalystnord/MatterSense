@@ -128,12 +128,15 @@ jobs:
         timeout-minutes: 15
         run: |
           cpack="$(dirname "$(command -v cmake)")/cpack"
-          # hdiutil now and then says "Resource busy" on these machines
+          # hdiutil now and then says "Resource busy" on these machines, or cannot
+          # let go of the image it has just filled
           # (2026-12-31); that, and nothing else, is tried again.
           set -o pipefail
           for try in 1 2 3; do
             if (cd build && "$cpack" -G DragNDrop -B "$GITHUB_WORKSPACE/dist/packages") 2>&1 | tee cpack.log; then break; fi
-            if [ "$try" = 3 ] || ! grep -q 'Resource busy' cpack.log; then exit 1; fi
+            if [ "$try" = 3 ] || ! grep -qE 'Resource busy|Error detaching' cpack.log; then exit 1; fi
+            # what the failed try left mounted is in the next one's way
+            for v in /Volumes/MatterSense*; do [ ! -d "$v" ] || hdiutil detach -force "$v" || true; done
             rm -rf dist/packages
             sleep 20
           done
