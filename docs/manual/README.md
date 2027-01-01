@@ -329,6 +329,14 @@ missing, any flags, and the provenance: the data file's name and SHA-256,
 the procedure's version and SHA-256, and the MatterSense version and build.
 Anyone holding the same file can check that it is the one analysed.
 
+**File > Methods text for a paper...** says how the test was analyzed, in
+sentences to paste: the standard, the specimen, the part of the curve the
+stiffness was fitted to, where strain is counted from, what could not be
+determined, the data file's SHA-256, and how to cite MatterSense. It describes
+your test as it was run, so a modulus window you moved is said to be yours.
+Check it against your own text: it knows nothing of how the test itself
+was done. From a script: `ms-analyze --methods`.
+
 ## Test records
 
 **File > Save record** saves the test as a new folder (a *record*):

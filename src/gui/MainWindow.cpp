@@ -3,6 +3,7 @@
 #include "gui/CardView.h"
 
 #include "core/ApplicationInfo.h"
+#include "core/Methods.h"
 #include "core/Record.h"
 #include "core/Report.h"
 #include "core/Annotations.h"
@@ -17,6 +18,7 @@
 #include <QComboBox>
 #include <QRegularExpression>
 #include <QUuid>
+#include <QClipboard>
 #include <QCloseEvent>
 #include <QDialog>
 #include <QDialogButtonBox>
@@ -267,6 +269,8 @@ void MainWindow::buildActions()
                                      &MainWindow::exportReport);
     m_exportReport->setShortcut(QKeySequence(tr("Ctrl+E")));
     m_exportReport->setToolTip(tr("Write the report as PDF or HTML (Ctrl+E)"));
+    m_methods = file->addAction(tr("Me&thods text for a paper..."), this, &MainWindow::showMethods);
+    m_methods->setToolTip(tr("How the test was analyzed, in sentences to paste"));
     m_exportChart = file->addAction(icon("pqCaptureScreenshot"), tr("Export &chart..."), this,
                                     &MainWindow::exportChart);
     m_exportChart->setToolTip(tr("Write the chart as SVG, PDF or PNG"));
@@ -2035,6 +2039,29 @@ void MainWindow::exportReport()
     say(tr("Report written to %1").arg(path), Tone::Done);
 }
 
+void MainWindow::showMethods()
+{
+    QDialog dlg(this);
+    dlg.setObjectName(QStringLiteral("methodsDialog"));
+    dlg.setWindowTitle(tr("Methods text for a paper"));
+    auto *box = new QVBoxLayout(&dlg);
+    auto *text = new QPlainTextEdit(ms::core::methodsText(m_session));
+    text->setReadOnly(true);
+    box->addWidget(text);
+    auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close);
+    QPushButton *copy = buttons->addButton(tr("Copy"), QDialogButtonBox::ActionRole);
+    copy->setDefault(true);
+    connect(copy, &QPushButton::clicked, &dlg, [this, text, &dlg] {
+        QApplication::clipboard()->setText(text->toPlainText());
+        say(tr("The methods text is copied: paste it into your paper."), Tone::Done);
+        dlg.accept();
+    });
+    connect(buttons, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
+    box->addWidget(buttons);
+    dlg.resize(620, 420);
+    dlg.exec();
+}
+
 void MainWindow::exportChart()
 {
     if (onDmta() ? !m_dmta->ready() : !m_session.analysis())
@@ -2119,7 +2146,7 @@ void MainWindow::enableExports()
     const bool any = onDmta() ? m_dmta->ready() : tested;
     for (QAction *a : {m_exportReport, m_exportChart, m_exportCurveCsv})
         a->setEnabled(any);
-    for (QAction *a : {m_saveRecord, m_exportVtp, m_exportPmd, m_wholeCurve})
+    for (QAction *a : {m_saveRecord, m_methods, m_exportVtp, m_exportPmd, m_wholeCurve})
         a->setEnabled(tested && !onDmta());
     m_zoomToWindow->setEnabled(!onDmta() && m_chartXY->modulusWindow().has_value());
 }

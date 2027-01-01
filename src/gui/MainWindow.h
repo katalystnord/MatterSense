@@ -72,6 +72,7 @@ public slots:
     void saveRecord();
     void exportReport();
     void exportChart();
+    void showMethods();
     // The material card, with or without a test.
     void showCard();
     void newCard();
@@ -215,7 +216,7 @@ private:
     std::array<double, 3> m_drawn{};  // the curve they were for: samples, last strain, last stress
 
     QAction *m_wholeCurve = nullptr, *m_zoomToWindow = nullptr;
-    QAction *m_saveRecord = nullptr, *m_exportReport = nullptr, *m_exportChart = nullptr;
+    QAction *m_saveRecord = nullptr, *m_exportReport = nullptr, *m_methods = nullptr, *m_exportChart = nullptr;
     QAction *m_saveCard = nullptr, *m_takeFromTest = nullptr, *m_exportVtp = nullptr, *m_exportCurveCsv = nullptr;
     QAction *m_addReference = nullptr, *m_clearReferences = nullptr, *m_exportPmd = nullptr;
 

@@ -18,6 +18,7 @@
 #include <QAbstractButton>
 #include <QAction>
 #include <QApplication>
+#include <QClipboard>
 #include <QComboBox>
 #include <QDialog>
 #include <QDialogButtonBox>
@@ -1478,7 +1479,6 @@ private slots:
                 e->selectAll();
                 QTest::keyClicks(e, text);
                 QTest::keyClick(e, Qt::Key_Return);
-                QTest::qWait(50);
                 return true;
             }
             return false;
@@ -1503,20 +1503,20 @@ private slots:
             QVERIFY(t);
             QCOMPARE(cell(t, "Rm", 3), QString());
             QVERIFY(typeReported(t, "Rm", "504"));
-            QCOMPARE(cell(t, "Rm", 4), QStringLiteral("the same"));
+            QTRY_COMPARE(cell(t, "Rm", 4), QStringLiteral("the same"));
             QVERIFY(typeReported(t, "E", "205 GPa"));
-            QCOMPARE(cell(t, "E", 4), QStringLiteral("3.1 % higher"));
-            QVERIFY2(cell(t, "E", 5).contains("usual parts of the curve give"), qPrintable(cell(t, "E", 5)));
+            QTRY_COMPARE(cell(t, "E", 4), QStringLiteral("3.1 % higher"));
+            QTRY_VERIFY2(cell(t, "E", 5).contains("usual parts of the curve give"), qPrintable(cell(t, "E", 5)));
             QVERIFY(typeReported(t, "ReH", "374"));
-            QVERIFY2(cell(t, "ReH", 5).contains("MatterSense's ReL"), qPrintable(cell(t, "ReH", 5)));
+            QTRY_VERIFY2(cell(t, "ReH", 5).contains("MatterSense's ReL"), qPrintable(cell(t, "ReH", 5)));
             // Ours stay as they were, and cannot be typed over.
-            QCOMPARE(cell(t, "E", 1), QStringLiteral("198.9"));
+            QTRY_COMPARE(cell(t, "E", 1), QStringLiteral("198.9"));
             QVERIFY(!(t->item(0, 1)->flags() & Qt::ItemIsEditable));
             QVERIFY(typeReported(t, "Fm", "about 60"));
-            QCOMPARE(cell(t, "Fm", 3), QStringLiteral("about 60"));
-            QCOMPARE(cell(t, "Fm", 4), QStringLiteral("not read"));
+            QTRY_COMPARE(cell(t, "Fm", 3), QStringLiteral("about 60"));
+            QTRY_COMPARE(cell(t, "Fm", 4), QStringLiteral("not read"));
             QVERIFY(typeReported(t, "Fm", " "));
-            QCOMPARE(cell(t, "Fm", 3) + cell(t, "Fm", 4), QString());
+            QTRY_COMPARE(cell(t, "Fm", 3) + cell(t, "Fm", 4), QString());
             auto *from = labelledBeside(&w, "Reported by");
             QVERIFY(from && from->isVisible());
             type(from, "BAM, doi:10.5281/zenodo.6778336");
@@ -1532,7 +1532,7 @@ private slots:
         menuItem(&w, "File", "Open record...")->trigger();
         QTableWidget *t = resultsTable(&w);
         QVERIFY(t);
-        QCOMPARE(cell(t, "E", 3), QStringLiteral("205 GPa"));
+        QTRY_COMPARE(cell(t, "E", 3), QStringLiteral("205 GPa"));
         QCOMPARE(labelledBeside(&w, "Reported by")->text(), QStringLiteral("BAM, doi:10.5281/zenodo.6778336"));
     }
 
@@ -1728,6 +1728,33 @@ private slots:
         QCOMPARE(w.session().references[0].stress.back(), 310e6);
         QVERIFY(treeItem(&w, "Curve 1"));
         QCOMPARE(treeItem(&w, "Curve 1")->text(1), QStringLiteral("600 C: steel"));
+    }
+
+    void copy_the_methods_text_for_a_paper()
+    {
+        ms::gui::MainWindow w;
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        QAction *methods = menuItem(&w, "File", "Methods text for a paper...");
+        QVERIFY(methods && !methods->isEnabled());  // nothing analyzed yet
+        followToAnalysis(w);
+        if (QTest::currentTestFailed())
+            return;
+        QVERIFY(methods->isEnabled());
+        QApplication::clipboard()->clear();
+        QTimer::singleShot(300, [] {
+            auto *d = QApplication::activeModalWidget();
+            if (!d || d->objectName() != "methodsDialog")
+                return;
+            shot(d, "methods-text");
+            for (auto *b : d->findChildren<QPushButton *>())
+                if (b->text().remove('&') == "Copy")
+                    QTest::mouseClick(b, Qt::LeftButton);
+        });
+        methods->trigger();
+        const QString text = QApplication::clipboard()->text();
+        QVERIFY2(text.contains("the gauge length, 50 mm"), qPrintable(text));
+        QVERIFY(said(&w, "methods text is copied"));
     }
 };
 

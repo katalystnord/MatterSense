@@ -362,6 +362,14 @@ target_compile_definitions(test_reported PRIVATE
     MS_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
 add_test(NAME reported_values_are_compared_and_differences_explained COMMAND test_reported)
 
+# --- The methods text for a paper (ms_core) --------------------------------
+add_executable(test_methods test_methods.cpp)
+target_link_libraries(test_methods PRIVATE ms_core)
+target_compile_definitions(test_methods PRIVATE
+    MS_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures"
+    MS_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+add_test(NAME the_methods_text_says_how_the_test_was_analyzed COMMAND test_methods)
+
 # --- The analysis session behind the window (ms_core) -----------------------
 add_executable(test_session test_session.cpp)
 target_link_libraries(test_session PRIVATE ms_core)

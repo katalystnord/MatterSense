@@ -36,6 +36,7 @@ add_library(ms_core STATIC
     core/ApplicationInfo.cpp
     core/Import.cpp
     core/MaterialCard.cpp
+    core/Methods.cpp
     core/Profile.cpp
     core/Record.cpp
     core/References.cpp
@@ -61,7 +62,17 @@ if(MS_BUILD_ID)
 elseif(NOT MS_BUILD)
     set(MS_BUILD "unknown")
 endif()
-target_compile_definitions(ms_core PRIVATE MS_VERSION="${PROJECT_VERSION}"
+# The year MatterSense is cited by is its release's; until the release has
+# a date, this year.
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/CITATION.cff)
+file(STRINGS ${CMAKE_SOURCE_DIR}/CITATION.cff MS_RELEASED REGEX "^date-released: ")
+if(MS_RELEASED MATCHES "([0-9][0-9][0-9][0-9])-[0-9][0-9]-[0-9][0-9]")
+    set(MS_CITATION_YEAR ${CMAKE_MATCH_1})
+else()
+    string(TIMESTAMP MS_CITATION_YEAR "%Y")
+endif()
+target_compile_definitions(ms_core PRIVATE MS_CITATION_YEAR="${MS_CITATION_YEAR}"
+                                           MS_VERSION="${PROJECT_VERSION}"
                                            MS_BUILD="${MS_BUILD}")
 
 # The profiles shipped with MatterSense, compiled in so the CLI and the GUI

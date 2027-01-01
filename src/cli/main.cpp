@@ -4,6 +4,7 @@
 #include "core/Profile.h"
 #include "core/Exports.h"
 #include "core/MaterialCard.h"
+#include "core/Methods.h"
 #include "core/Reported.h"
 #include "core/Results.h"
 #include "core/Session.h"
@@ -217,6 +218,7 @@ int main(int argc, char *argv[])
     const QCommandLineOption csvDecOpt("csv-decimal", "For --csv and --curve-csv: point (the default) or comma for decimals. A comma needs --csv-separator semicolon or tab.", "mark");
     const QCommandLineOption reportedOpt("reported", "A value someone else reported for this test, to compare: the result's id and the value, with its unit or in the one the profile reports in, e.g. \"E=205 GPa\". Give it once for each value; \"file\" takes those the machine's software wrote in the file.", "id=value");
     const QCommandLineOption reportedFromOpt("reported-from", "Whose the --reported values are, e.g. a paper's DOI.", "text");
+    const QCommandLineOption methodsOpt("methods", "Write how the test was analyzed as a text for a paper's methods section (\"-\" for standard output).", "path");
     const QCommandLineOption dmtaOpt("dmta", "The files are a DMTA (DMA) test: storage and loss modulus at temperatures. Several files are one test, such as one file for each temperature. No profile is needed.");
     const QCommandLineOption hzOpt("frequency", "DMTA: the frequency to analyse, in Hz. Without it, the one nearest 1 Hz.", "Hz");
     const QCommandLineOption atOpt("temperature", "DMTA: the temperature, in C, of the stiffness and damping reported. Without it, 23.", "C");
@@ -227,7 +229,7 @@ int main(int argc, char *argv[])
     parser.addOptions({specimenOpt, profileOpt, listOpt, forceOpt, extOpt, forceUnitOpt, extUnitOpt, timeOpt, timeUnitOpt, areaOpt,
                        gaugeOpt, widthOpt, thicknessOpt, spanOpt, loadingSpanOpt, deflectionAtOpt,
                        complianceOpt, jsonOpt, csvOpt, freecadOpt, cardOpt, vtpOpt, curveCsvOpt, csvSepOpt, csvDecOpt,
-                       pmdOpt, recordOpt, reportedOpt, reportedFromOpt});
+                       pmdOpt, recordOpt, reportedOpt, reportedFromOpt, methodsOpt});
     parser.process(app);
 
     // The CSV style, checked before any work is done.
@@ -423,7 +425,9 @@ int main(int argc, char *argv[])
     if (parser.isSet(curveCsvOpt)
         && !writeFile(parser.value(curveCsvOpt), ms::core::curveCsv(*session.analysis(), csvFormat).toUtf8()))
         return refuse("cannot write " + parser.value(curveCsvOpt));
-    if (parser.value(jsonOpt) == "-" || parser.value(csvOpt) == "-" || parser.value(curveCsvOpt) == "-")
+    if (parser.isSet(methodsOpt) && !writeFile(parser.value(methodsOpt), ms::core::methodsText(session).toUtf8()))
+        return refuse("cannot write " + parser.value(methodsOpt));
+    if (parser.value(methodsOpt) == "-" || parser.value(jsonOpt) == "-" || parser.value(csvOpt) == "-" || parser.value(curveCsvOpt) == "-")
         return 0;  // standard output carries the document; no table around it
 
     // --- The human view ----------------------------------------------------------
